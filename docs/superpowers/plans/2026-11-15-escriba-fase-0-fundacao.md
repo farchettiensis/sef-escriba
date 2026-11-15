@@ -442,7 +442,7 @@ Siga o modelo do odonto-app (`/Users/f/Documents/code/odonto/odonto-app`): `docs
 2. Conferir que a SCP `<scp-de-regioes>` (no Root da organização) inclui `sa-east-1` no `RegionFloor`. Ela vale também para a conta nova.
 3. Bucket `sef-escriba-media` em `sa-east-1`: os quatro bloqueios de acesso público ligados, sem política de bucket, versionamento ligado, SSE-S3, CORS só `PUT` da origem do app expondo `ETag`, lifecycle `envios-incompletos` (aborta multipart incompleto em 1 dia).
 4. Usuário IAM `<usuario-iam-do-app>`, sem console, política inline só com `s3:PutObject` e `s3:GetObject` em `arn:aws:s3:::sef-escriba-media/*`, e `s3:DeleteObject` (a exclusão definitiva do admin, spec seção 10; com versionamento, a versão anterior continua recuperável). Chave de acesso no gerenciador de senhas do autor e nas variáveis do `web`.
-5. Orçamento: na Management Account, AWS Budgets, US$5/mês filtrado pela conta `sef-escriba`.
+5. Orçamento: já criado pelo autor em 2026-11-15, **dentro da conta `sef-escriba`** (template Monthly cost budget, `sef-escriba-mensal`, US$5). Na Management Account a conta ainda não aparecia no filtro Linked account por não ter custos. Só documentar.
 
 `docs/engenharia/google.md`: projeto Google Cloud `sef-escriba`, tela de consentimento externa em modo de teste, escopos `openid email profile`, usuários de teste, cliente OAuth Web com redirects `https://<domínio railway>/auth/google/callback` e `http://localhost:3333/auth/google/callback`.
 
