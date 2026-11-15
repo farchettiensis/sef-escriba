@@ -296,6 +296,27 @@ textarea {
   width: 100%;
 }
 
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.6rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6774' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 1rem;
+  cursor: pointer;
+}
+
+[data-theme='escuro'] select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f98a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='claro']) select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238f98a6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  }
+}
+
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
@@ -733,8 +754,7 @@ mark.ativo {
 
 @media (max-width: 40rem) {
   .demo {
-    top: auto;
-    bottom: 5.5rem;
+    top: 0.5rem;
     right: 0.5rem;
   }
 
@@ -782,4 +802,9 @@ mark.ativo {
     transition: none !important;
     animation: none !important;
   }
+}
+
+.botao[aria-disabled='true'] {
+  opacity: 0.5;
+  pointer-events: none;
 }

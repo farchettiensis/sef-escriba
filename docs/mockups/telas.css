@@ -57,11 +57,24 @@
 }
 
 .reuniao-data {
-  font-size: var(--t-md);
-  font-weight: 500;
-  padding-bottom: 0.6rem;
+  font-family: var(--sans);
+  font-size: var(--t-sm);
+  font-weight: 700;
+  color: var(--tinta-suave);
+  background: var(--folha-funda);
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--raio-campo);
   margin-bottom: 0.25rem;
-  border-bottom: 1px solid var(--linha);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.reuniao-data small {
+  font-weight: 400;
+  font-size: var(--t-xs);
+  color: var(--tinta-fraca);
+  align-self: center;
 }
 
 .mensagens {
@@ -72,7 +85,7 @@
 
 .mensagem {
   display: grid;
-  grid-template-columns: minmax(12rem, 2fr) minmax(10rem, 1.4fr) minmax(8rem, 1fr) 4.5rem 13rem;
+  grid-template-columns: minmax(12rem, 2fr) minmax(10rem, 1.4fr) minmax(8rem, 1fr) 4.5rem 16rem;
   gap: 1rem;
   align-items: center;
   padding: 0.85rem 0;
@@ -146,6 +159,16 @@
 .resultado-meta {
   font-size: var(--t-sm);
   color: var(--tinta-fraca);
+}
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2.5rem;
+  font-size: var(--t-sm);
+  color: var(--tinta-suave);
 }
 
 .vazio {
@@ -241,6 +264,12 @@
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
+}
+
+.arquivo .data-fixa {
+  display: grid;
+  gap: 0.35rem;
+  font-size: var(--t-sm);
 }
 
 .envio-rodape p {
@@ -637,7 +666,9 @@
 .fala-rotulo select {
   width: auto;
   min-height: 1.75rem;
-  padding: 0 0.35rem;
+  padding: 0 1.9rem 0 0.35rem;
+  background-position: right 0.45rem center;
+  background-size: 0.85rem;
   font-size: var(--t-xs);
   font-weight: 500;
   color: var(--tinta-suave);
