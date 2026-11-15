@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convite · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="entrada.css">
+</head>
+<body class="entrada">
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="valido">Convite válido</button>
+    <button data-estado="logado">Já conectado com outra conta</button>
+    <button data-estado="invalido">Convite inválido</button>
+    <button data-estado="perfil">Depois de aceitar: perfil</button>
+    <button data-tema>Tema escuro</button>
+  </div>
+
+  <main class="entrada-grade">
+    <section class="entrada-acao">
+      <p class="marca">Escriba <small>Sociedade Espírita Fraternidade</small></p>
+
+      <div data-quando="valido" hidden>
+        <h1>Você recebeu um convite para o Escriba</h1>
+      </div>
+      <div data-quando="valido" hidden>
+        <p class="convite-para">Convite para <strong>maria.silva@gmail.com</strong></p>
+        <p class="convite-papel">Papel: revisor. Você vai poder enviar áudios, revisar e aprovar mensagens.</p>
+      </div>
+      <p class="entrada-lead" data-quando="valido" hidden>Para aceitar, entre com a conta Google desse e-mail. O convite vale até 22/11/2026.</p>
+      <a class="botao botao-google" href="#" data-quando="valido" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h5.9a5.05 5.05 0 0 1-2.2 3.3v2.74h3.56c2.08-1.92 3.24-4.74 3.24-8.07Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.74c-.98.66-2.24 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.13A6.6 6.6 0 0 1 5.5 12c0-.74.13-1.46.34-2.13V7.03H2.18A11 11 0 0 0 1 12c0 1.78.43 3.46 1.18 4.97l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.95 10.95 0 0 0 12 1 11 11 0 0 0 2.18 7.03l3.66 2.84C6.71 7.3 9.14 5.38 12 5.38Z"/></svg>
+        Entrar com Google
+      </a>
+
+      <h1 data-quando="logado" hidden>Este convite é para outra pessoa</h1>
+      <div class="aviso aviso-atencao" data-quando="logado" hidden>
+        <p>Você está conectado como <strong>joao.pereira@gmail.com</strong>. Saia para aceitar este convite.</p>
+      </div>
+      <form data-quando="logado" hidden>
+        <button class="botao botao-secundario" type="button">Sair e aceitar o convite</button>
+      </form>
+      <p class="entrada-nota" data-quando="logado" hidden><a href="acervo.html">Voltar ao acervo</a></p>
+
+      <h1 data-quando="invalido" hidden>Convite indisponível</h1>
+      <div class="aviso aviso-erro" role="alert" data-quando="invalido" hidden>
+        <p>Este convite não é mais válido. Peça um novo convite.</p>
+      </div>
+      <p class="entrada-nota" data-quando="invalido" hidden>Convites valem 7 dias e só podem ser usados uma vez.</p>
+
+      <h1 data-quando="perfil" hidden>Boas-vindas, Maria</h1>
+      <p class="entrada-lead" data-quando="perfil" hidden>Confirme como seu nome vai aparecer para as outras pessoas no Escriba.</p>
+      <form class="perfil-form" data-quando="perfil" hidden>
+        <div class="pessoa">
+          <span class="avatar" aria-hidden="true">MS</span>
+          <span>maria.silva@gmail.com<small>A foto vem da sua conta Google.</small></span>
+        </div>
+        <div class="campo">
+          <label for="nome">Nome de exibição</label>
+          <input id="nome" type="text" value="Maria Silva" maxlength="80" required>
+          <span class="ajuda">Até 80 caracteres.</span>
+        </div>
+        <button class="botao botao-primario" type="button">Salvar e ir para o acervo</button>
+      </form>
+    </section>
+
+    <aside class="entrada-folha" aria-label="Trecho de uma mensagem">
+      <p class="folha-data">04/11/2026 · O trabalho que nos cabe</p>
+      <div class="folha-texto">
+        <p>Não há tarefa pequena na seara do Senhor. Há corações que ainda não perceberam a grandeza do pouco.</p>
+        <p>Quem registra com fidelidade a palavra recebida também <mark>serve à mensagem</mark>, porque a guarda para quem virá depois.</p>
+      </div>
+      <p class="folha-assinatura">Um irmão</p>
+    </aside>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>

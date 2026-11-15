@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mock-ups · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="telas.css">
+  <style>
+    .telas { list-style: none; padding: 0; margin: 2rem 0; display: grid; gap: 0; max-width: 46rem; }
+    .telas li { display: grid; grid-template-columns: 14rem 1fr; gap: 1rem; padding: 0.9rem 0; border-bottom: 1px solid var(--linha); }
+    .telas a { font-family: var(--serifa); font-size: var(--t-md); font-weight: 500; }
+    .telas p { color: var(--tinta-suave); font-size: var(--t-sm); }
+    .paleta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+    .cor { width: 7.5rem; font-size: var(--t-xs); color: var(--tinta-suave); }
+    .cor span { display: block; height: 3rem; border-radius: 6px; border: 1px solid var(--linha); margin-bottom: 0.35rem; }
+    .direcao { max-width: 40rem; display: grid; gap: 0.75rem; color: var(--tinta-suave); }
+    .direcao p:first-child { font-family: var(--serifa); font-size: var(--t-md); color: var(--tinta); }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <span class="marca">Escriba <small>mock-ups para aprovação</small></span>
+    <span style="flex:1"></span>
+    <button class="tema" data-tema>Tema escuro</button>
+  </header>
+  <main class="pagina">
+    <h1>Telas do Escriba</h1>
+
+    <section class="direcao" style="margin-top:1.5rem">
+      <p>Papel neutro e tinta azul, como um caderno de atas. O único gesto forte é o <mark>marca-texto</mark>: ele aponta o que precisa ser ouvido de novo ou decidido.</p>
+      <p>O texto das mensagens usa Literata, uma serifa feita para leitura longa. A interface usa Atkinson Hyperlegible, desenhada para quem enxerga com dificuldade. Tema claro e escuro; o botão no topo alterna.</p>
+      <p>Cada tela tem uma caixa “Demonstração” no canto para ver os estados (erros, vazio, visão de leitor).</p>
+      <div class="paleta" aria-label="Paleta">
+        <div class="cor"><span style="background:var(--papel)"></span>Papel</div>
+        <div class="cor"><span style="background:var(--folha)"></span>Folha</div>
+        <div class="cor"><span style="background:var(--tinta)"></span>Tinta</div>
+        <div class="cor"><span style="background:var(--azul)"></span>Azul-tinta</div>
+        <div class="cor"><span style="background:var(--grifo)"></span>Marca-texto</div>
+        <div class="cor"><span style="background:var(--verde)"></span>Aprovada</div>
+        <div class="cor"><span style="background:var(--vermelho)"></span>Erro</div>
+      </div>
+    </section>
+
+    <ol class="telas">
+      <li><a href="entrar.html">Entrar</a><p>Entrar com Google e a mensagem de cada motivo de recusa.</p></li>
+      <li><a href="convite.html">Convite</a><p>Aceitar o convite, “você está conectado como”, convite inválido e o perfil depois de aceitar.</p></li>
+      <li><a href="acervo.html">Acervo</a><p>Mensagens agrupadas por reunião, busca, filtros, situação; visão de leitor e acervo vazio.</p></li>
+      <li><a href="enviar.html">Enviar áudios</a><p>Vários arquivos de uma vez, data da reunião lida do nome e editável.</p></li>
+      <li><a href="leitura.html">Leitura</a><p>Texto com falas, player fixo, clique para ouvir, exportar e link de compartilhamento.</p></li>
+      <li><a href="revisao.html">Revisão</a><p>Texto editável, sugestões para aceitar ou rejeitar, trechos para escutar, fora da mensagem, dados.</p></li>
+      <li><a href="versoes.html">Versões</a><p>Histórico de versões e comparação entre elas.</p></li>
+      <li><a href="admin-convites.html">Convites (admin)</a><p>Criar convite, copiar o link uma vez, reemitir, revogar, situações.</p></li>
+      <li><a href="admin-usuarios.html">Pessoas (admin)</a><p>Papéis, desativar e reativar.</p></li>
+      <li><a href="celular.html">No celular</a><p>Acervo, envio, leitura, revisão e entrada em 390 px.</p></li>
+    </ol>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>

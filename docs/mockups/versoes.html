@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Versões: A autoridade cristã · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="telas.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="acervo.html">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html" aria-current="page">Acervo</a>
+      <a href="enviar.html">Enviar áudios</a>
+      <a href="admin-convites.html">Convites</a>
+      <a href="admin-usuarios.html">Pessoas</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" data-tema>Tema escuro</button>
+      <span class="nome">Fernanda B.</span>
+      <span class="avatar" aria-hidden="true">FB</span>
+    </div>
+  </header>
+
+  <main class="pagina">
+    <div class="cabecalho-pagina">
+      <div>
+        <p class="data"><a href="leitura.html">A autoridade cristã</a> / Versões</p>
+        <h1>Versões</h1>
+        <p>Cada “Concluir edição” guarda uma versão. A versão aprovada é o texto oficial.</p>
+      </div>
+    </div>
+
+    <div class="versoes">
+      <ol class="linha-tempo" reversed>
+        <li class="oficial">
+          <a href="#">Versão 3</a>
+          <p>Aprovada por Marta S. em 13/11/2026, 21:05</p>
+          <span class="estado estado-aprovada">Texto oficial</span>
+        </li>
+        <li class="selecionada">
+          <a href="#" aria-current="true">Versão 2</a>
+          <p>Edição concluída por Fernanda B. em 12/11/2026, 20:14. 4 sugestões aceitas, 1 rejeitada.</p>
+        </li>
+        <li>
+          <a href="#">Versão 1</a>
+          <p>Transcrição automática, 11/11/2026, 22:31.</p>
+        </li>
+      </ol>
+
+      <section class="comparacao" aria-label="Diferenças">
+        <div class="secao-titulo">
+          <h2>Versão 2 comparada à versão 1</h2>
+          <label class="filtro"><span>Comparar com</span>
+            <select><option>Versão 1</option><option>Versão 3</option></select>
+          </label>
+        </div>
+        <div class="texto-mensagem sem-tempo">
+          <div class="segmento"><div><span class="fala">Espírito comunicante · 1:18</span><p>A autoridade que o Cristo nos ensinou não se impõe pela força, mas pelo exemplo silencioso de quem serve. Quantas vezes buscamos ser ouvidos, quando o Evangelho nos pede primeiro que <del>sabemos</del> <ins>saibamos</ins> ouvir.</p></div></div>
+          <div class="segmento"><div><span class="fala">Espírito comunicante · 3:52</span><p>Não é a voz mais alta que convence. É a mão estendida no momento em que ninguém a espera. O Mestre lavou os pés dos discípulos antes de <del>lhe</del> <ins>lhes</ins> falar do Reino.</p></div></div>
+          <div class="segmento"><div><span class="fala">Outra pessoa · 11:40</span><p><del>Gente, alguém viu se a Irene vai precisar de carona? Depois a gente combina o lanche da semana que vem.</del></p></div></div>
+        </div>
+        <p class="lateral-resumo">Mostrando só os trechos alterados. 6 trechos sem mudança.</p>
+        <div><button class="botao botao-secundario">Restaurar a versão 2 como rascunho</button></div>
+      </section>
+    </div>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>

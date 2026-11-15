@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>A autoridade cristã · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="telas.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="acervo.html">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html" aria-current="page">Acervo</a>
+      <a href="enviar.html">Enviar áudios</a>
+      <a href="admin-convites.html">Convites</a>
+      <a href="admin-usuarios.html">Pessoas</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" data-tema>Tema escuro</button>
+      <span class="nome">Fernanda B.</span>
+      <span class="avatar" aria-hidden="true">FB</span>
+    </div>
+  </header>
+
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="revisor">Visão de revisor</button>
+    <button data-estado="leitor">Visão de leitor</button>
+    <button data-estado="exportar">Exportar aberto</button>
+    <button data-estado="compartilhar">Link de compartilhamento</button>
+  </div>
+
+  <main class="pagina">
+    <div class="leitura">
+      <article>
+        <header class="leitura-cabecalho">
+          <p class="data"><a href="acervo.html">Acervo</a> / Quarta, 11 de novembro de 2026</p>
+          <h1>A autoridade cristã</h1>
+          <p><span class="estado estado-aprovada">Aprovada por Marta S. em 13/11/2026</span></p>
+        </header>
+
+        <div class="opcoes-texto">
+          <label><input type="checkbox" checked data-alternar-tempo> Mostrar marcação de tempo</label>
+          <span>Toque em um trecho para ouvir daquele ponto.</span>
+        </div>
+
+        <div class="texto-mensagem">
+        <div class="segmento" data-pct="2">
+          <span class="tempo">0:00</span>
+          <div><span class="fala">Doutrinador</span><p>Boa noite, meu irmão. Seja bem-vindo à nossa reunião. Em que podemos ajudar?</p></div>
+        </div>
+        <div class="segmento" data-pct="6">
+          <span class="tempo">0:41</span>
+          <div><span class="fala">Espírito comunicante</span><p>Meus irmãos, que a paz do Mestre permaneça em vossos corações. Agradeço a oportunidade desta noite.</p></div>
+        </div>
+        <div class="segmento" data-pct="11">
+          <span class="tempo">1:18</span>
+          <div><span class="fala">Espírito comunicante</span><p>A autoridade que o Cristo nos ensinou não se impõe pela força, mas pelo exemplo silencioso de quem serve. Quantas vezes buscamos ser ouvidos, quando o Evangelho nos pede primeiro que saibamos ouvir.</p></div>
+        </div>
+        <div class="segmento" data-pct="22">
+          <span class="tempo">3:52</span>
+          <div><span class="fala">Espírito comunicante</span><p>Não é a voz mais alta que convence. É a mão estendida no momento em que ninguém a espera. O Mestre lavou os pés dos discípulos antes de lhes falar do Reino.</p></div>
+        </div>
+        <div class="segmento" data-pct="31">
+          <span class="tempo">5:37</span>
+          <div><span class="fala">Espírito comunicante</span><p>Não vos inquieteis com a pequenez dos vossos trabalhos. A semente não pergunta ao lavrador o tamanho do campo; ela apenas cumpre a lei de crescer onde foi lançada.</p></div>
+        </div>
+        <div class="segmento" data-pct="45">
+          <span class="tempo">8:14</span>
+          <div><span class="fala">Espírito comunicante</span><p>Quem dirige uma casa, uma família ou um grupo de trabalho carrega também o dever de ser o primeiro a servir e o último a exigir. Essa é a autoridade que permanece.</p></div>
+        </div>
+        <div class="segmento" data-pct="58">
+          <span class="tempo">10:29</span>
+          <div><span class="fala">Espírito comunicante</span><p>Fiquem com Deus. Até uma próxima oportunidade, se o Pai assim permitir.</p></div>
+        </div>
+        <div class="segmento" data-pct="61">
+          <span class="tempo">11:02</span>
+          <div><span class="fala">Doutrinador</span><p>Obrigado, meu irmão. Que Jesus o acompanhe.</p></div>
+        </div>
+        </div>
+      </article>
+
+      <aside class="ficha" aria-label="Sobre a mensagem">
+        <dl>
+          <div><dt>Reunião</dt><dd>11/11/2026</dd></div>
+          <div><dt>Médium</dt><dd>Irene M.</dd></div>
+          <div><dt>Espírito comunicante</dt><dd>Um amigo</dd></div>
+          <div><dt>Doutrinador</dt><dd>Paulo R.</dd></div>
+          <div><dt>Temas</dt><dd><span class="tema-tag">humildade</span> <span class="tema-tag">serviço</span></dd></div>
+          <div><dt>Duração</dt><dd>18 min</dd></div>
+        </dl>
+
+        <div class="acoes-ficha">
+          <button class="botao botao-secundario" data-estado="exportar">Exportar texto</button>
+          <a class="botao botao-discreto" href="#">Baixar o áudio original</a>
+          <button class="botao botao-discreto" data-estado="compartilhar" data-quando="revisor exportar compartilhar" hidden>Criar link de compartilhamento</button>
+          <a class="botao botao-discreto" href="versoes.html" data-quando="revisor exportar compartilhar" hidden>Ver versões (3)</a>
+          <a class="botao botao-discreto" href="revisao.html" data-quando="revisor exportar compartilhar" hidden>Voltar para revisão</a>
+        </div>
+
+        <form class="menu-exportar" data-quando="exportar" hidden>
+          <fieldset>
+            <legend>Formato</legend>
+            <label class="formato"><input type="radio" name="f" checked> PDF</label>
+            <label class="formato"><input type="radio" name="f"> DOCX</label>
+            <label class="formato"><input type="radio" name="f"> ODT</label>
+            <label class="formato"><input type="radio" name="f"> TXT</label>
+            <label class="formato"><input type="radio" name="f"> SRT</label>
+          </fieldset>
+          <label class="opcao"><input type="checkbox"> Com marcação de tempo</label>
+          <label class="opcao"><input type="checkbox" checked> Com nome de quem fala</label>
+          <button class="botao botao-primario botao-pequeno" type="button">Baixar PDF</button>
+        </form>
+
+        <div class="menu-exportar" data-quando="compartilhar" hidden>
+          <p class="rotulo">Link criado, vale até 13/12/2026</p>
+          <input type="text" readonly value="https://escriba.sefpatobranco.org/m/k3Fq9xLw2pQ">
+          <p class="campo"><span class="ajuda">Quem tiver o link lê e ouve esta mensagem sem entrar no Escriba. Você pode revogar a qualquer momento.</span></p>
+          <button class="botao botao-primario botao-pequeno" type="button" data-copiar>Copiar link</button>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="player" role="region" aria-label="Áudio da mensagem">
+    <button class="tocar" data-tocar aria-pressed="false" aria-label="Tocar"></button>
+    <div class="barra">
+      <span data-agora>0:00</span>
+      <div class="trilha" aria-hidden="true">
+        <div class="feito" data-feito style="width:0%"></div>
+        <span class="cabeca" data-cabeca style="left:0%"></span>
+      </div>
+      <span>18:07</span>
+    </div>
+    <label class="sr-only" for="velocidade">Velocidade</label>
+    <select id="velocidade"><option>0,75×</option><option selected>1×</option><option>1,25×</option><option>1,5×</option></select>
+    <div class="volume">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+      <div class="trilha" aria-label="Volume"><div class="feito" style="width:80%"></div></div>
+    </div>
+  </div>
+
+  <script src="demo.js"></script>
+</body>
+</html>

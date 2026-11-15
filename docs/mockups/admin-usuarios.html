@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pessoas · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="telas.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="acervo.html">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html">Acervo</a>
+      <a href="enviar.html">Enviar áudios</a>
+      <a href="admin-convites.html">Convites</a>
+      <a href="admin-usuarios.html" aria-current="page">Pessoas</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" data-tema>Tema escuro</button>
+      <span class="nome">Fernanda B.</span>
+      <span class="avatar" aria-hidden="true">FB</span>
+    </div>
+  </header>
+
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="lista">Lista</button>
+    <button data-estado="desativar">Confirmar desativação</button>
+  </div>
+
+  <main class="pagina admin">
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Pessoas</h1>
+        <p>Quem tem acesso ao Escriba. Para tornar alguém administrador, peça a quem cuida do servidor.</p>
+      </div>
+      <a class="botao botao-secundario" href="admin-convites.html">Convidar alguém</a>
+    </div>
+
+    <div class="aviso aviso-erro" role="alertdialog" data-quando="desativar" hidden>
+      <p><strong>Desativar Carlos Alves?</strong> A sessão é encerrada agora e o acesso fica bloqueado. As mensagens enviadas e revisadas por essa pessoa continuam no acervo.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="lista">Cancelar</button>
+      <button class="botao botao-perigo botao-pequeno">Desativar</button>
+    </div>
+
+    <div class="tabela-responsiva">
+      <table class="tabela">
+        <thead>
+          <tr><th>Pessoa</th><th>Papel</th><th>Situação</th><th>Último acesso</th><th><span class="sr-only">Ações</span></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="pessoa"><span class="avatar" aria-hidden="true">FB</span><span>Fernanda B. (você)<small>fernanda.b@gmail.com</small></span></div></td>
+            <td>Administrador</td>
+            <td><span class="estado estado-aprovada">Com acesso</span></td>
+            <td class="fraco">agora</td>
+            <td class="fraco">Só pelo servidor</td>
+          </tr>
+          <tr>
+            <td><div class="pessoa"><span class="avatar" aria-hidden="true">MS</span><span>Marta Souza<small>marta.souza@gmail.com</small></span></div></td>
+            <td><label class="sr-only" for="p2">Papel de Marta Souza</label><select id="p2"><option selected>Revisor</option><option>Leitor</option></select></td>
+            <td><span class="estado estado-aprovada">Com acesso</span></td>
+            <td class="fraco">13/11/2026</td>
+            <td><div class="acoes"><button class="botao botao-discreto botao-pequeno" data-estado="desativar">Desativar</button></div></td>
+          </tr>
+          <tr>
+            <td><div class="pessoa"><span class="avatar" aria-hidden="true">CA</span><span>Carlos Alves<small>carlos.alves@gmail.com</small></span></div></td>
+            <td><label class="sr-only" for="p3">Papel de Carlos Alves</label><select id="p3"><option>Revisor</option><option selected>Leitor</option></select></td>
+            <td><span class="estado estado-aprovada">Com acesso</span></td>
+            <td class="fraco">02/11/2026</td>
+            <td><div class="acoes"><button class="botao botao-discreto botao-pequeno" data-estado="desativar">Desativar</button></div></td>
+          </tr>
+          <tr>
+            <td><div class="pessoa"><span class="avatar" aria-hidden="true">PR</span><span>Paulo Ribeiro<small>paulo.r@gmail.com</small></span></div></td>
+            <td class="fraco">Revisor</td>
+            <td><span class="estado estado-desativado">Acesso desativado em 01/11</span></td>
+            <td class="fraco">28/10/2026</td>
+            <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Reativar</button></div></td>
+          </tr>
+          <tr>
+            <td><div class="pessoa"><span class="avatar" aria-hidden="true">IM</span><span>Irene Moraes<small>irene.moraes@gmail.com</small></span></div></td>
+            <td>Administrador</td>
+            <td><span class="estado estado-aprovada">Com acesso</span></td>
+            <td class="fraco">11/11/2026</td>
+            <td class="fraco">Só pelo servidor</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>

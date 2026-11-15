@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisão: A autoridade cristã · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="telas.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="acervo.html">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html" aria-current="page">Acervo</a>
+      <a href="enviar.html">Enviar áudios</a>
+      <a href="admin-convites.html">Convites</a>
+      <a href="admin-usuarios.html">Pessoas</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" data-tema>Tema escuro</button>
+      <span class="nome">Fernanda B.</span>
+      <span class="avatar" aria-hidden="true">FB</span>
+    </div>
+  </header>
+
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="revisando">Revisando</button>
+    <button data-estado="outro">Outra pessoa revisando</button>
+    <button data-estado="sem-secundaria">Só transcrição primária</button>
+    <button data-estado="aprovar">Aprovar com pendências</button>
+  </div>
+
+  <main class="pagina">
+    <div class="revisao-topo">
+      <div class="titulo">
+        <p class="data"><a href="acervo.html">Acervo</a> / Quarta, 11 de novembro de 2026</p>
+        <h1>A autoridade cristã</h1>
+        <p><span class="estado estado-revisao">Em revisão</span></p>
+      </div>
+      <div class="botoes">
+        <button class="botao botao-discreto">Descartar alterações</button>
+        <button class="botao botao-secundario">Concluir edição</button>
+        <button class="botao botao-primario" data-estado="aprovar">Aprovar</button>
+      </div>
+    </div>
+
+    <div class="aviso aviso-atencao presenca" data-quando="outro" hidden>
+      <p><strong>Marta S. está revisando esta mensagem desde 19:42.</strong> Se você assumir, a revisão dela é interrompida; o que ela já salvou continua.</p>
+      <button class="botao botao-secundario botao-pequeno">Assumir a revisão</button>
+    </div>
+
+    <div class="aviso presenca" data-quando="sem-secundaria" hidden>
+      <p><strong>Só temos a transcrição primária.</strong> A segunda transcrição falhou, então não há sugestões nem falas identificadas. Você já pode revisar o texto.</p>
+      <button class="botao botao-secundario botao-pequeno">Reprocessar</button>
+    </div>
+
+    <div class="aviso aviso-erro presenca" role="alertdialog" data-quando="aprovar" hidden>
+      <p><strong>Ainda há 4 sugestões pendentes.</strong> Se aprovar agora, elas são descartadas e o texto fica como está.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="revisando">Voltar às sugestões</button>
+      <button class="botao botao-primario botao-pequeno">Descartar e aprovar</button>
+    </div>
+
+    <div class="revisao">
+      <section class="editor" aria-label="Texto da mensagem">
+        <div class="ferramentas" role="toolbar" aria-label="Edição">
+          <button class="botao botao-discreto botao-pequeno">Localizar e substituir</button>
+          <span class="separador"></span>
+          <button class="botao botao-discreto botao-pequeno">Dividir trecho</button>
+          <button class="botao botao-discreto botao-pequeno">Juntar com o seguinte</button>
+          <span class="separador"></span>
+          <button class="botao botao-discreto botao-pequeno">Desfazer</button>
+          <span class="salvo">Rascunho salvo às 20:14</span>
+        </div>
+        <div class="texto-mensagem">
+        <div class="segmento" data-pct="2">
+          <span class="tempo">0:00</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option selected>Doutrinador</option><option>Espírito comunicante</option><option>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true">Boa noite, meu irmão. Seja bem-vindo à nossa reunião. Em que podemos ajudar?</p></div>
+        </div>
+        <div class="segmento" data-pct="6">
+          <span class="tempo">0:41</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option>Doutrinador</option><option selected>Espírito comunicante</option><option>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true">Meus irmãos, que a paz do Mestre permaneça em vossos corações. Agradeço a oportunidade desta noite.</p></div>
+        </div>
+        <div class="segmento" data-pct="11">
+          <span class="tempo">1:18</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option>Doutrinador</option><option selected>Espírito comunicante</option><option>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true">A autoridade que o Cristo nos ensinou não se impõe pela força, mas pelo exemplo silencioso de quem serve. Quantas vezes buscamos ser ouvidos, quando o Evangelho nos pede primeiro que <mark class="ativo">sabemos ouvir</mark>.</p></div>
+        </div>
+        <div class="segmento" data-pct="22">
+          <span class="tempo">3:52</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option>Doutrinador</option><option selected>Espírito comunicante</option><option>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true">Não é a voz mais alta que convence. É a mão estendida no momento em que ninguém a espera. O Mestre lavou os pés dos <mark>discípulos antes de lhe falar</mark> do Reino.</p></div>
+        </div>
+        <div class="segmento" data-pct="31">
+          <span class="tempo">5:37</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option>Doutrinador</option><option selected>Espírito comunicante</option><option>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true">Não vos inquieteis com a pequenez dos vossos trabalhos. A semente não pergunta ao <mark>lavrador</mark> o tamanho do campo; ela apenas cumpre a lei de crescer onde foi lançada.</p></div>
+        </div>
+        <div class="segmento" data-pct="45">
+          <span class="tempo">8:14</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option>Doutrinador</option><option selected>Espírito comunicante</option><option>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true">Quem dirige uma casa, uma família ou um grupo de trabalho carrega também o dever de ser o primeiro a servir e o último a exigir. Essa é a autoridade que permanece.</p></div>
+        </div>
+        <div class="segmento" data-pct="58">
+          <span class="tempo">10:29</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option>Doutrinador</option><option selected>Espírito comunicante</option><option>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true">Fiquem com Deus. Até uma próxima oportunidade, se o Pai assim permitir.</p></div>
+        </div>
+        <div class="segmento" data-pct="61">
+          <span class="tempo">11:02</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option selected>Doutrinador</option><option>Espírito comunicante</option><option>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true">Obrigado, meu irmão. Que Jesus o acompanhe.</p></div>
+        </div>
+        <div class="segmento fora" data-pct="64">
+          <span class="tempo">11:40</span>
+          <div><span class="fala fala-rotulo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><select aria-label="Quem fala"><option>Doutrinador</option><option>Espírito comunicante</option><option selected>Outra pessoa</option><option>Indefinido</option></select></span><p contenteditable="true" spellcheck="true"><mark>Gente, alguém viu se a Irene vai precisar de carona?</mark> Depois a gente combina o lanche da semana que vem.</p></div>
+        </div>
+        </div>
+      </section>
+
+      <aside class="lateral" aria-label="Revisão assistida">
+        <div class="abas" role="tablist">
+          <button role="tab" aria-selected="true" aria-controls="aba-sugestoes">Sugestões<span class="contagem" data-pendentes>4</span></button>
+          <button role="tab" aria-selected="false" aria-controls="aba-escutar">Escute estes trechos<span class="contagem">3</span></button>
+          <button role="tab" aria-selected="false" aria-controls="aba-dados">Dados</button>
+        </div>
+
+        <div class="lateral-corpo" id="aba-sugestoes">
+          <p class="lateral-resumo">Sugestões do Claude a partir das duas transcrições. Nada muda no texto sem sua decisão.</p>
+
+          <article class="sugestao ativa">
+            <div class="sugestao-cabeca"><span class="sugestao-tipo">Correção</span><span>1:18 · Espírito</span></div>
+            <p class="troca">…nos pede primeiro que <del>sabemos</del> <ins>saibamos</ins> ouvir.</p>
+            <p class="sugestao-motivo">As duas transcrições divergem; a segunda ouviu “saibamos”, que concorda com “que”.</p>
+            <div class="sugestao-acoes">
+              <button class="botao botao-primario botao-pequeno" data-decidir="aceita">Aceitar</button>
+              <button class="botao botao-secundario botao-pequeno" data-decidir="rejeitada">Rejeitar</button>
+              <button class="botao botao-discreto botao-pequeno">Editar</button>
+              <button class="botao botao-discreto botao-pequeno">Ouvir</button>
+            </div>
+          </article>
+
+          <article class="sugestao">
+            <div class="sugestao-cabeca"><span class="sugestao-tipo">Correção</span><span>3:52 · Espírito</span></div>
+            <p class="troca">…lavou os pés dos discípulos antes de <del>lhe</del> <ins>lhes</ins> falar do Reino.</p>
+            <p class="sugestao-motivo">Concordância com “discípulos”. Confira no áudio: a diferença é só o “s”.</p>
+            <div class="sugestao-acoes">
+              <button class="botao botao-primario botao-pequeno" data-decidir="aceita">Aceitar</button>
+              <button class="botao botao-secundario botao-pequeno" data-decidir="rejeitada">Rejeitar</button>
+              <button class="botao botao-discreto botao-pequeno">Editar</button>
+              <button class="botao botao-discreto botao-pequeno">Ouvir</button>
+            </div>
+          </article>
+
+          <article class="sugestao">
+            <div class="sugestao-cabeca"><span class="sugestao-tipo">Fora da mensagem</span><span>11:40 · Outra pessoa</span></div>
+            <p class="troca">“Gente, alguém viu se a Irene vai precisar de carona?…”</p>
+            <p class="sugestao-motivo">Conversa depois do encerramento. Aceitar tira este trecho do texto oficial e das exportações; o áudio continua inteiro.</p>
+            <div class="sugestao-acoes">
+              <button class="botao botao-primario botao-pequeno" data-decidir="aceita">Aceitar</button>
+              <button class="botao botao-secundario botao-pequeno" data-decidir="rejeitada">Rejeitar</button>
+              <button class="botao botao-discreto botao-pequeno">Ouvir</button>
+            </div>
+          </article>
+
+          <article class="sugestao">
+            <div class="sugestao-cabeca"><span class="sugestao-tipo">Fala</span><span>0:41 · 10:29</span></div>
+            <p class="troca">Trechos de 0:41 a 10:29: <ins>Espírito comunicante</ins></p>
+            <p class="sugestao-motivo">Mesma voz do início ao fim, com saudação e despedida típicas da comunicação.</p>
+            <div class="sugestao-acoes">
+              <button class="botao botao-primario botao-pequeno" data-decidir="aceita">Aceitar</button>
+              <button class="botao botao-secundario botao-pequeno" data-decidir="rejeitada">Rejeitar</button>
+            </div>
+          </article>
+        </div>
+
+        <div class="lateral-corpo" id="aba-escutar" hidden>
+          <p class="lateral-resumo">Trechos em que os motores tiveram pouca confiança ou discordaram. Em ordem de tempo.</p>
+          <ul class="escutar">
+            <li><span class="tempo-escuta">1:18</span><span>“que <mark>sabemos</mark> ouvir”</span><span class="leitura-sugerida">Leitura sugerida: <em>saibamos ouvir</em></span></li>
+            <li><span class="tempo-escuta">3:52</span><span>“antes de <mark>lhe falar</mark>”</span><span class="leitura-sugerida">Leitura sugerida: <em>lhes falar</em></span></li>
+            <li><span class="tempo-escuta">5:37</span><span>“pergunta ao <mark>lavrador</mark>”</span><span class="leitura-sugerida">Áudio abafado. A segunda transcrição ouviu <em>trabalhador</em>.</span></li>
+          </ul>
+        </div>
+
+        <div class="lateral-corpo" id="aba-dados" hidden>
+          <form class="metadados">
+            <div class="campo"><label for="m-titulo">Título</label><input id="m-titulo" type="text" value="A autoridade cristã"><span class="ajuda">Sugerido a partir do tema da mensagem.</span></div>
+            <div class="campo"><label for="m-data">Data da reunião</label><input id="m-data" type="date" value="2026-11-11"></div>
+            <div class="campo"><label for="m-medium">Médium</label><input id="m-medium" type="text" value="Irene M."></div>
+            <div class="campo"><label for="m-espirito">Espírito comunicante</label><input id="m-espirito" type="text" value="Um amigo"></div>
+            <div class="campo"><label for="m-doutrinador">Doutrinador</label><input id="m-doutrinador" type="text" value="Paulo R."></div>
+            <div class="campo"><label for="m-temas">Temas</label><input id="m-temas" type="text" value="humildade, serviço"><span class="ajuda">Separe por vírgula.</span></div>
+            <button class="botao botao-secundario botao-pequeno" type="button">Salvar dados</button>
+          </form>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="player" role="region" aria-label="Áudio da mensagem">
+    <button class="tocar" data-tocar aria-pressed="false" aria-label="Tocar"></button>
+    <div class="barra">
+      <span data-agora>0:00</span>
+      <div class="trilha" aria-hidden="true">
+        <div class="feito" data-feito style="width:0%"></div>
+        <span class="marca-grifo" style="left:31%"></span>
+        <span class="marca-grifo" style="left:58%"></span>
+        <span class="marca-grifo" style="left:77%"></span>
+        <span class="cabeca" data-cabeca style="left:0%"></span>
+      </div>
+      <span>18:07</span>
+    </div>
+    <label class="sr-only" for="velocidade">Velocidade</label>
+    <select id="velocidade"><option>0,75×</option><option selected>1×</option><option>1,25×</option><option>1,5×</option></select>
+    <div class="volume">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+      <div class="trilha" aria-label="Volume"><div class="feito" style="width:80%"></div></div>
+    </div>
+  </div>
+
+  <script src="demo.js"></script>
+</body>
+</html>

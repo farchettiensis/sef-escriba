@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acervo · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="telas.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="acervo.html">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html" aria-current="page">Acervo</a>
+      <a href="enviar.html">Enviar áudios</a>
+      <a href="admin-convites.html">Convites</a>
+      <a href="admin-usuarios.html">Pessoas</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" data-tema>Tema escuro</button>
+      <span class="nome">Fernanda B.</span>
+      <span class="avatar" aria-hidden="true">FB</span>
+    </div>
+  </header>
+
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="revisor">Visão de revisor</button>
+    <button data-estado="leitor">Visão de leitor</button>
+    <button data-estado="busca">Com busca</button>
+    <button data-estado="vazio">Acervo vazio</button>
+  </div>
+
+  <main class="pagina">
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Acervo</h1>
+        <p data-quando="revisor busca" hidden>142 mensagens de 61 reuniões. 3 esperam revisão.</p>
+        <p data-quando="leitor" hidden>139 mensagens aprovadas de 61 reuniões.</p>
+      </div>
+      <a class="botao botao-primario" href="enviar.html" data-quando="revisor busca" hidden>Enviar áudios</a>
+    </div>
+
+    <form class="busca" role="search" data-quando="revisor leitor busca" hidden>
+      <div class="busca-campo">
+        <label class="sr-only" for="q">Buscar no texto das mensagens</label>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="q" type="search" placeholder="Buscar nas mensagens" value="">
+      </div>
+      <details class="filtros-caixa" open>
+        <summary>Filtros</summary>
+      <div class="filtros">
+        <label class="filtro"><span>Período</span>
+          <select><option>Todo o acervo</option><option>Últimos 3 meses</option><option>2026</option><option>2025</option></select>
+        </label>
+        <label class="filtro"><span>Tema</span>
+          <select><option>Todos</option><option>Caridade</option><option>Humildade</option><option>Perdão</option><option>Família</option></select>
+        </label>
+        <label class="filtro"><span>Médium</span>
+          <select><option>Todos</option><option>Irene M.</option><option>Carlos A.</option><option>Lúcia P.</option></select>
+        </label>
+        <label class="filtro"><span>Espírito</span>
+          <select><option>Todos</option><option>Um amigo</option><option>Um irmão</option><option>Bezerra</option></select>
+        </label>
+        <label class="filtro"><span>Doutrinador</span>
+          <select><option>Todos</option><option>Paulo R.</option><option>Marta S.</option></select>
+        </label>
+        <label class="filtro" data-quando="revisor busca" hidden><span>Situação</span>
+          <select><option>Todas</option><option>Pronta para revisão</option><option>Em revisão</option><option>Aprovada</option><option>Falhou</option></select>
+        </label>
+      </div>
+      </details>
+    </form>
+
+    <!-- resultado de busca -->
+    <section data-quando="busca" hidden aria-label="Resultados">
+      <p class="resultado-resumo">4 mensagens com <strong>“saibamos ouvir”</strong></p>
+      <ol class="resultados">
+        <li>
+          <a class="resultado-titulo" href="leitura.html">11/11/2026 · A autoridade cristã</a>
+          <p class="resultado-trecho">…quando o Evangelho nos pede primeiro que <mark>saibamos ouvir</mark>. Não é a voz mais alta que convence…</p>
+          <p class="resultado-meta">Médium Irene M. · Um amigo · 18 min</p>
+        </li>
+        <li>
+          <a class="resultado-titulo" href="leitura.html">07/05/2025 · O silêncio que ensina</a>
+          <p class="resultado-trecho">…antes de responder ao irmão que sofre, <mark>saibamos ouvir</mark> o que ele não consegue dizer…</p>
+          <p class="resultado-meta">Médium Lúcia P. · Um irmão · 12 min</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- lista agrupada por reunião -->
+    <div class="reunioes" data-quando="revisor leitor" hidden>
+      <section class="reuniao">
+        <h2 class="reuniao-data"><time datetime="2026-11-11">Quarta, 11 de novembro de 2026</time></h2>
+        <ul class="mensagens">
+          <li class="mensagem">
+            <a href="leitura.html" class="mensagem-titulo">A autoridade cristã</a>
+            <span class="mensagem-meta">Médium Irene M. · Um amigo</span>
+            <span class="mensagem-temas"><span class="tema-tag">humildade</span> <span class="tema-tag">serviço</span></span>
+            <span class="mensagem-duracao">18 min</span>
+            <span class="estado estado-aprovada">Aprovada</span>
+          </li>
+          <li class="mensagem" data-quando="revisor" hidden>
+            <a href="revisao.html" class="mensagem-titulo">Sem título ainda</a>
+            <span class="mensagem-meta">WhatsApp Audio 2026-11-11 at 20.41.07</span>
+            <span class="mensagem-temas"></span>
+            <span class="mensagem-duracao">9 min</span>
+            <span class="estado estado-pronta">Pronta para revisão</span>
+          </li>
+          <li class="mensagem" data-quando="revisor" hidden>
+            <a href="revisao.html" class="mensagem-titulo">A família como escola</a>
+            <span class="mensagem-meta">Médium Carlos A. · Um irmão</span>
+            <span class="mensagem-temas"><span class="tema-tag">família</span></span>
+            <span class="mensagem-duracao">14 min</span>
+            <span class="estado estado-revisao">Em revisão por Marta S.</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="reuniao">
+        <h2 class="reuniao-data"><time datetime="2026-11-04">Quarta, 4 de novembro de 2026</time></h2>
+        <ul class="mensagens">
+          <li class="mensagem">
+            <a href="leitura.html" class="mensagem-titulo">O trabalho que nos cabe</a>
+            <span class="mensagem-meta">Médium Lúcia P. · Um irmão</span>
+            <span class="mensagem-temas"><span class="tema-tag">trabalho</span> <span class="tema-tag">caridade</span></span>
+            <span class="mensagem-duracao">22 min</span>
+            <span class="estado estado-aprovada">Aprovada</span>
+          </li>
+          <li class="mensagem" data-quando="revisor" hidden>
+            <a href="#" class="mensagem-titulo">Sem título ainda</a>
+            <span class="mensagem-meta">gravacao-04-11.m4a</span>
+            <span class="mensagem-temas"></span>
+            <span class="mensagem-duracao">31 min</span>
+            <span class="estado estado-processando">Processando, transcrição secundária</span>
+          </li>
+          <li class="mensagem" data-quando="revisor" hidden>
+            <a href="#" class="mensagem-titulo">Sem título ainda</a>
+            <span class="mensagem-meta">reuniao 04-11 parte 2.ogg</span>
+            <span class="mensagem-temas"><button class="botao botao-discreto botao-pequeno">Tentar de novo</button></span>
+            <span class="mensagem-duracao">6 min</span>
+            <span class="estado estado-falhou">Falhou: áudio sem som</span>
+          </li>
+        </ul>
+      </section>
+
+      <section class="reuniao">
+        <h2 class="reuniao-data"><time datetime="2026-10-28">Quarta, 28 de outubro de 2026</time></h2>
+        <ul class="mensagens">
+          <li class="mensagem">
+            <a href="leitura.html" class="mensagem-titulo">Perdoar não é esquecer</a>
+            <span class="mensagem-meta">Médium Irene M. · Um amigo</span>
+            <span class="mensagem-temas"><span class="tema-tag">perdão</span></span>
+            <span class="mensagem-duracao">16 min</span>
+            <span class="estado estado-aprovada">Aprovada</span>
+          </li>
+          <li class="mensagem">
+            <a href="leitura.html" class="mensagem-titulo">Carta a uma mãe</a>
+            <span class="mensagem-meta">Médium Carlos A. · Espírito não identificado</span>
+            <span class="mensagem-temas"><span class="tema-tag">consolo</span> <span class="tema-tag">família</span></span>
+            <span class="mensagem-duracao">11 min</span>
+            <span class="estado estado-aprovada">Aprovada</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+
+    <section class="vazio" data-quando="vazio" hidden>
+      <h2>Nenhuma mensagem no acervo ainda</h2>
+      <p>Envie a gravação de uma reunião. O Escriba transcreve e avisa quando estiver pronta para revisão.</p>
+      <a class="botao botao-primario" href="enviar.html">Enviar áudios</a>
+    </section>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>

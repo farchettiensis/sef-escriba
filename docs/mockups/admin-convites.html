@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Convites · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="telas.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="acervo.html">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html">Acervo</a>
+      <a href="enviar.html">Enviar áudios</a>
+      <a href="admin-convites.html" aria-current="page">Convites</a>
+      <a href="admin-usuarios.html">Pessoas</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" data-tema>Tema escuro</button>
+      <span class="nome">Fernanda B.</span>
+      <span class="avatar" aria-hidden="true">FB</span>
+    </div>
+  </header>
+
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="lista">Lista</button>
+    <button data-estado="criado">Convite criado</button>
+    <button data-estado="ja-usuario">E-mail já é usuário</button>
+  </div>
+
+  <main class="pagina admin">
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Convites</h1>
+        <p>Quem recebe um convite entra com a conta Google do mesmo e-mail. Convites valem 7 dias e servem uma vez.</p>
+      </div>
+    </div>
+
+    <section class="painel" aria-labelledby="novo">
+      <h2 id="novo" class="sr-only">Novo convite</h2>
+      <form class="form-convite">
+        <div class="campo">
+          <label for="email">E-mail da pessoa</label>
+          <input id="email" type="email" placeholder="nome@gmail.com" value="">
+        </div>
+        <div class="campo">
+          <label for="papel">Papel</label>
+          <select id="papel">
+            <option>Leitor: lê, ouve e exporta mensagens aprovadas</option>
+            <option>Revisor: também envia, revisa e aprova</option>
+          </select>
+        </div>
+        <button class="botao botao-primario" type="button" data-estado="criado">Criar convite</button>
+      </form>
+    </section>
+
+    <div class="aviso aviso-erro" role="alert" data-quando="ja-usuario" hidden>
+      <p><strong>joao.pereira@gmail.com já usa o Escriba.</strong> Para mudar o papel dessa pessoa, vá em <a href="admin-usuarios.html">Pessoas</a>.</p>
+    </div>
+
+    <section class="link-criado" data-quando="criado" hidden aria-live="polite">
+      <p class="rotulo">Convite criado para maria.silva@gmail.com, como revisor.</p>
+      <div class="link">
+        <label class="sr-only" for="link">Link do convite</label>
+        <input id="link" type="text" readonly value="https://escriba.up.railway.app/convite/Qm9xLW4tZ3JhY2UtbWFyaWEtc2lsdmEtMjAyNg">
+        <button class="botao botao-primario" type="button" data-copiar>Copiar link</button>
+      </div>
+      <p>Envie pelo WhatsApp. Este link aparece só agora: se perder, reemita o convite para gerar outro.</p>
+    </section>
+
+    <section>
+      <div class="secao-titulo">
+        <h2>Convites enviados</h2>
+        <p>5 convites, 2 pendentes</p>
+      </div>
+      <div class="tabela-responsiva">
+        <table class="tabela">
+          <thead>
+            <tr><th>E-mail</th><th>Papel</th><th>Situação</th><th>Enviado por</th><th><span class="sr-only">Ações</span></th></tr>
+          </thead>
+          <tbody>
+            <tr data-quando="criado" hidden>
+              <td>maria.silva@gmail.com</td><td>Revisor</td>
+              <td><span class="estado estado-pendente">Pendente, vale até 22/11</span></td>
+              <td class="fraco">Fernanda B., agora</td>
+              <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Reemitir</button><button class="botao botao-discreto botao-pequeno">Revogar</button></div></td>
+            </tr>
+            <tr>
+              <td>lucia.prado@gmail.com</td><td>Leitor</td>
+              <td><span class="estado estado-pendente">Pendente, vale até 19/11</span></td>
+              <td class="fraco">Fernanda B., 12/11</td>
+              <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Reemitir</button><button class="botao botao-discreto botao-pequeno">Revogar</button></div></td>
+            </tr>
+            <tr>
+              <td>marta.souza@gmail.com</td><td>Revisor</td>
+              <td><span class="estado estado-aceito">Aceito em 10/11</span></td>
+              <td class="fraco">Fernanda B., 09/11</td>
+              <td></td>
+            </tr>
+            <tr>
+              <td>carlos.alves@hotmail.com</td><td>Leitor</td>
+              <td><span class="estado estado-expirado">Expirado em 05/11</span></td>
+              <td class="fraco">Fernanda B., 29/10</td>
+              <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Reemitir</button></div></td>
+            </tr>
+            <tr>
+              <td>paulo.r@gmail.com</td><td>Revisor</td>
+              <td><span class="estado estado-revogado">Revogado em 02/11</span></td>
+              <td class="fraco">Fernanda B., 01/11</td>
+              <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Reemitir</button></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enviar áudios · Escriba</title>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="telas.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="acervo.html">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html">Acervo</a>
+      <a href="enviar.html" aria-current="page">Enviar áudios</a>
+      <a href="admin-convites.html">Convites</a>
+      <a href="admin-usuarios.html">Pessoas</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" data-tema>Tema escuro</button>
+      <span class="nome">Fernanda B.</span>
+      <span class="avatar" aria-hidden="true">FB</span>
+    </div>
+  </header>
+
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="vazio">Nenhum arquivo</button>
+    <button data-estado="arquivos">Arquivos escolhidos</button>
+    <button data-estado="enviado">Enviados</button>
+  </div>
+
+  <main class="pagina">
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Enviar áudios</h1>
+        <p>Cada arquivo vira uma mensagem. Confira a data da reunião antes de enviar.</p>
+      </div>
+    </div>
+
+    <label class="soltar" for="arquivos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <strong>Arraste os áudios para cá</strong>
+      <p>ou toque para escolher no celular ou no computador. MP3, M4A, OGG, OPUS, WAV, AAC ou MP4, até 100 MB e 60 minutos cada.</p>
+      <span class="botao botao-secundario">Escolher arquivos</span>
+      <input id="arquivos" class="sr-only" type="file" multiple accept="audio/*,video/mp4">
+    </label>
+
+    <ul class="arquivos" data-quando="arquivos enviado" hidden>
+      <li class="arquivo">
+        <span class="arquivo-nome">WhatsApp Audio 2026-11-11 at 20.00.54.opus<small>18 min · 8,4 MB · data lida do nome do arquivo</small></span>
+        <div class="campo">
+          <label for="d1">Data da reunião</label>
+          <input id="d1" type="date" value="2026-11-11">
+        </div>
+        <div class="progresso" data-quando="arquivos" hidden>
+          <span>Enviando, 62%</span>
+          <div class="trilha"><div class="feito" style="width:62%"></div></div>
+        </div>
+        <span class="estado estado-processando" data-quando="enviado" hidden>Na fila</span>
+        <button class="botao botao-discreto botao-pequeno" data-quando="arquivos" hidden>Remover</button>
+        <a class="botao botao-discreto botao-pequeno" href="acervo.html" data-quando="enviado" hidden>Ver no acervo</a>
+      </li>
+      <li class="arquivo">
+        <span class="arquivo-nome">WhatsApp Audio 2026-11-11 at 20.41.07.opus<small>9 min · 4,1 MB · data lida do nome do arquivo</small></span>
+        <div class="campo">
+          <label for="d2">Data da reunião</label>
+          <input id="d2" type="date" value="2026-11-11">
+        </div>
+        <div class="progresso" data-quando="arquivos" hidden>
+          <span>Enviado</span>
+          <div class="trilha"><div class="feito" style="width:100%"></div></div>
+        </div>
+        <span class="estado estado-processando" data-quando="enviado" hidden>Na fila</span>
+        <button class="botao botao-discreto botao-pequeno" data-quando="arquivos" hidden>Remover</button>
+        <a class="botao botao-discreto botao-pequeno" href="acervo.html" data-quando="enviado" hidden>Ver no acervo</a>
+      </li>
+      <li class="arquivo">
+        <span class="arquivo-nome">gravacao.m4a<small>27 min · 25,8 MB · sem data no nome; usamos a data de hoje</small></span>
+        <div class="campo">
+          <label for="d3">Data da reunião</label>
+          <input id="d3" type="date" value="2026-11-15">
+        </div>
+        <div class="progresso" data-quando="arquivos" hidden>
+          <span>Aguardando</span>
+          <div class="trilha"><div class="feito" style="width:0%"></div></div>
+        </div>
+        <span class="estado estado-processando" data-quando="enviado" hidden>Na fila</span>
+        <button class="botao botao-discreto botao-pequeno" data-quando="arquivos" hidden>Remover</button>
+        <a class="botao botao-discreto botao-pequeno" href="acervo.html" data-quando="enviado" hidden>Ver no acervo</a>
+      </li>
+    </ul>
+
+    <div class="envio-rodape" data-quando="arquivos" hidden>
+      <p>3 arquivos, 54 minutos. A transcrição leva alguns minutos por arquivo; você pode fechar esta página.</p>
+      <button class="botao botao-primario" data-estado="enviado">Enviar 3 mensagens</button>
+    </div>
+
+    <div class="aviso" role="status" data-quando="enviado" hidden>
+      <p><strong>3 mensagens enviadas.</strong> Elas aparecem no acervo como “Processando” e passam a “Pronta para revisão” quando a transcrição terminar.</p>
+    </div>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>
