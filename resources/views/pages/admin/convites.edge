@@ -1,0 +1,104 @@
+@layout.app({ title: 'Convites', current: 'convites' })
+  <div class="admin">
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Convites</h1>
+        <p>Quem recebe um convite entra com a conta Google do mesmo e-mail. Convites valem 7 dias e servem uma vez.</p>
+      </div>
+    </div>
+
+    <section class="painel" aria-labelledby="novo">
+      <h2 id="novo" class="sr-only">Novo convite</h2>
+      <form class="form-convite" method="POST" action="/admin/convites">
+        {{ csrfField() }}
+        <div class="campo">
+          <label for="email">E-mail da pessoa</label>
+          <input id="email" name="email" type="email" placeholder="nome@gmail.com" value="{{ input.email || '' }}" required>
+          @if(fieldErrors.email)
+            <span class="erro-campo">{{ fieldErrors.email }}</span>
+          @end
+        </div>
+        <div class="campo">
+          <label for="papel">Papel</label>
+          <select id="papel" name="role">
+            <option value="leitor" {{ input.role === 'revisor' ? '' : 'selected' }}>Leitor: lê, ouve e exporta mensagens aprovadas</option>
+            <option value="revisor" {{ input.role === 'revisor' ? 'selected' : '' }}>Revisor: também envia, revisa e aprova</option>
+          </select>
+          @if(fieldErrors.role)
+            <span class="erro-campo">{{ fieldErrors.role }}</span>
+          @end
+        </div>
+        <button class="botao botao-primario" type="submit">Criar convite</button>
+      </form>
+    </section>
+
+    @if(alreadyUser)
+      <div class="aviso aviso-erro" role="alert">
+        <p><strong>{{ alreadyUser }} já usa o Escriba.</strong> Para mudar o papel dessa pessoa, vá em <a href="/admin/usuarios">Pessoas</a>.</p>
+      </div>
+    @end
+    @if(error)
+      <div class="aviso aviso-erro" role="alert"><p>{{ error }}</p></div>
+    @end
+    @if(notice)
+      <div class="aviso" role="status"><p>{{ notice }}</p></div>
+    @end
+
+    @if(created)
+      <section class="link-criado" aria-live="polite">
+        <p class="rotulo">Convite criado para {{ created.email }}, como {{ created.role }}.</p>
+        <div class="link">
+          <label class="sr-only" for="link">Link do convite</label>
+          <input id="link" type="text" readonly value="{{ created.link }}">
+          <button class="botao botao-primario" type="button" data-copiar="link">Copiar link</button>
+        </div>
+        <p>Envie pelo WhatsApp. Este link aparece só agora: se perder, reemita o convite para gerar outro.</p>
+      </section>
+    @end
+
+    <section>
+      <div class="secao-titulo">
+        <h2>Convites enviados</h2>
+        <p>{{ rows.length }} {{ rows.length === 1 ? 'convite' : 'convites' }}, {{ pending }} {{ pending === 1 ? 'pendente' : 'pendentes' }}</p>
+      </div>
+      @if(rows.length === 0)
+        <p class="lateral-resumo">Nenhum convite ainda.</p>
+      @else
+        <div class="tabela-responsiva">
+          <table class="tabela">
+            <thead>
+              <tr><th>E-mail</th><th>Papel</th><th>Situação</th><th>Criado em</th><th><span class="sr-only">Ações</span></th></tr>
+            </thead>
+            <tbody>
+              @each(row in rows)
+                <tr>
+                  <td>{{ row.email }}</td>
+                  <td>{{ row.role }}</td>
+                  <td><span class="estado estado-{{ row.stateClass }}">{{ row.stateLabel }}</span></td>
+                  <td class="fraco">{{ row.createdOn }}</td>
+                  <td>
+                    <div class="acoes">
+                      @if(row.canReissue)
+                        <form method="POST" action="/admin/convites/{{ row.id }}/reemitir">
+                          {{ csrfField() }}
+                          <button class="botao botao-discreto botao-pequeno" type="submit">Reemitir</button>
+                        </form>
+                      @end
+                      @if(row.canRevoke)
+                        <form method="POST" action="/admin/convites/{{ row.id }}/revogar" data-confirmar="Revogar o convite de {{ row.email }}? O link deixa de funcionar.">
+                          {{ csrfField() }}
+                          <button class="botao botao-discreto botao-pequeno" type="submit">Revogar</button>
+                        </form>
+                      @end
+                    </div>
+                  </td>
+                </tr>
+              @end
+            </tbody>
+          </table>
+        </div>
+      @end
+    </section>
+  </div>
+  <script src="/js/admin.js" defer></script>
+@end

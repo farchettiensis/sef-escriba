@@ -1,0 +1,82 @@
+@layout.app({ title: 'Pessoas', current: 'usuarios' })
+  <div class="admin">
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Pessoas</h1>
+        <p>Quem tem acesso ao Escriba. Para tornar alguém administrador, peça a quem cuida do servidor.</p>
+      </div>
+      <a class="botao botao-secundario" href="/admin/convites">Convidar alguém</a>
+    </div>
+
+    @if(notice)
+      <div class="aviso" role="status"><p>{{ notice }}</p></div>
+    @end
+
+    <div class="tabela-responsiva">
+      <table class="tabela">
+        <thead>
+          <tr><th>Pessoa</th><th>Papel</th><th>Situação</th><th>Último acesso</th><th><span class="sr-only">Ações</span></th></tr>
+        </thead>
+        <tbody>
+          @each(row in rows)
+            <tr>
+              <td>
+                <div class="pessoa">
+                  @!avatar({ user: row.user })
+                  <span>{{ row.user.name || row.user.email }}{{ row.isMe ? ' (você)' : '' }}<small>{{ row.user.email }}</small></span>
+                </div>
+              </td>
+              <td>
+                @if(row.isAdmin)
+                  Administrador
+                @elseif(row.user.disabledAt)
+                  <span class="fraco">{{ row.user.role === 'revisor' ? 'Revisor' : 'Leitor' }}</span>
+                @else
+                  <form method="POST" action="/admin/usuarios/{{ row.user.id }}/papel">
+                    {{ csrfField() }}
+                    <label class="sr-only" for="papel-{{ row.user.id }}">Papel de {{ row.user.name || row.user.email }}</label>
+                    <select id="papel-{{ row.user.id }}" name="role" data-salvar-ao-mudar>
+                      <option value="revisor" {{ row.user.role === 'revisor' ? 'selected' : '' }}>Revisor</option>
+                      <option value="leitor" {{ row.user.role === 'leitor' ? 'selected' : '' }}>Leitor</option>
+                    </select>
+                    <button class="botao botao-discreto botao-pequeno" type="submit" data-sem-js>Salvar</button>
+                  </form>
+                @end
+              </td>
+              <td>
+                @if(row.user.disabledAt)
+                  <span class="estado estado-desativado">Acesso desativado em {{ row.disabledOn }}</span>
+                @elseif(!row.user.googleId)
+                  <span class="estado estado-pendente">Pré-autorizado</span>
+                @else
+                  <span class="estado estado-aprovada">Com acesso</span>
+                @end
+              </td>
+              <td class="fraco">{{ row.lastSeen }}</td>
+              <td>
+                @if(row.isAdmin || row.isMe)
+                  <span class="fraco">Só pelo servidor</span>
+                @elseif(row.user.disabledAt)
+                  <div class="acoes">
+                    <form method="POST" action="/admin/usuarios/{{ row.user.id }}/reativar">
+                      {{ csrfField() }}
+                      <button class="botao botao-discreto botao-pequeno" type="submit">Reativar</button>
+                    </form>
+                  </div>
+                @else
+                  <div class="acoes">
+                    <form method="POST" action="/admin/usuarios/{{ row.user.id }}/desativar" data-confirmar="Desativar {{ row.user.name || row.user.email }}? A sessão é encerrada agora e o acesso fica bloqueado. As mensagens enviadas e revisadas por essa pessoa continuam no acervo.">
+                      {{ csrfField() }}
+                      <button class="botao botao-discreto botao-pequeno" type="submit">Desativar</button>
+                    </form>
+                  </div>
+                @end
+              </td>
+            </tr>
+          @end
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <script src="/js/admin.js" defer></script>
+@end

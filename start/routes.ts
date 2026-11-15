@@ -6,10 +6,12 @@
 
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
-import { googleCallbackThrottle } from '#start/limiter'
+import { googleCallbackThrottle, invitationThrottle } from '#start/limiter'
 
 const AuthController = () => import('#controllers/auth_controller')
 const ProfileController = () => import('#controllers/profile_controller')
+const AdminInvitationsController = () => import('#controllers/admin/invitations_controller')
+const AdminUsersController = () => import('#controllers/admin/users_controller')
 
 /* Saúde para o Railway: sem auth, sem banco. */
 router.get('/up', ({ response }) => response.type('text/plain').send('ok'))
@@ -31,6 +33,20 @@ router
     router
       .group(() => {
         router.get('/admin', ({ response }) => response.redirect('/admin/convites'))
+
+        router.get('/admin/convites', [AdminInvitationsController, 'index'])
+        router
+          .post('/admin/convites', [AdminInvitationsController, 'store'])
+          .use(invitationThrottle)
+        router.post('/admin/convites/:id/revogar', [AdminInvitationsController, 'revoke'])
+        router
+          .post('/admin/convites/:id/reemitir', [AdminInvitationsController, 'reissue'])
+          .use(invitationThrottle)
+
+        router.get('/admin/usuarios', [AdminUsersController, 'index'])
+        router.post('/admin/usuarios/:id/papel', [AdminUsersController, 'updateRole'])
+        router.post('/admin/usuarios/:id/desativar', [AdminUsersController, 'disable'])
+        router.post('/admin/usuarios/:id/reativar', [AdminUsersController, 'enable'])
       })
       .use(middleware.role(['admin']))
   })

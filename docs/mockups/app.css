@@ -639,7 +639,8 @@ mark.ativo {
 .player select {
   width: auto;
   min-height: 2.25rem;
-  padding: 0.2rem 0.5rem;
+  padding: 0.2rem 2.2rem 0.2rem 0.6rem;
+  background-position: right 0.6rem center;
   font-size: var(--t-sm);
 }
 
