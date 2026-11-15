@@ -1,0 +1,92 @@
+# Deploy
+
+**Leia antes de** mexer no projeto do Railway, nas variáveis de produção ou em `.railway/railway.ts`.
+
+## O projeto
+
+| Peça | Como está |
+| --- | --- |
+| Projeto Railway | `sef-escriba`, ambiente `production` |
+| Serviço `web` | o app AdonisJS: HTTP, migração antes de subir, healthcheck em `/up` |
+| Serviço `Postgres` | o banco, criado pelo template do Railway, com volume |
+| Região | `us-east4` (a mais próxima do Brasil) |
+| Worker | ainda não: entra na Fase 1, com a fila e o ffmpeg |
+
+## Onde a configuração mora
+
+**`.railway/railway.ts` descreve o serviço `web`**: origem (GitHub, `main`, esperando o CI), Railpack, comando
+de build, comando de subida, a migração antes de subir, healthcheck, `watchPatterns`, réplicas e os nomes das
+variáveis (os valores ficam no Railway: `preserve()`). É o *Infrastructure as Code* do Railway; o porquê está no
+[ADR 0002](../adr/0002-configuracao-do-deploy-no-repositorio.md).
+
+**O Railway não lê esse arquivo quando publica.** `railway config apply` compara o arquivo com o que o Railway
+tem, mostra a diferença, pede confirmação e grava. Os deploys usam o que está gravado.
+
+- **Mudou o `.railway/railway.ts`?** Depois do merge: `railway config plan`, conferir que a diferença é a
+  esperada, e `railway config apply`. Um merge sozinho não muda nada no Railway
+- **`railway config plan` é só leitura**: mostra se o Railway ainda é o que o repositório diz. Uma mudança feita
+  no painel aparece ali, e o próximo `apply` a desfaz
+- **O Postgres fica de fora, de propósito.** O arquivo é uma *partial* com nome (`deploy`), dona só do `web`.
+  Nenhum `apply` toca o banco
+- **Não é `railway.json`** nem Dockerfile: o `railway.json` está descontinuado e o Railway deixa de lê-lo em
+  01/12/2026
+
+## Como publica
+
+1. Push na `main`
+2. O CI (`.github/workflows/ci.yml`) roda typecheck, lint, testes e build
+3. Com o CI verde ("Wait for CI", `checkSuites: true`), o Railway monta com Railpack: Node do `mise.toml`
+   (igual ao `.tool-versions`, `.nvmrc` e `engines`, por teste), `npm install`, `npm run build`
+4. `preDeploy`: `node build/ace.js migration:run --force`, contra o banco de produção. Se falhar, a versão nova
+   não sobe e a anterior continua no ar
+5. Sobe `node build/bin/server.js`; a versão nova só recebe tráfego quando `/up` responde 200
+
+Só `docs/**` e os `*.md` da raiz não publicam (`watchPatterns`).
+
+## Variáveis do `web`
+
+| Variável | Valor |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `HOST` | `0.0.0.0` (o Railway precisa alcançar o processo) |
+| `PORT` | definida pelo Railway; não mexer |
+| `TZ` | `UTC` |
+| `LOG_LEVEL` | `info` |
+| `APP_KEY` | gerar com `node ace generate:key --show`. Trocar desloga todo mundo |
+| `APP_URL` | `https://<domínio do web>`, sem barra no fim. Precisa bater com o redirect do Google |
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (referência ao serviço, rede interna) |
+| `SESSION_DRIVER` | `cookie` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | do cliente OAuth ([google.md](./google.md)) |
+| `S3_BUCKET`, `S3_REGION` | `sef-escriba-media`, `sa-east-1` ([aws.md](./aws.md)) |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | do usuário `<usuario-iam-do-app>` |
+| `MAIL_TRANSPORT` | vazio (`log`) até haver domínio de e-mail |
+
+Variável nova no app: entra em `start/env.ts`, em `.env.example` e no `env` de `.railway/railway.ts`, e o valor
+no painel do Railway antes do deploy que a exige (o boot valida tudo e falha com o nome da que falta).
+
+## Roteiro do primeiro deploy
+
+Pré-requisitos: `railway login`; o bucket e o usuário IAM ([aws.md](./aws.md)); o cliente OAuth
+([google.md](./google.md)), que precisa do domínio do passo 2.
+
+1. **Projeto**: `railway init` com o nome `sef-escriba` (ou pelo painel), e `railway link` nesta pasta
+2. **Postgres**: no painel, **New**, Database, PostgreSQL. Nome do serviço `Postgres`
+3. **Serviço `web`**: `railway config plan`, conferir que cria o `web` e não toca o Postgres, e
+   `railway config apply`. No painel do `web`, Settings, Networking, **Generate Domain**: esse é o `APP_URL`
+4. **Variáveis**: preencher a tabela acima no painel do `web`
+5. **GitHub**: o Railway precisa de acesso ao repositório `farchettiensis/sef-escriba` (app do Railway no GitHub)
+6. **Publicar**: o `apply` já publica o último commit da `main`; senão, um push. Acompanhar no painel
+7. **Conferir**:
+   - `curl https://<app>/up` responde `ok`
+   - `railway ssh --service web`, depois `node build/ace.js storage:check`: `armazenamento ok`
+8. **Primeiro admin**: `railway ssh --service web`, depois `node build/ace.js admin <seu e-mail Google>`. O
+   primeiro login com Google nesse e-mail vincula a conta
+9. **Segunda pessoa**: como admin, criar um convite em `/admin/convites`, adicionar o e-mail aos Test users do
+   Google, mandar o link. A pessoa entra e completa o perfil
+
+## Operação
+
+- **Logs**: `railway logs --service web`, ou o painel
+- **Promover ou rebaixar admin**: só pelo comando, `node build/ace.js admin <email> [--revoke]`, num
+  `railway ssh`. Uma sessão de admin roubada não cria outro admin
+- **Backups**: os do Postgres do Railway (painel, Backups). O dump semanal para o S3 é da Fase 4

@@ -10,6 +10,16 @@ import { defineConfig } from '@adonisjs/core/http'
 export const appUrl = env.get('APP_URL')
 
 /**
+ * Confia em um salto de proxy: o proxy de borda do Railway, que acrescenta o
+ * IP real do cliente ao X-Forwarded-For. Assim request.ip() é o do cliente
+ * (o limite de requisições depende disso) e um X-Forwarded-For forjado pelo
+ * cliente não escolhe o IP.
+ */
+export function trustOneProxyHop(_address: string, distance: number) {
+  return distance < 1
+}
+
+/**
  * The configuration settings used by the HTTP server
  */
 export const http = defineConfig({
@@ -18,6 +28,8 @@ export const http = defineConfig({
    * Useful for request tracing and debugging in logs.
    */
   generateRequestId: true,
+
+  trustProxy: trustOneProxyHop,
 
   /**
    * Allow method spoofing via _method query parameter or form field.

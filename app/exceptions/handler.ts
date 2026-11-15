@@ -14,17 +14,24 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * codes. You might want to enable them in production only, but feel
    * free to enable them in development as well.
    */
-  protected renderStatusPages = app.inProduction
+  protected renderStatusPages = app.inProduction || app.inTest
 
   /**
    * Status pages is a collection of error code range and a callback
    * to return the HTML contents to send as a response.
    */
   protected statusPages: Record<StatusPageRange, StatusPageRenderer> = {
-    /* Páginas próprias chegam com os mock-ups aprovados (Task 7). */
-    '404': (_error, { response }) => response.type('text/plain').send('Página não encontrada.'),
-    '500..599': (_error, { response }) =>
-      response.type('text/plain').send('Algo deu errado. Tente de novo em instantes.'),
+    /* O renderizador devolve o HTML; quem responde (com o status) é o handler. */
+    '404': (_error, { view }) =>
+      view.render('pages/erro', {
+        title: 'Página não encontrada',
+        message: 'O endereço pode estar errado, ou a página não existe mais.',
+      }),
+    '500..599': (_error, { view }) =>
+      view.render('pages/erro', {
+        title: 'Algo deu errado',
+        message: 'Tente de novo em instantes. Se continuar, avise um administrador.',
+      }),
   }
 
   /**
