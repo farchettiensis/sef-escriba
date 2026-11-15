@@ -1,1 +1,28 @@
+# Dependencies and AdonisJS build
+node_modules
+build
+tmp/*
+!tmp/.gitkeep
+
+# Disco fs do Drive em desenvolvimento
+storage
+
+# Secrets
+.env
+.env.local
+.env.production.local
+.env.development.local
+
+# Build tools specific
+npm-debug.log
+
+# Editors specific
+.fleet
+.idea
+.vscode
+
+# Ferramentas de agente
 .superpowers/
+
+# Platform specific
+.DS_Store

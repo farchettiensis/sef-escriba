@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Fixo para que uma falha seja reproduzível. Não é segredo: nada no CI
+  # assina algo que alguém vá apresentar.
+  APP_KEY: 8kR2vQ7pL0nT4xW9aB3cE6fH1jM5oS8u
+  APP_URL: http://localhost:3333
+  LOG_LEVEL: info
+  TZ: UTC
+  PORT: 3333
+  HOST: localhost
+  SESSION_DRIVER: memory
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      # Actions fixadas por commit, com a versão no comentário.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

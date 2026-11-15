@@ -1,0 +1,26 @@
+# Postgres para desenvolvimento local.
+#
+#   docker compose up -d db
+
+name: escriba
+
+services:
+  db:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: escriba
+      POSTGRES_USER: escriba
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-escriba}
+    ports:
+      - '${DB_PORT:-5434}:5432'
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U escriba -d escriba']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db:

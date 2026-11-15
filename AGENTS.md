@@ -1,0 +1,33 @@
+# Escriba
+
+App de transcrição, revisão e acervo das mensagens mediúnicas da SEF.
+Spec: `docs/superpowers/specs/2026-11-15-escriba-design.md`.
+
+## Verificação
+
+Do mais rápido ao mais completo:
+
+1. `npm run typecheck && npm run lint`
+2. `npm test` (Japa, suites `unit` e `functional`, Postgres em processo via PGlite)
+3. `npm run build`
+4. CI no GitHub Actions (`.github/workflows/ci.yml`) roda os três acima em todo push e PR.
+
+Nenhuma tarefa está pronta sem o passo 2 verde.
+
+## Regras do projeto
+
+- Node `26.12.1` em `.nvmrc`, `mise.toml` e `.tool-versions`; `engines.node >=26.0.0`.
+- ESM, TypeScript estrito, imports por alias `#models/*`, `#services/*`,
+  `#controllers/*`, `#middleware/*`, `#validators/*`, `#domain/*`, `#start/*`,
+  `#config/*`, `#tests/*`.
+- Interface só em pt-BR. Rotas públicas em português (`/entrar`,
+  `/convite/:token`, `/sair`, `/admin/convites`, `/admin/usuarios`).
+- Papéis exatamente `'admin' | 'revisor' | 'leitor'`. Convite só cria
+  `revisor` ou `leitor`. Admin só por `node ace admin <email>`.
+- Convite: token de 32 bytes aleatórios em base64url, guardado só como hash
+  SHA-256; expira em 7 dias; uso único.
+- E-mail comparado normalizado (trim + minúsculas), sem outra normalização.
+- Só aceita conta Google com `email_verified = true`.
+- Nenhum segredo no repositório. `.env.example` com nomes e valores vazios.
+- Bucket S3 privado; nenhuma rota serve arquivos do disco (`serveFiles: false`).
+- Commits curtos `tipo(escopo): assunto`, sem linhas de autoria, sem travessão.
