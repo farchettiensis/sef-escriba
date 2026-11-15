@@ -1,0 +1,5 @@
+@if(user.avatarUrl)
+  <span class="avatar"><img src="{{ user.avatarUrl }}" alt="" referrerpolicy="no-referrer"></span>
+@else
+  <span class="avatar" aria-hidden="true">{{ initials(user.name || user.email) }}</span>
+@end

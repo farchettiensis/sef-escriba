@@ -4,30 +4,31 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
-    'home': { paramsTuple?: []; params?: {} }
-    'new_account.create': { paramsTuple?: []; params?: {} }
-    'new_account.store': { paramsTuple?: []; params?: {} }
-    'session.create': { paramsTuple?: []; params?: {} }
-    'session.store': { paramsTuple?: []; params?: {} }
-    'dashboard': { paramsTuple?: []; params?: {} }
-    'session.destroy': { paramsTuple?: []; params?: {} }
+    'auth.show_sign_in': { paramsTuple?: []; params?: {} }
+    'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'auth.redirect': { paramsTuple?: []; params?: {} }
+    'auth.callback': { paramsTuple?: []; params?: {} }
+    'auth.sign_out': { paramsTuple?: []; params?: {} }
+    'profile.show': { paramsTuple?: []; params?: {} }
+    'profile.update': { paramsTuple?: []; params?: {} }
   }
   GET: {
-    'home': { paramsTuple?: []; params?: {} }
-    'new_account.create': { paramsTuple?: []; params?: {} }
-    'session.create': { paramsTuple?: []; params?: {} }
-    'dashboard': { paramsTuple?: []; params?: {} }
+    'auth.show_sign_in': { paramsTuple?: []; params?: {} }
+    'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'auth.redirect': { paramsTuple?: []; params?: {} }
+    'auth.callback': { paramsTuple?: []; params?: {} }
+    'profile.show': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
-    'home': { paramsTuple?: []; params?: {} }
-    'new_account.create': { paramsTuple?: []; params?: {} }
-    'session.create': { paramsTuple?: []; params?: {} }
-    'dashboard': { paramsTuple?: []; params?: {} }
+    'auth.show_sign_in': { paramsTuple?: []; params?: {} }
+    'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'auth.redirect': { paramsTuple?: []; params?: {} }
+    'auth.callback': { paramsTuple?: []; params?: {} }
+    'profile.show': { paramsTuple?: []; params?: {} }
   }
   POST: {
-    'new_account.store': { paramsTuple?: []; params?: {} }
-    'session.store': { paramsTuple?: []; params?: {} }
-    'session.destroy': { paramsTuple?: []; params?: {} }
+    'auth.sign_out': { paramsTuple?: []; params?: {} }
+    'profile.update': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

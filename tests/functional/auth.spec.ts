@@ -47,7 +47,7 @@ test.group('autenticação', (group) => {
     response.assertHeader('location', '/entrar?erro=google')
   })
 
-  test('callback com convite válido cria sessão e redireciona para /', async ({
+  test('callback com convite válido cria sessão e redireciona para o perfil', async ({
     client,
     assert,
   }) => {
@@ -66,17 +66,18 @@ test.group('autenticação', (group) => {
       .redirects(0)
 
     response.assertStatus(302)
-    response.assertHeader('location', '/')
+    response.assertHeader('location', '/perfil?bem-vindo=1')
     const user = await db.from('users').where('email', 'maria@gmail.com').firstOrFail()
     assert.equal(user.role, 'leitor')
     assert.notProperty(response.session(), 'inviteToken')
     assert.equal(response.session()['auth_web'], user.id)
   })
 
-  test('GET /convite/:token guarda o token na sessão', async ({ client, assert }) => {
-    const response = await client.get('/convite/abc123')
-    response.assertStatus(200)
-    assert.equal(response.session().inviteToken, 'abc123')
+  test('callback sem convite de usuário existente vai para /', async ({ client }) => {
+    await makeUser({ email: 'maria@gmail.com', googleId: 'google-maria' })
+    restoreGoogle = fakeGoogle()
+    const response = await client.get('/auth/google/callback').redirects(0)
+    response.assertHeader('location', '/')
   })
 
   test('usuário desativado com sessão aberta é deslogado na próxima requisição', async ({

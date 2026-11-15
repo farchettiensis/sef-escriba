@@ -9,6 +9,7 @@ import { middleware } from '#start/kernel'
 import { googleCallbackThrottle } from '#start/limiter'
 
 const AuthController = () => import('#controllers/auth_controller')
+const ProfileController = () => import('#controllers/profile_controller')
 
 /* Saúde para o Railway: sem auth, sem banco. */
 router.get('/up', ({ response }) => response.type('text/plain').send('ok'))
@@ -23,7 +24,9 @@ router.post('/sair', [AuthController, 'signOut']).use(middleware.auth())
 /* Área logada */
 router
   .group(() => {
-    router.get('/', ({ response }) => response.type('text/plain').send('Em breve: acervo'))
+    router.get('/', ({ view }) => view.render('pages/inicio'))
+    router.get('/perfil', [ProfileController, 'show'])
+    router.post('/perfil', [ProfileController, 'update'])
 
     router
       .group(() => {

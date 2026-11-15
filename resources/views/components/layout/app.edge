@@ -1,0 +1,25 @@
+@layout.base({ title, styles: ['telas'] })
+  <header class="topo">
+    <a class="marca" href="/">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="/" {{ html.attrs({ 'aria-current': current === 'acervo' ? 'page' : undefined }) }}>Acervo</a>
+      @if(auth.user.role === 'admin')
+        <a href="/admin/convites" {{ html.attrs({ 'aria-current': current === 'convites' ? 'page' : undefined }) }}>Convites</a>
+        <a href="/admin/usuarios" {{ html.attrs({ 'aria-current': current === 'usuarios' ? 'page' : undefined }) }}>Pessoas</a>
+      @end
+    </nav>
+    <div class="conta">
+      <button class="tema" type="button" data-tema>Tema escuro</button>
+      <a class="nome" href="/perfil">{{ auth.user.name || auth.user.email }}</a>
+      @!avatar({ user: auth.user })
+      <form class="form-sair" method="POST" action="/sair">
+        {{ csrfField() }}
+        <button class="botao botao-discreto botao-pequeno" type="submit">Sair</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="pagina">
+    {{{ await $slots.main() }}}
+  </main>
+@end

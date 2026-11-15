@@ -1,0 +1,38 @@
+@layout.entrada({ title: 'Seu perfil' })
+  @if(welcome)
+    <h1>Boas-vindas{{ auth.user.name ? ', ' + auth.user.name.split(' ')[0] : '' }}</h1>
+    <p class="entrada-lead">Confirme como seu nome vai aparecer para as outras pessoas no Escriba.</p>
+  @else
+    <h1>Seu perfil</h1>
+    <p class="entrada-lead">Como seu nome aparece para as outras pessoas no Escriba.</p>
+  @end
+
+  @flashMessage('perfilSalvo')
+    <div class="aviso" role="status"><p>Perfil salvo.</p></div>
+  @end
+
+  <form class="perfil-form" method="POST" action="/perfil">
+    {{ csrfField() }}
+    @if(welcome)
+      <input type="hidden" name="bem_vindo" value="1">
+    @end
+    <div class="pessoa">
+      @!avatar({ user: auth.user })
+      <span>{{ auth.user.email }}<small>A foto vem da sua conta Google.</small></span>
+    </div>
+    <div class="campo">
+      <label for="nome">Nome de exibição</label>
+      <input id="nome" name="name" type="text" value="{{ old('name') || auth.user.name || '' }}" maxlength="80" required>
+      <span class="ajuda">Até 80 caracteres.</span>
+      @inputError('name')
+        @each(message in $messages)
+          <span class="erro-campo">{{ message }}</span>
+        @end
+      @end
+    </div>
+    <button class="botao botao-primario" type="submit">{{ welcome ? 'Salvar e ir para o acervo' : 'Salvar' }}</button>
+  </form>
+  @if(!welcome)
+    <p class="entrada-nota"><a href="/">Voltar ao acervo</a></p>
+  @end
+@end

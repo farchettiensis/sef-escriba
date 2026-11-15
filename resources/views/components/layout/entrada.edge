@@ -1,0 +1,18 @@
+@layout.base({ title, styles: ['entrada'], bodyClass: 'entrada' })
+  <main class="entrada-grade">
+    <section class="entrada-acao">
+      <p class="marca">Escriba <small>Sociedade Espírita Fraternidade</small></p>
+      {{{ await $slots.main() }}}
+    </section>
+
+    <aside class="entrada-folha" aria-label="Trecho de uma mensagem">
+      <p class="folha-data">11/11/2026 · A autoridade cristã</p>
+      <div class="folha-texto">
+        <p>Meus irmãos, que a paz do Mestre permaneça em vossos corações.</p>
+        <p>A autoridade que o Cristo nos ensinou não se impõe pela força, mas pelo exemplo silencioso de quem serve. Quantas vezes buscamos ser ouvidos, quando o Evangelho nos pede primeiro que <mark>saibamos ouvir</mark>.</p>
+        <p>Não vos inquieteis com a pequenez dos vossos trabalhos. A semente não pergunta ao lavrador o tamanho do campo.</p>
+      </div>
+      <p class="folha-assinatura">Um amigo</p>
+    </aside>
+  </main>
+@end

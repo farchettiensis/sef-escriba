@@ -1,0 +1,15 @@
+@layout.entrada({ title: 'Entrar' })
+  <h1>Entrar no acervo de mensagens</h1>
+  <p class="entrada-lead">O acesso é só por convite. Entre com a conta Google do e-mail em que você recebeu o convite.</p>
+
+  @if(errorMessage)
+    <div class="aviso aviso-erro" role="alert"><p>{{ errorMessage }}</p></div>
+  @end
+  @if(signedOut)
+    <div class="aviso" role="status"><p>Você saiu do Escriba.</p></div>
+  @end
+
+  @!googleButton()
+
+  <p class="entrada-nota">Não tem conta Google? Fale com um administrador da SEF.</p>
+@end

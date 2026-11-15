@@ -1,0 +1,129 @@
+/*
+   Escriba: tokens de design (mock-ups, Fase 0).
+
+   Direção: papel neutro frio e tinta azul, como um caderno de atas; o único
+   gesto forte é o marca-texto, que marca o que precisa ser ouvido de novo.
+   Contrastes (sRGB) anotados nos pares que carregam texto.
+*/
+
+:root {
+  color-scheme: light;
+
+  /* superfícies */
+  --papel: #f3f4f1;          /* fundo da página */
+  --folha: #ffffff;          /* painéis, campos, linhas da tabela */
+  --folha-funda: #e9ebe6;    /* trilhas, área de soltar arquivos, abas inativas */
+
+  /* tinta */
+  --tinta: #1b2433;          /* texto principal: 14.1:1 sobre --papel */
+  --tinta-suave: #4b5566;    /* texto secundário: 6.8:1 sobre --papel */
+  --tinta-fraca: #5f6774;    /* metadados, marcação de tempo: 5.2:1 sobre --papel, 4.8:1 sobre --folha-funda */
+
+  /* ação */
+  --azul: #2d4a8a;           /* botões, links: 8.5:1 sobre --folha */
+  --azul-forte: #1f3768;     /* hover */
+  --azul-fundo: #e3e9f5;     /* item ativo, foco suave */
+  --sobre-azul: #ffffff;
+
+  /* marca-texto: o que precisa ser ouvido ou decidido */
+  --grifo: #f5df8e;          /* tinta sobre grifo: 11.8:1 */
+  --grifo-borda: #c9a93a;
+  --grifo-fraco: #fbf1c9;
+
+  /* estados */
+  --verde: #2f6b4f;          /* aprovada: 5.3:1 sobre --verde-fundo */
+  --verde-fundo: #e2efe7;
+  --vermelho: #a23b2a;       /* falhou, revogar: 5.3:1 sobre --vermelho-fundo */
+  --vermelho-fundo: #f6e3df;
+  --ambar: #8a5a12;          /* processando: 5.0:1 sobre --ambar-fundo */
+  --ambar-fundo: #f6ecd9;
+
+  /* linhas */
+  --linha: #d9dcd5;          /* separa superfícies */
+  --linha-controle: #8a919c; /* contorno de campo: 3.2:1 sobre --folha (mínimo 3:1) */
+
+  /* fora da mensagem: esmaecido, mas ainda legível (4.8:1 sobre --papel) */
+  --fora: #676c75;
+
+  /* tipo */
+  --serifa: 'Literata', Georgia, 'Times New Roman', serif;
+  --sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, sans-serif;
+
+  /* escala (razão 1.2, base 17px) */
+  --t-xs: 0.8125rem;
+  --t-sm: 0.9375rem;
+  --t-base: 1.0625rem;
+  --t-md: 1.25rem;
+  --t-lg: 1.5rem;
+  --t-xl: 2rem;
+  --t-2xl: 2.625rem;
+
+  --raio-campo: 6px;
+  --raio-painel: 10px;
+  --sombra-player: 0 -1px 0 var(--linha), 0 -8px 24px rgb(27 36 51 / 0.06);
+  --foco: 0 0 0 3px var(--papel), 0 0 0 5px var(--azul);
+}
+
+[data-theme='escuro'] {
+  color-scheme: dark;
+
+  --papel: #151a22;
+  --folha: #1d2430;
+  --folha-funda: #252d3a;
+
+  --tinta: #e7eaef;          /* 14.5:1 sobre --papel */
+  --tinta-suave: #b4bcc8;    /* 9.1:1 */
+  --tinta-fraca: #8f98a6;    /* 6.0:1; 5.4:1 sobre --folha */
+
+  --azul: #9db8ef;           /* 7.8:1 sobre --folha */
+  --azul-forte: #c3d4f6;
+  --azul-fundo: #26334c;
+  --sobre-azul: #121826;
+
+  --grifo: #5e4f1c;          /* tinta sobre grifo: 6.7:1 */
+  --grifo-borda: #a88a2c;
+  --grifo-fraco: #3a331c;
+
+  --verde: #8fcfae;
+  --verde-fundo: #1f3a2e;
+  --vermelho: #f0a090;
+  --vermelho-fundo: #43251f;
+  --ambar: #e9c27a;
+  --ambar-fundo: #3d3120;
+
+  --linha: #2e3746;
+  --linha-controle: #6f7a8b;
+
+  --fora: #7d8593;          /* 4.7:1 sobre --papel */
+
+  --sombra-player: 0 -1px 0 var(--linha), 0 -8px 24px rgb(0 0 0 / 0.3);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='claro']) {
+    color-scheme: dark;
+    --papel: #151a22;
+    --folha: #1d2430;
+    --folha-funda: #252d3a;
+    --tinta: #e7eaef;
+    --tinta-suave: #b4bcc8;
+    --tinta-fraca: #8f98a6;
+    --azul: #9db8ef;
+    --azul-forte: #c3d4f6;
+    --azul-fundo: #26334c;
+    --sobre-azul: #121826;
+    --grifo: #5e4f1c;
+    --grifo-borda: #a88a2c;
+    --grifo-fraco: #3a331c;
+    --verde: #8fcfae;
+    --verde-fundo: #1f3a2e;
+    --vermelho: #f0a090;
+    --vermelho-fundo: #43251f;
+    --ambar: #e9c27a;
+    --ambar-fundo: #3d3120;
+    --linha: #2e3746;
+    --linha-controle: #6f7a8b;
+    --fora: #7d8593;
+    --sombra-player: 0 -1px 0 var(--linha), 0 -8px 24px rgb(0 0 0 / 0.3);
+  }
+}

@@ -1,0 +1,117 @@
+/* Entrar e Convite: texto de um lado, uma folha de mensagem do outro. */
+
+.entrada {
+  min-height: 100vh;
+}
+
+.entrada-grade {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(20rem, 34rem) minmax(0, 1fr);
+}
+
+.entrada-acao {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: clamp(2rem, 6vw, 5rem);
+}
+
+.entrada-acao .marca {
+  margin-bottom: 2.5rem;
+}
+
+.entrada-acao h1 {
+  font-size: var(--t-2xl);
+  line-height: 1.1;
+  max-width: 14ch;
+}
+
+.entrada-lead {
+  color: var(--tinta-suave);
+  max-width: 34ch;
+  font-size: var(--t-md);
+  line-height: 1.45;
+}
+
+.entrada-acao .botao-google {
+  align-self: flex-start;
+  margin-top: 0.5rem;
+}
+
+.entrada-nota {
+  font-size: var(--t-sm);
+  color: var(--tinta-fraca);
+}
+
+.entrada-folha {
+  background: var(--folha);
+  border-left: 1px solid var(--linha);
+  padding: clamp(2rem, 7vw, 6rem);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.5rem;
+}
+
+.folha-data {
+  font-size: var(--t-sm);
+  color: var(--tinta-fraca);
+}
+
+.folha-texto {
+  font-family: var(--serifa);
+  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
+  line-height: 1.7;
+  max-width: 30rem;
+  display: grid;
+  gap: 1em;
+}
+
+.folha-assinatura {
+  font-family: var(--serifa);
+  font-style: italic;
+  color: var(--tinta-suave);
+}
+
+.convite-para {
+  font-size: var(--t-md);
+}
+
+.convite-para strong {
+  font-weight: 700;
+}
+
+.convite-papel {
+  color: var(--tinta-suave);
+}
+
+@media (max-width: 52rem) {
+  .entrada-grade {
+    grid-template-columns: 1fr;
+  }
+
+  .entrada-acao .marca {
+    margin-bottom: 1rem;
+  }
+
+  .entrada-acao h1 {
+    font-size: var(--t-xl);
+  }
+
+  .entrada-folha {
+    border-left: 0;
+    border-top: 1px solid var(--linha);
+  }
+}
+
+.perfil-form {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 24rem;
+}
+
+.perfil-form .botao {
+  justify-self: start;
+}

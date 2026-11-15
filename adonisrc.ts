@@ -72,6 +72,7 @@ export default defineConfig({
     () => import('#start/kernel'),
     () => import('#start/validator'),
     () => import('#start/limiter'),
+    () => import('#start/view'),
   ],
 
   /*

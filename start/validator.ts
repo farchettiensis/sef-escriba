@@ -21,3 +21,18 @@ declare module '@vinejs/vine/types' {
 }
 
 VineDate.transform((value) => DateTime.fromJSDate(value))
+
+/* Mensagens de validação em pt-BR (a interface é só em português). */
+import vine, { SimpleMessagesProvider } from '@vinejs/vine'
+
+vine.messagesProvider = new SimpleMessagesProvider(
+  {
+    required: 'Preencha este campo.',
+    string: 'Preencha este campo.',
+    minLength: 'Preencha este campo.',
+    maxLength: 'Use no máximo {{ max }} caracteres.',
+    email: 'Digite um e-mail válido.',
+    enum: 'Escolha uma das opções.',
+  },
+  {}
+)

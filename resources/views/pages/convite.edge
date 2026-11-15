@@ -1,0 +1,34 @@
+@layout.entrada({ title: 'Convite' })
+  @if(signedInAs)
+    <h1>Este convite é para outra pessoa</h1>
+    <div class="aviso aviso-atencao">
+      <p>Você está conectado como <strong>{{ signedInAs }}</strong>. Saia para aceitar este convite.</p>
+    </div>
+    <form method="POST" action="/sair">
+      {{ csrfField() }}
+      <input type="hidden" name="convite" value="{{ token }}">
+      <button class="botao botao-secundario" type="submit">Sair e aceitar o convite</button>
+    </form>
+    <p class="entrada-nota"><a href="/">Voltar ao acervo</a></p>
+  @elseif(invitation)
+    <h1>Você recebeu um convite para o Escriba</h1>
+    <div>
+      <p class="convite-para">Convite para <strong>{{ invitation.email }}</strong></p>
+      <p class="convite-papel">
+        @if(invitation.role === 'revisor')
+          Papel: revisor. Você vai poder enviar áudios, revisar e aprovar mensagens.
+        @else
+          Papel: leitor. Você vai poder ler, ouvir e exportar as mensagens aprovadas.
+        @end
+      </p>
+    </div>
+    <p class="entrada-lead">Para aceitar, entre com a conta Google desse e-mail. O convite vale até {{ expiresOn }}.</p>
+    @!googleButton()
+  @else
+    <h1>Convite indisponível</h1>
+    <div class="aviso aviso-erro" role="alert">
+      <p>Este convite não é mais válido. Peça um novo convite.</p>
+    </div>
+    <p class="entrada-nota">Convites valem 7 dias e só podem ser usados uma vez.</p>
+  @end
+@end
