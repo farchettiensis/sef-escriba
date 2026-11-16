@@ -6,6 +6,7 @@ import { hashToken } from '#domain/tokens'
 import { invitationValidator } from '#validators/invitation'
 import {
   AlreadyAUser,
+  UserDisabled,
   createInvitation,
   findInvitationByToken,
   listInvitations,
@@ -85,6 +86,17 @@ test.group('invitation_service', () => {
     await assert.rejects(
       () => createInvitation({ email: 'MARIA@example.com', role: 'leitor', invitedBy: admin }),
       AlreadyAUser
+    )
+    assert.lengthOf(await db.from('invitations').select('id'), 0)
+  })
+
+  test('createInvitation para usuário desativado lança UserDisabled', async ({ assert }) => {
+    const admin = await makeAdmin()
+    await makeUser({ email: 'maria@example.com', disabledAt: DateTime.now() })
+
+    await assert.rejects(
+      () => createInvitation({ email: 'maria@example.com', role: 'leitor', invitedBy: admin }),
+      UserDisabled
     )
     assert.lengthOf(await db.from('invitations').select('id'), 0)
   })

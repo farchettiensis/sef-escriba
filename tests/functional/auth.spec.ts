@@ -41,6 +41,33 @@ test.group('autenticação', (group) => {
     home.assertHeader('location', '/entrar')
   })
 
+  test('callback com a query do Google não a repassa no redirecionamento de erro', async ({
+    client,
+  }) => {
+    restoreGoogle = fakeGoogle({ email: 'estranho@gmail.com', id: 'google-estranho' })
+    const response = await client
+      .get('/auth/google/callback?state=abc&code=4%2F0Aabc&scope=email')
+      .redirects(0)
+    response.assertHeader('location', '/entrar?erro=not_invited')
+  })
+
+  test('callback com convite e a query do Google vai para /perfil?bem-vindo=1 sem a query', async ({
+    client,
+  }) => {
+    const admin = await makeAdmin()
+    const { link } = await createInvitation({
+      email: 'maria@gmail.com',
+      role: 'leitor',
+      invitedBy: admin,
+    })
+    restoreGoogle = fakeGoogle()
+    const response = await client
+      .get('/auth/google/callback?state=abc&code=xyz')
+      .withSession({ inviteToken: link.split('/convite/')[1] })
+      .redirects(0)
+    response.assertHeader('location', '/perfil?bem-vindo=1')
+  })
+
   test('callback cancelado no Google volta para /entrar?erro=google', async ({ client }) => {
     restoreGoogle = fakeGoogle({ ok: false, reason: 'cancelled' })
     const response = await client.get('/auth/google/callback').redirects(0)

@@ -37,6 +37,11 @@
         <p><strong>{{ alreadyUser }} já usa o Escriba.</strong> Para mudar o papel dessa pessoa, vá em <a href="/admin/usuarios">Pessoas</a>.</p>
       </div>
     @end
+    @if(disabledUser)
+      <div class="aviso aviso-erro" role="alert">
+        <p><strong>{{ disabledUser }} está desativada.</strong> Para devolver o acesso, reative essa pessoa em <a href="/admin/usuarios">Pessoas</a>.</p>
+      </div>
+    @end
     @if(error)
       <div class="aviso aviso-erro" role="alert"><p>{{ error }}</p></div>
     @end

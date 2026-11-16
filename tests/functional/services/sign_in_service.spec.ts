@@ -154,11 +154,46 @@ test.group('resolveSignIn com convite', () => {
     )
   })
 
+  test('aceitar um convite revoga os outros pendentes do mesmo e-mail', async ({ assert }) => {
+    const first = await invite('maria@gmail.com', 'revisor')
+    const second = await createInvitation({
+      email: 'maria@gmail.com',
+      role: 'leitor',
+      invitedBy: first.admin,
+    })
+    const secondToken = second.link.split('/convite/')[1]
+
+    const accepted = await resolveSignIn(profile(), secondToken)
+    assert.isTrue(accepted.ok)
+    assert.equal(await stateOf(first.token), 'revoked')
+
+    assert.deepEqual(await resolveSignIn(profile(), first.token), {
+      ok: false,
+      reason: 'invitation_invalid',
+    })
+    const row = await db.from('users').where('email', 'maria@gmail.com').firstOrFail()
+    assert.equal(row.role, 'leitor')
+  })
+
+  test('convite pendente não muda o papel de quem já tem conta Google vinculada', async ({
+    assert,
+  }) => {
+    const { token } = await invite('maria@gmail.com', 'revisor')
+    await makeUser({ email: 'maria@gmail.com', googleId: 'google-maria', role: 'leitor' })
+
+    assert.deepEqual(await resolveSignIn(profile(), token), {
+      ok: false,
+      reason: 'invitation_invalid',
+    })
+    const row = await db.from('users').where('email', 'maria@gmail.com').firstOrFail()
+    assert.equal(row.role, 'leitor')
+  })
+
   test('usuário desativado com convite → disabled e convite continua pending', async ({
     assert,
   }) => {
-    await makeUser({ email: 'maria@gmail.com', disabledAt: DateTime.now() })
     const { token } = await invite('maria@gmail.com')
+    await makeUser({ email: 'maria@gmail.com', disabledAt: DateTime.now() })
 
     assert.deepEqual(await resolveSignIn(profile(), token), { ok: false, reason: 'disabled' })
     assert.equal(await stateOf(token), 'pending')

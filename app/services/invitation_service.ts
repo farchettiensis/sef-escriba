@@ -18,6 +18,14 @@ export class AlreadyAUser extends Error {
   }
 }
 
+/** A pessoa está desativada: o caminho de volta é reativá-la, não convidá-la. */
+export class UserDisabled extends Error {
+  constructor(email: string) {
+    super(`${email} está desativada no Escriba`)
+    this.name = 'UserDisabled'
+  }
+}
+
 /** O convite não pode ser reemitido nem revogado (não existe ou já foi aceito). */
 export class InvitationNotChangeable extends Error {
   constructor() {
@@ -47,9 +55,8 @@ export async function createInvitation(input: {
   const email = normalizeEmail(input.email)
 
   const existing = await User.findBy('email', email)
-  if (existing && existing.googleId !== null && existing.disabledAt === null) {
-    throw new AlreadyAUser(email)
-  }
+  if (existing?.disabledAt) throw new UserDisabled(email)
+  if (existing?.googleId) throw new AlreadyAUser(email)
 
   return db.transaction(async (trx) => {
     const { token, hash } = newToken()

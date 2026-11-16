@@ -3,6 +3,7 @@ import { errors as vineErrors } from '@vinejs/vine'
 import { invitationValidator } from '#validators/invitation'
 import {
   AlreadyAUser,
+  UserDisabled,
   InvitationNotChangeable,
   createInvitation,
   listInvitations,
@@ -75,6 +76,10 @@ export default class InvitationsController {
         response.status(422)
         return this.render(ctx, { alreadyUser: data.email.trim().toLowerCase(), input })
       }
+      if (error instanceof UserDisabled) {
+        response.status(422)
+        return this.render(ctx, { disabledUser: data.email.trim().toLowerCase(), input })
+      }
       throw error
     }
     return response.redirect('/admin/convites')
@@ -108,6 +113,7 @@ export default class InvitationsController {
       fieldErrors?: Record<string, string>
       input?: { email?: string; role?: string }
       alreadyUser?: string
+      disabledUser?: string
     }
   ) {
     const items = await listInvitations()
@@ -135,6 +141,7 @@ export default class InvitationsController {
       fieldErrors: extra.fieldErrors ?? {},
       input: extra.input ?? {},
       alreadyUser: extra.alreadyUser ?? null,
+      disabledUser: extra.disabledUser ?? null,
     })
   }
 }

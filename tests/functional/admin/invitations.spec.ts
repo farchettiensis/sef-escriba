@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import { createInvitation, findInvitationByToken } from '#services/invitation_service'
 import { makeAdmin, makeUser } from '#tests/helpers'
@@ -80,6 +81,20 @@ test.group('admin: convites', () => {
 
     response.assertStatus(422)
     response.assertTextIncludes('joao@gmail.com já usa o Escriba.')
+    assert.equal(await count('invitations'), 0)
+  })
+
+  test('convite para pessoa desativada → 422 pedindo para reativar', async ({ client, assert }) => {
+    const admin = await makeAdmin()
+    await makeUser({ email: 'joao@gmail.com', disabledAt: DateTime.now() })
+
+    const response = await client
+      .post('/admin/convites')
+      .form({ email: 'joao@gmail.com', role: 'leitor' })
+      .loginAs(admin)
+      .withCsrfToken()
+    response.assertStatus(422)
+    response.assertTextIncludes('joao@gmail.com está desativada.')
     assert.equal(await count('invitations'), 0)
   })
 

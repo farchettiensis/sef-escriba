@@ -58,7 +58,9 @@ export const http = defineConfig({
      * request's query string parameters to the redirect destination.
      * Use withQs(false) to opt out for a specific redirect.
      */
-    forwardQueryString: true,
+    // Desligado: o retorno do Google traz state e code, que não devem seguir para
+    // /entrar ou /perfil (quebravam ?erro= e ?bem-vindo=, e expunham o code).
+    forwardQueryString: false,
   },
 
   /**

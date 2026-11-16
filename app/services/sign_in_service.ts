@@ -70,8 +70,9 @@ async function acceptInvitation(
     /* A conta Google já pertence a outro usuário, com outro e-mail. */
     if (byGoogle && byGoogle.id !== byEmail?.id) return fail('invitation_invalid')
     /* O e-mail já é de outra conta Google. */
-    if (byEmail?.googleId && byEmail.googleId !== profile.id) return fail('invitation_invalid')
     if (byEmail?.disabledAt) return fail('disabled')
+    /* Quem já tem conta vinculada não muda de papel por convite: isso é em Pessoas. */
+    if (byEmail?.googleId) return fail('invitation_invalid')
 
     const user = byEmail ?? new User()
     user.useTransaction(trx)
@@ -85,6 +86,14 @@ async function acceptInvitation(
     invitation.acceptedAt = DateTime.now()
     invitation.acceptedBy = user.id
     await invitation.save()
+
+    /* Os outros convites pendentes para o mesmo e-mail perdem o sentido. */
+    await Invitation.query({ client: trx })
+      .where('email', email)
+      .whereNot('id', invitation.id)
+      .whereNull('accepted_at')
+      .whereNull('revoked_at')
+      .update({ revoked_at: new Date() })
 
     await audit(
       {
