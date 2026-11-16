@@ -40,6 +40,25 @@ test.group('/entrar', () => {
     assert.notInclude(response.text(), '<script>x</script>')
   })
 
+  test('/entrar identifica a SEF de Pato Branco e não mostra trecho de mensagem', async ({
+    client,
+    assert,
+  }) => {
+    const response = await client.get('/entrar')
+    response.assertStatus(200)
+    response.assertTextIncludes('Sociedade Espírita Fraternidade')
+    response.assertTextIncludes('Pato Branco, Paraná')
+    response.assertTextIncludes('src="/img/sef-simbolo.png"')
+    assert.notInclude(response.text(), 'folha-texto')
+    assert.notInclude(response.text(), 'A autoridade cristã')
+  })
+
+  test('páginas trazem o favicon da SEF', async ({ client }) => {
+    const response = await client.get('/entrar')
+    response.assertTextIncludes('rel="icon" href="/img/favicon-32.png"')
+    response.assertTextIncludes('rel="apple-touch-icon" href="/img/apple-touch-icon.png"')
+  })
+
   test('/entrar logado vai para o início', async ({ client }) => {
     const user = await makeUser({ email: 'maria@gmail.com', googleId: 'g-maria' })
     const response = await client.get('/entrar').loginAs(user).redirects(0)

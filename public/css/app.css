@@ -135,11 +135,10 @@ p {
   gap: 0.5rem;
 }
 
-.marca small {
-  font-family: var(--sans);
-  font-size: var(--t-xs);
-  font-weight: 400;
-  color: var(--tinta-fraca);
+.marca img {
+  width: 1.75rem;
+  height: 1.75rem;
+  align-self: center;
 }
 
 .navegacao {

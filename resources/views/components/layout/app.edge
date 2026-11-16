@@ -1,6 +1,6 @@
 @layout.base({ title, styles: ['telas'] })
   <header class="topo">
-    <a class="marca" href="/">Escriba</a>
+    <a class="marca" href="/"><img src="/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
     <nav class="navegacao" aria-label="Principal">
       <a href="/" {{ html.attrs({ 'aria-current': current === 'acervo' ? 'page' : undefined }) }}>Acervo</a>
       @if(auth.user.role === 'admin')

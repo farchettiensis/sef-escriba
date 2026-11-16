@@ -140,6 +140,8 @@ Mensagem sem áudio é exibida como texto corrido.
 ## Interface
 
 - Só em pt-BR, com as rotas em português
+- O símbolo da SEF (as quatro mãos, do site https://sefpatobranco.org) no topo, na entrada e como favicon, em
+  `public/img/`. É da SEF; não se altera nem se recolore
 - Tema claro e escuro, tipografia cuidadosa, contraste AA. A direção visual está nos mock-ups aprovados, em
   [`docs/mockups/`](./mockups/)
 - **Mock-up aprovado antes de código de frontend**, para toda tela nova
@@ -166,8 +168,8 @@ As fases 5 e 6 terão desenho próprio quando chegarem.
 
 ## Pendências externas
 
-- DNS de `sefpatobranco.org` (Hostinger): CNAME `escriba`, registros do Resend, e a renovação do domínio antes de
-  19/01/2027. Plano B: um domínio próprio. Até lá, o endereço `*.up.railway.app`
+- Domínio `sefpatobranco.com.br`, do autor, no Registro.br: o app em `escriba.sefpatobranco.com.br`. Falta o
+  certificado do Railway e, para o e-mail de convite, os registros do Resend
 - AWS: verificação da conta `sef-escriba` (o CloudShell ainda não abre); acesso pelo IAM Identity Center
 - 4 ou 5 gravações antigas com a versão corrigida, para o teste dos motores
 - Chaves de API: Groq, motor secundário, Anthropic

@@ -1,4 +1,4 @@
-/* Entrar e Convite: texto de um lado, uma folha de mensagem do outro. */
+/* Entrar, Convite e Perfil: a ação de um lado, a SEF do outro. */
 
 .entrada {
   min-height: 100vh;
@@ -45,33 +45,31 @@
   color: var(--tinta-fraca);
 }
 
-.entrada-folha {
+.entrada-casa {
   background: var(--folha);
   border-left: 1px solid var(--linha);
   padding: clamp(2rem, 7vw, 6rem);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 1.5rem;
+  align-items: center;
+  text-align: center;
+  gap: 0.5rem;
 }
 
-.folha-data {
-  font-size: var(--t-sm);
-  color: var(--tinta-fraca);
+.entrada-casa img {
+  width: clamp(7rem, 14vw, 11rem);
+  height: auto;
+  margin-bottom: 1.5rem;
 }
 
-.folha-texto {
+.casa-nome {
   font-family: var(--serifa);
-  font-size: clamp(1.25rem, 1.6vw, 1.5rem);
-  line-height: 1.7;
-  max-width: 30rem;
-  display: grid;
-  gap: 1em;
+  font-size: var(--t-lg);
+  line-height: 1.3;
 }
 
-.folha-assinatura {
-  font-family: var(--serifa);
-  font-style: italic;
+.casa-lugar {
   color: var(--tinta-suave);
 }
 
@@ -100,9 +98,15 @@
     font-size: var(--t-xl);
   }
 
-  .entrada-folha {
+  .entrada-casa {
     border-left: 0;
     border-top: 1px solid var(--linha);
+    padding-block: 2rem;
+  }
+
+  .entrada-casa img {
+    width: 4.5rem;
+    margin-bottom: 0.75rem;
   }
 }
 

@@ -51,7 +51,7 @@ aws s3api put-bucket-lifecycle-configuration --bucket $B --region $R --lifecycle
 ```
 
 CORS: só `PUT`, só da origem do app, expondo o `ETag`. Troque `ORIGEM` pelo endereço do app (o
-`*.up.railway.app` do serviço `web` até haver domínio; depois `https://escriba.sefpatobranco.org`):
+`*.up.railway.app` do serviço `web` até haver domínio; depois `https://escriba.sefpatobranco.com.br`):
 
 ```bash
 aws s3api put-bucket-cors --bucket $B --region $R --cors-configuration '{"CORSRules":[{

@@ -17,7 +17,7 @@ pode entrar é decidido pelo Escriba (convite aceito ou admin pré-autorizado); 
 APIs & Services, **OAuth consent screen** (Google Auth Platform):
 
 - **Branding**: nome do app `Escriba`, e-mail de suporte do autor, logo nenhum. Domínios autorizados: nenhum
-  enquanto o app estiver em `*.up.railway.app`; quando houver domínio, `sefpatobranco.org`
+  enquanto o app estiver em `*.up.railway.app`; depois, `sefpatobranco.com.br`
 - **Audience**: tipo **External**, status **Testing**. Em teste, só os e-mails da lista de **Test users** entram
   (até 100), e nenhuma verificação do Google é exigida. Basta para a SEF
 - **Data access**: escopos `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. Nenhum escopo
@@ -27,9 +27,12 @@ APIs & Services, **OAuth consent screen** (Google Auth Platform):
 convite no Escriba e adiciona o e-mail aqui. Sem a lista, o Google mostra "Access blocked" antes de chegar ao
 Escriba.
 
-> Publicar o app (status **In production**) dispensa a lista de teste e só acontece quando
-> `escriba.sefpatobranco.org` (ou o plano B) existir. Com escopos básicos, a publicação não pede
+> Publicar o app (status **In production**) dispensa a lista de teste. Com escopos básicos, a publicação não pede
 > verificação.
+
+> **Por que o Google mostra o domínio e não "Escriba".** Enquanto a marca (Branding) não é verificada, a tela do
+> Google diz "Fazer login no serviço <domínio>". O nome e o logo só aparecem depois da verificação da marca, que
+> pede domínio autorizado comprovado no Search Console, página inicial e política de privacidade no mesmo domínio.
 
 ### 3. Cliente OAuth
 
@@ -55,8 +58,12 @@ ser exatamente a origem cadastrada aqui**, senão o Google responde `redirect_ur
 
 ## Quando o domínio chegar
 
-1. Acrescentar `https://escriba.sefpatobranco.org/auth/google/callback` aos redirects (manter o antigo até o
-   deploy novo estar no ar)
-2. Trocar `APP_URL` no Railway
-3. Branding: domínio autorizado `sefpatobranco.org`
+O domínio é `escriba.sefpatobranco.com.br`, registrado no Registro.br, com o DNS do próprio Registro.br
+([deploy.md](./deploy.md)).
+
+1. Redirect `https://escriba.sefpatobranco.com.br/auth/google/callback` e origem
+   `https://escriba.sefpatobranco.com.br` no cliente (já cadastrados, junto com os do `*.up.railway.app`)
+2. Trocar `APP_URL` no Railway, quando o certificado do domínio estiver emitido
+3. Branding: domínio autorizado `sefpatobranco.com.br`, comprovado no Google Search Console (um registro TXT no
+   Registro.br); página inicial e política de privacidade no domínio; **verificar a marca**
 4. Audience: **Publish app**
