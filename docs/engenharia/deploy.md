@@ -42,7 +42,9 @@ tem, mostra a diferença, pede confirmação e grava. Os deploys usam o que est�
    não sobe e a anterior continua no ar
 5. Sobe `node build/bin/server.js`; a versão nova só recebe tráfego quando `/up` responde 200
 
-Só `docs/**` e os `*.md` da raiz não publicam (`watchPatterns`).
+Só publica commit que muda o que vai para o build: `app/`, `bin/`, `commands/`, `config/`, `database/`, `public/`,
+`resources/`, `start/`, e os arquivos da raiz que decidem o build e o Node (`watchPatterns`, lista explícita).
+Documentação, testes e CI não publicam. Pasta nova na raiz que entra no build vai para a lista.
 
 ## Variáveis do `web`
 

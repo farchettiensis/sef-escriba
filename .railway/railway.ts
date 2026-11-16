@@ -12,10 +12,30 @@ import { defineRailway, github, preserve, project, service } from 'railway/iac'
 export const partial = 'deploy'
 
 /**
- * O que publica o `web`, casado a partir da raiz do repositório: tudo, menos
- * `docs/` e os `*.md` da raiz, que o CI não lê e não mudam o app.
+ * O que publica o `web`, casado a partir da raiz do repositório: o código que vai
+ * para o build e os arquivos que decidem o que se instala e em que Node roda.
+ * Lista explícita, sem negação: `['/**', '!/docs/**', '!/*.md']` fez o Railway
+ * pular um deploy que mudava `public/` e `resources/` ("No changes to watched
+ * files"). Pasta nova na raiz que vai para o build entra aqui.
  */
-const WEB_DEPLOYS = ['/**', '!/docs/**', '!/*.md']
+const WEB_DEPLOYS = [
+  '/app/**',
+  '/bin/**',
+  '/commands/**',
+  '/config/**',
+  '/database/**',
+  '/public/**',
+  '/resources/**',
+  '/start/**',
+  '/ace.js',
+  '/adonisrc.ts',
+  '/tsconfig.json',
+  '/package.json',
+  '/package-lock.json',
+  '/mise.toml',
+  '/.nvmrc',
+  '/.tool-versions',
+]
 
 export default defineRailway(() => {
   const web = service('web', {
