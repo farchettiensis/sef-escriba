@@ -19,9 +19,10 @@ const WEB_DEPLOYS = ['/**', '!/docs/**', '!/*.md']
 
 export default defineRailway(() => {
   const web = service('web', {
-    // `checkSuites` é o "Wait for CI": só publica commit com CI verde.
+    // Sem "Wait for CI": o CI roda na PR, e a main só recebe merge com ele verde
+    // (docs/adr/0007-ci-so-nas-prs.md). Na main não há check para esperar.
     source: github('farchettiensis/sef-escriba', {
-      checkSuites: true,
+      checkSuites: false,
       rootDirectory: null,
     }),
     build: {
@@ -36,8 +37,9 @@ export default defineRailway(() => {
     preDeploy: 'node build/ace.js migration:run --force',
     // A nova versão só entra no ar quando /up responde 200 (start/routes.ts).
     healthcheck: '/up',
-    // A região do Railway mais próxima do Brasil.
-    replicas: { 'us-east4': 1 },
+    // US East (Virginia), a região do Railway mais próxima do Brasil, a mesma do
+    // Postgres. `us-east4` está descontinuada e foi trocada por esta.
+    replicas: { 'us-east4-eqdc4a': 1 },
     env: {
       NODE_ENV: preserve(),
       PORT: preserve(),
@@ -57,7 +59,7 @@ export default defineRailway(() => {
       S3_REGION: preserve(),
       S3_ACCESS_KEY_ID: preserve(),
       S3_SECRET_ACCESS_KEY: preserve(),
-      // E-mail: `log` até haver domínio (spec, seção 8).
+      // E-mail: `log` até haver domínio (docs/adr/0004-acesso-por-convite-com-google.md).
       MAIL_TRANSPORT: preserve(),
       MAIL_FROM_ADDRESS: preserve(),
       MAIL_FROM_NAME: preserve(),

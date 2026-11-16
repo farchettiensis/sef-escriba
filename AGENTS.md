@@ -1,7 +1,7 @@
 # Escriba
 
 App de transcrição, revisão e acervo das mensagens mediúnicas da SEF.
-Spec: `docs/superpowers/specs/2026-11-15-escriba-design.md`.
+O produto, os papéis e as fases: `docs/produto.md`. Decisões: `docs/adr/`.
 
 ## Verificação
 
@@ -10,7 +10,8 @@ Do mais rápido ao mais completo:
 1. `npm run typecheck && npm run lint`
 2. `npm test` (Japa, suites `unit` e `functional`, Postgres em processo via PGlite)
 3. `npm run build`
-4. CI no GitHub Actions (`.github/workflows/ci.yml`) roda os três acima em todo push e PR.
+4. CI no GitHub Actions (`.github/workflows/ci.yml`) roda os três acima em toda PR (só nas PRs:
+   [ADR 0007](docs/adr/0007-ci-so-nas-prs.md)).
 
 Nenhuma tarefa está pronta sem o passo 2 verde.
 

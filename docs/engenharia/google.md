@@ -2,7 +2,7 @@
 
 **Leia antes de** mexer no cliente OAuth, na tela de consentimento ou na lista de usuários de teste.
 
-O Escriba entra **só com Google** (spec, seção 8). O cliente OAuth fica num projeto Google Cloud do autor. Quem
+O Escriba entra **só com Google** ([ADR 0004](../adr/0004-acesso-por-convite-com-google.md)). O cliente OAuth fica num projeto Google Cloud do autor. Quem
 pode entrar é decidido pelo Escriba (convite aceito ou admin pré-autorizado); o Google só prova de quem é a conta.
 
 ## Roteiro de criação
@@ -28,7 +28,7 @@ convite no Escriba e adiciona o e-mail aqui. Sem a lista, o Google mostra "Acces
 Escriba.
 
 > Publicar o app (status **In production**) dispensa a lista de teste e só acontece quando
-> `escriba.sefpatobranco.org` (ou o plano B) existir (spec, seção 14). Com escopos básicos, a publicação não pede
+> `escriba.sefpatobranco.org` (ou o plano B) existir. Com escopos básicos, a publicação não pede
 > verificação.
 
 ### 3. Cliente OAuth

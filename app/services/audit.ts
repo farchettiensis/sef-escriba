@@ -10,7 +10,7 @@ export type AuditInput = {
 }
 
 /**
- * Registra uma ação relevante (spec, seções 6 e 10).
+ * Registra uma ação relevante (docs/produto.md, "O domínio").
  *
  * Recebe a transação de quem chama, para que a mudança e o registro dela
  * entrem juntos ou não entrem.

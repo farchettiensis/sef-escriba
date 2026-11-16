@@ -4,7 +4,8 @@ import { logTransport } from '#mail/log_transport'
 
 /*
 | Padrão `log`. O envio real (Resend) entra quando houver domínio de e-mail
-| (spec, seção 8); até lá o admin copia o link do convite.
+| (docs/adr/0004-acesso-por-convite-com-google.md); até lá o admin copia o
+| link do convite.
 */
 const mailConfig = defineConfig({
   default: env.get('MAIL_TRANSPORT') ?? 'log',

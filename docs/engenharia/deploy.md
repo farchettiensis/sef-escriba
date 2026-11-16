@@ -9,12 +9,12 @@
 | Projeto Railway | `sef-escriba`, ambiente `production` |
 | Serviço `web` | o app AdonisJS: HTTP, migração antes de subir, healthcheck em `/up` |
 | Serviço `Postgres` | o banco, criado pelo template do Railway, com volume |
-| Região | `us-east4` (a mais próxima do Brasil) |
+| Região | US East, Virginia (`us-east4-eqdc4a`), a mais próxima do Brasil. O `web` e o Postgres juntos |
 | Worker | ainda não: entra na Fase 1, com a fila e o ffmpeg |
 
 ## Onde a configuração mora
 
-**`.railway/railway.ts` descreve o serviço `web`**: origem (GitHub, `main`, esperando o CI), Railpack, comando
+**`.railway/railway.ts` descreve o serviço `web`**: origem (GitHub, `main`), Railpack, comando
 de build, comando de subida, a migração antes de subir, healthcheck, `watchPatterns`, réplicas e os nomes das
 variáveis (os valores ficam no Railway: `preserve()`). É o *Infrastructure as Code* do Railway; o porquê está no
 [ADR 0002](../adr/0002-configuracao-do-deploy-no-repositorio.md).
@@ -33,9 +33,10 @@ tem, mostra a diferença, pede confirmação e grava. Os deploys usam o que est�
 
 ## Como publica
 
-1. Push na `main`
-2. O CI (`.github/workflows/ci.yml`) roda typecheck, lint, testes e build
-3. Com o CI verde ("Wait for CI", `checkSuites: true`), o Railway monta com Railpack: Node do `mise.toml`
+1. PR para a `main`. O CI (`.github/workflows/ci.yml`) roda typecheck, lint, testes e build, só na PR
+2. Merge, permitido só com o CI verde e a branch em dia com a `main` (ruleset `main`,
+   [ADR 0007](../adr/0007-ci-so-nas-prs.md))
+3. O Railway publica o commit da `main`, sem esperar CI (`checkSuites: false`). Monta com Railpack: Node do `mise.toml`
    (igual ao `.tool-versions`, `.nvmrc` e `engines`, por teste), `npm install`, `npm run build`
 4. `preDeploy`: `node build/ace.js migration:run --force`, contra o banco de produção. Se falhar, a versão nova
    não sobe e a anterior continua no ar
@@ -66,16 +67,19 @@ no painel do Railway antes do deploy que a exige (o boot valida tudo e falha com
 
 ## Roteiro do primeiro deploy
 
-Pré-requisitos: `railway login`; o bucket e o usuário IAM ([aws.md](./aws.md)); o cliente OAuth
-([google.md](./google.md)), que precisa do domínio do passo 2.
+Pré-requisitos: `railway login`; o app do Railway no GitHub com acesso a `farchettiensis/sef-escriba` (GitHub,
+Settings, Applications, Railway App, Configure; sem isso o `apply` falha com "You don't have access to the GitHub
+repo"); o bucket e o usuário IAM ([aws.md](./aws.md)); o cliente OAuth
+([google.md](./google.md)), que precisa do domínio do passo 3.
 
 1. **Projeto**: `railway init` com o nome `sef-escriba` (ou pelo painel), e `railway link` nesta pasta
-2. **Postgres**: no painel, **New**, Database, PostgreSQL. Nome do serviço `Postgres`
+2. **Postgres**: `railway add --database postgres` (ou no painel, **New**, Database, PostgreSQL). Nome do serviço
+   `Postgres`. O template cria em US West: `railway service scale --service Postgres us-east=1 us-west=0`
 3. **Serviço `web`**: `railway config plan`, conferir que cria o `web` e não toca o Postgres, e
-   `railway config apply`. No painel do `web`, Settings, Networking, **Generate Domain**: esse é o `APP_URL`
+   `railway config apply`. `railway domain --service web` (ou no painel, Settings, Networking, **Generate Domain**): esse é o `APP_URL`
 4. **Variáveis**: preencher a tabela acima no painel do `web`
-5. **GitHub**: o Railway precisa de acesso ao repositório `farchettiensis/sef-escriba` (app do Railway no GitHub)
-6. **Publicar**: o `apply` já publica o último commit da `main`; senão, um push. Acompanhar no painel
+5. **Variáveis do S3**: quando o bucket existir. Sem elas o app sobe com o disco local, que some a cada deploy
+6. **Publicar**: o `apply` já publica o último commit da `main`; senão, um merge. Acompanhar no painel
 7. **Conferir**:
    - `curl https://<app>/up` responde `ok`
    - `railway ssh --service web`, depois `node build/ace.js storage:check`: `armazenamento ok`

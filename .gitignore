@@ -26,3 +26,6 @@ npm-debug.log
 
 # Platform specific
 .DS_Store
+
+# Referências de trabalho dos agentes (specs e planos). O que importa vai para docs/produto.md e docs/adr/.
+docs/superpowers/

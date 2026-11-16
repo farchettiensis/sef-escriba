@@ -5,8 +5,8 @@ Data: 2026-11-15. Situação: aceita.
 ## Contexto
 
 O Escriba guarda gravações e transcrições de reuniões mediúnicas da SEF, e os nomes e e-mails de quem tem acesso.
-Não são dados sensíveis entre os papéis (spec, seção 3), mas são da instituição, e cada fornecedor que os recebe
-precisa estar escrito, com o que recebe e em que condições (spec, seção 10).
+Não são dados sensíveis entre os papéis ([produto](../produto.md), "Papéis"), mas são da instituição, e cada
+fornecedor que os recebe precisa estar escrito, com o que recebe e em que condições.
 
 ## Decisão
 

@@ -11,7 +11,7 @@ e é o acervo oficial das mensagens. O diferencial é a revisão: duas
 transcrições independentes e o Claude reconciliando, entregando sugestões
 pontuais que o revisor aceita ou rejeita, cada uma ligada ao trecho do áudio.
 
-Design: [docs/superpowers/specs/2026-11-15-escriba-design.md](docs/superpowers/specs/2026-11-15-escriba-design.md).
+O produto: [docs/produto.md](docs/produto.md). Decisões: [docs/adr/](docs/adr/).
 
 ## Como rodar
 

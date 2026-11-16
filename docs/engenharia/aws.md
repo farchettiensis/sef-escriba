@@ -3,21 +3,22 @@
 **Leia antes de** mexer na conta da AWS, no bucket de áudios ou no usuário IAM do app.
 
 A AWS guarda uma coisa só: **os áudios das reuniões e as exportações**, num bucket S3 em São Paulo. O app, o
-banco e o worker ficam no Railway ([`deploy.md`](./deploy.md)). Requisitos: spec, seções 9 e 10.
+banco e o worker ficam no Railway ([`deploy.md`](./deploy.md)). Por que assim: [ADR 0006](../adr/0006-audios-no-s3-por-url-assinada.md).
 
 ## A conta
 
 | Conta | ID | Para quê |
 | --- | --- | --- |
 | **sef-escriba** | <id-da-conta-aws> | O bucket e o usuário IAM do app. Membro da organização AWS do autor |
-| Management Account da organização | (a do autor) | Cobrança, Budgets e as políticas da organização (SCPs) |
+| Management Account da organização | (a do autor) | Cobrança e as políticas da organização (SCPs) |
 
 **Nada do Escriba fora da conta `sef-escriba`.**
 
 ## Roteiro de criação
 
 Cada passo diz onde fazer e como conferir. Os comandos rodam no **CloudShell** da conta `sef-escriba` (o terminal
-no rodapé do console). O CloudShell abre em outra região: todo comando no bucket leva `--region sa-east-1`.
+no rodapé do console). Conta nova: o CloudShell só abre depois que a AWS conclui a verificação da conta (até dois
+dias). O CloudShell abre em outra região: todo comando no bucket leva `--region sa-east-1`.
 
 ### 1. Entrar na conta `sef-escriba`
 
@@ -25,7 +26,7 @@ Na Management Account: menu da conta, **Switch role**. Conta `<id-da-conta-aws>`
 `OrganizationAccountAccessRole`, nome de exibição `sef-escriba`. Conferir: o canto superior direito mostra
 `sef-escriba` e o ID `<id-da-conta-aws>`.
 
-> Pendência do spec (seção 16): atribuir acesso ao seu usuário no IAM Identity Center para esta conta. Enquanto
+> Pendência: atribuir acesso ao seu usuário no IAM Identity Center para esta conta. Enquanto
 > isso, o Switch role resolve.
 
 ### 2. Conferir a região na política da organização
@@ -91,9 +92,9 @@ aws iam create-access-key --user-name <usuario-iam-do-app>
 
 ### 5. Orçamento
 
-Na Management Account: Billing and Cost Management, Budgets, **Create budget**, custo mensal, US$ 5, com filtro
-**Linked account = <id-da-conta-aws>**. Alertas por e-mail a 85% e 100% do real e a 100% do previsto. Avisa, não para
-nada.
+Na própria conta `sef-escriba`: Billing and Cost Management, Budgets, **Create budget**, custo mensal, US$ 5
+(`sef-escriba-mensal`, criado em 15/11/2026). Alertas por e-mail a 85% e 100% do real e a 100% do previsto. Avisa,
+não para nada.
 
 ### 6. Conferir
 

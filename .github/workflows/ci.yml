@@ -1,9 +1,11 @@
 name: ci
 
+# Só nas PRs: a main só recebe merge de PR com este check verde e a branch em dia
+# com a main (ruleset `main`), então rodar de novo depois do merge repetiria o mesmo
+# código e gastaria minutos do Actions. Ver docs/adr/0007-ci-so-nas-prs.md.
 on:
-  push:
-    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
