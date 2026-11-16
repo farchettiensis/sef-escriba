@@ -38,13 +38,16 @@ Escriba.
 
 Google Auth Platform, **Clients**, **Create client**: tipo **Web application**, nome `escriba-web`.
 
-- **Authorized redirect URIs**:
-  - `https://<domínio do serviço web no Railway>/auth/google/callback`
-  - `http://localhost:3333/auth/google/callback`
-- **Authorized JavaScript origins**: nenhuma (o fluxo é todo no servidor)
+- **Authorized redirect URIs**: só `https://escriba.sefpatobranco.com.br/auth/google/callback`
+- **Authorized JavaScript origins**: `https://escriba.sefpatobranco.com.br`
 
 Copie o **Client ID** e o **Client secret** para o gerenciador de senhas e para as variáveis do `web` no Railway
-(`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`). Em desenvolvimento, no `.env`.
+(`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`).
+
+**Desenvolvimento local** usa um cliente à parte, `escriba-dev`, no mesmo projeto, com o redirect
+`http://localhost:3333/auth/google/callback`, e o ID e o segredo dele no `.env`. Assim o cliente de produção não
+aceita `localhost`, e o segredo que fica no computador não serve para produção. Crie quando precisar entrar com
+Google no app local; os testes não precisam.
 
 O redirect que o app usa é `${APP_URL}/auth/google/callback` (`config/ally.ts`): **o `APP_URL` do Railway precisa
 ser exatamente a origem cadastrada aqui**, senão o Google responde `redirect_uri_mismatch`.
