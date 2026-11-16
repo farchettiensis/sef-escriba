@@ -1,14 +1,14 @@
 @layout.base({ title, styles: ['entrada'], bodyClass: 'entrada' })
   <main class="entrada-grade">
     <section class="entrada-acao">
+      <img class="entrada-simbolo" src="/img/sef-simbolo.png" alt="" width="40" height="40">
       <p class="marca">Escriba</p>
       {{{ await $slots.main() }}}
+      <p class="entrada-casa">Sociedade Espírita Fraternidade · Pato Branco, PR</p>
     </section>
 
-    <aside class="entrada-casa">
+    <aside class="entrada-luz" aria-hidden="true">
       <img src="/img/sef-simbolo.png" alt="" width="256" height="256">
-      <p class="casa-nome">Sociedade Espírita Fraternidade</p>
-      <p class="casa-lugar">Pato Branco, Paraná</p>
     </aside>
   </main>
 @end

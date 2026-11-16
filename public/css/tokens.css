@@ -61,6 +61,10 @@
   --raio-campo: 6px;
   --raio-painel: 10px;
   --sombra-player: 0 -1px 0 var(--linha), 0 -8px 24px rgb(27 36 51 / 0.06);
+  /* Luz da entrada: o índigo #312783 e o verde #b0ca0b do símbolo da SEF, em opacidade. */
+  --luz-indigo: 0.18;
+  --luz-lima: 0.25;
+  --luz-sombra: 0.45;
   --foco: 0 0 0 3px var(--papel), 0 0 0 5px var(--azul);
 }
 
@@ -97,6 +101,9 @@
   --fora: #7d8593;          /* 4.7:1 sobre --papel */
 
   --sombra-player: 0 -1px 0 var(--linha), 0 -8px 24px rgb(0 0 0 / 0.3);
+  --luz-indigo: 0.55;
+  --luz-lima: 0.22;
+  --luz-sombra: 0.7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -125,5 +132,8 @@
     --linha-controle: #6f7a8b;
     --fora: #7d8593;
     --sombra-player: 0 -1px 0 var(--linha), 0 -8px 24px rgb(0 0 0 / 0.3);
+    --luz-indigo: 0.55;
+    --luz-lima: 0.22;
+    --luz-sombra: 0.7;
   }
 }

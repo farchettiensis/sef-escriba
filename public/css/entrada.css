@@ -1,4 +1,4 @@
-/* Entrar, Convite e Perfil: a ação de um lado, a SEF do outro. */
+/* Entrar, Convite e Perfil: a ação de um lado, o símbolo da SEF com luz do outro. */
 
 .entrada {
   min-height: 100vh;
@@ -45,32 +45,64 @@
   color: var(--tinta-fraca);
 }
 
-.entrada-casa {
+/* Painel da direita: o símbolo da SEF com uma luz difusa nas cores dele, que se
+   acende uma vez ao abrir. As cores são só luz; o símbolo não se altera. */
+.entrada-luz {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
   background: var(--folha);
   border-left: 1px solid var(--linha);
-  padding: clamp(2rem, 7vw, 6rem);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  gap: 0.5rem;
 }
 
-.entrada-casa img {
-  width: clamp(7rem, 14vw, 11rem);
+.entrada-luz::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(42% 38% at 44% 46%, rgb(49 39 131 / var(--luz-indigo)), transparent 70%),
+    radial-gradient(34% 30% at 58% 58%, rgb(176 202 11 / var(--luz-lima)), transparent 70%);
+  animation: luz-acende 2s ease-out both;
+}
+
+.entrada-luz img {
+  position: relative;
+  width: clamp(5.5rem, 9vw, 8rem);
   height: auto;
-  margin-bottom: 1.5rem;
+  border-radius: 1.2rem;
+  box-shadow: 0 30px 80px -20px rgb(49 39 131 / var(--luz-sombra));
+  animation: luz-sobe 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
-.casa-nome {
-  font-family: var(--serifa);
-  font-size: var(--t-lg);
-  line-height: 1.3;
+@keyframes luz-acende {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: none; }
 }
 
-.casa-lugar {
-  color: var(--tinta-suave);
+@keyframes luz-sobe {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entrada-luz::before,
+  .entrada-luz img {
+    animation: none;
+  }
+}
+
+/* No celular o painel some; o símbolo aparece pequeno acima de "Escriba". */
+.entrada-simbolo {
+  display: none;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.entrada-casa {
+  margin-top: 2.5rem;
+  font-size: var(--t-xs);
+  color: var(--tinta-fraca);
 }
 
 .convite-para {
@@ -98,15 +130,13 @@
     font-size: var(--t-xl);
   }
 
-  .entrada-casa {
-    border-left: 0;
-    border-top: 1px solid var(--linha);
-    padding-block: 2rem;
+  .entrada-luz {
+    display: none;
   }
 
-  .entrada-casa img {
-    width: 4.5rem;
-    margin-bottom: 0.75rem;
+  .entrada-simbolo {
+    display: block;
+    margin-bottom: -0.5rem;
   }
 }
 
