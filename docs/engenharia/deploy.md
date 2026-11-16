@@ -33,10 +33,12 @@ tem, mostra a diferença, pede confirmação e grava. Os deploys usam o que est�
 
 ## Como publica
 
-1. PR para a `main`. O CI (`.github/workflows/ci.yml`) roda typecheck, lint, testes e build, só na PR
+1. PR para a `main`. O CI (`.github/workflows/ci.yml`) roda typecheck, lint, testes e build, se a PR muda algo
+   além de documentação. O admin também pode dar push direto na `main` (bypass do ruleset)
 2. Merge, permitido só com o CI verde e a branch em dia com a `main` (ruleset `main`,
-   [ADR 0007](../adr/0007-ci-so-nas-prs.md))
-3. O Railway publica o commit da `main`, sem esperar CI (`checkSuites: false`). Monta com Railpack: Node do `mise.toml`
+   [ADR 0008](../adr/0008-ci-por-escopo-e-push-direto.md))
+3. O Railway espera o CI do commit da `main` (`checkSuites: true`). Depois de merge de PR verde, o CI só confere
+   que a árvore é a mesma e passa; num push direto que publica, verifica tudo. Monta com Railpack: Node do `mise.toml`
    (igual ao `.tool-versions`, `.nvmrc` e `engines`, por teste), `npm install`, `npm run build`
 4. `preDeploy`: `node build/ace.js migration:run --force`, contra o banco de produção. Se falhar, a versão nova
    não sobe e a anterior continua no ar

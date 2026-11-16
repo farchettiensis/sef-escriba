@@ -16,7 +16,8 @@ export const partial = 'deploy'
  * para o build e os arquivos que decidem o que se instala e em que Node roda.
  * Lista explícita, sem negação: `['/**', '!/docs/**', '!/*.md']` fez o Railway
  * pular um deploy que mudava `public/` e `resources/` ("No changes to watched
- * files"). Pasta nova na raiz que vai para o build entra aqui.
+ * files"). Pasta nova na raiz que vai para o build entra aqui e no `push.paths`
+ * de `.github/workflows/ci.yml`.
  */
 const WEB_DEPLOYS = [
   '/app/**',
@@ -39,10 +40,11 @@ const WEB_DEPLOYS = [
 
 export default defineRailway(() => {
   const web = service('web', {
-    // Sem "Wait for CI": o CI roda na PR, e a main só recebe merge com ele verde
-    // (docs/adr/0007-ci-so-nas-prs.md). Na main não há check para esperar.
+    // "Wait for CI": publica só depois do CI do commit. Num merge de PR verde o CI
+    // da main só confere a árvore e passa; num push direto, verifica tudo
+    // (docs/adr/0008-ci-por-escopo-e-push-direto.md).
     source: github('farchettiensis/sef-escriba', {
-      checkSuites: false,
+      checkSuites: true,
       rootDirectory: null,
     }),
     build: {

@@ -1,6 +1,6 @@
 # 0007. CI só nas PRs; a main só recebe merge de PR verde
 
-Data: 2026-11-15. Situação: aceita. Emenda a [ADR 0002](./0002-configuracao-do-deploy-no-repositorio.md) no
+Data: 2026-11-15. Situação: substituída em parte pela [ADR 0008](./0008-ci-por-escopo-e-push-direto.md) (push direto, CI na `main`, "Wait for CI"). Emenda a [ADR 0002](./0002-configuracao-do-deploy-no-repositorio.md) no
 "esperar o CI".
 
 ## Contexto

@@ -10,8 +10,8 @@ Do mais rápido ao mais completo:
 1. `npm run typecheck && npm run lint`
 2. `npm test` (Japa, suites `unit` e `functional`, Postgres em processo via PGlite)
 3. `npm run build`
-4. CI no GitHub Actions (`.github/workflows/ci.yml`) roda os três acima em toda PR (só nas PRs:
-   [ADR 0007](docs/adr/0007-ci-so-nas-prs.md)).
+4. CI no GitHub Actions (`.github/workflows/ci.yml`) roda os três acima nas PRs que mudam código e nos pushes
+   diretos na `main` que publicam ([ADR 0008](docs/adr/0008-ci-por-escopo-e-push-direto.md)).
 
 Nenhuma tarefa está pronta sem o passo 2 verde.
 

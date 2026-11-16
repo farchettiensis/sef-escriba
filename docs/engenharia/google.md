@@ -63,8 +63,7 @@ O domínio é `escriba.sefpatobranco.com.br`, registrado no Registro.br, com o D
 
 1. Feito: redirect `https://escriba.sefpatobranco.com.br/auth/google/callback` e origem
    `https://escriba.sefpatobranco.com.br` no cliente
-2. Feito: `APP_URL` no Railway aponta para o domínio. Os URIs do `*.up.railway.app` no cliente já não são usados
-   e podem sair
+2. Feito: `APP_URL` no Railway aponta para o domínio, e o cliente só tem o URI do domínio
 3. Branding: domínio autorizado `sefpatobranco.com.br`, comprovado no Google Search Console (um registro TXT no
    Registro.br); página inicial e política de privacidade no domínio; **verificar a marca**
 4. Audience: **Publish app**

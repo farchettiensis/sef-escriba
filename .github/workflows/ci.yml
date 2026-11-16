@@ -1,15 +1,39 @@
 name: ci
 
-# Só nas PRs: a main só recebe merge de PR com este check verde e a branch em dia
-# com a main (ruleset `main`), então rodar de novo depois do merge repetiria o mesmo
-# código e gastaria minutos do Actions. Ver docs/adr/0007-ci-so-nas-prs.md.
+# Por que roda assim: docs/adr/0008-ci-por-escopo-e-push-direto.md.
 on:
+  # Toda PR dispara, porque o ruleset exige o check `check` e um check que nunca
+  # reporta trava o merge. O passo `escopo` decide se ele verifica algo.
   pull_request:
+  # Na main, só o push que publica o `web`: exatamente a `WEB_DEPLOYS` de
+  # `.railway/railway.ts`. Mantenha as duas listas iguais.
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - 'bin/**'
+      - 'commands/**'
+      - 'config/**'
+      - 'database/**'
+      - 'public/**'
+      - 'resources/**'
+      - 'start/**'
+      - 'ace.js'
+      - 'adonisrc.ts'
+      - 'tsconfig.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'mise.toml'
+      - '.nvmrc'
+      - '.tool-versions'
   workflow_dispatch:
 
+# Na PR, um push novo torna o anterior inútil. Na main, as execuções fazem fila:
+# o Railway espera o CI do commit antes de publicar, e cancelar uma poderia
+# publicar sem verificação.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -26,18 +50,84 @@ env:
   SESSION_DRIVER: memory
 
 jobs:
+  # O nome do job é o check que o ruleset `main` exige: renomeou, atualize o ruleset.
   check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
     steps:
       # Actions fixadas por commit, com a versão no comentário.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+
+      # Se esta execução verifica algo; um job com os passos pulados fica verde.
+      # Na PR: se muda algo além de documentação (`docs/` e `*.md`).
+      # No push na main: se esta mesma árvore já passou neste job na cabeça da PR
+      # de onde veio. O ruleset exige a branch em dia, então a cabeça de uma PR
+      # mergeada tem a árvore do merge. Push direto, sem PR verde igual, roda tudo.
+      - name: escopo
+        id: escopo
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          # Cada `gh` grava num arquivo antes, para que uma chamada que falha
+          # derrube o passo: num pipe para o grep, um erro da API leria como "nada mudou".
+          if [ "$EVENTO" = workflow_dispatch ]; then
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENTO" = push ]; then
+            arvore=$(git rev-parse 'HEAD^{tree}')
+            gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[] | select(.merged_at) | .head.sha' > cabecas
+            while read -r cabeca; do
+              gh api "repos/$GITHUB_REPOSITORY/git/commits/$cabeca" --jq .tree.sha > arvore_cabeca
+              [ "$(cat arvore_cabeca)" = "$arvore" ] || continue
+              # Só execuções do GitHub Actions (app 15368, a origem que o ruleset exige),
+              # e todas verdes.
+              gh api -X GET "repos/$GITHUB_REPOSITORY/commits/$cabeca/check-runs" -f check_name=check -f app_id=15368 -f filter=latest --jq '.check_runs[].conclusion' > conclusoes
+              if [ -s conclusoes ] && ! grep -qvx success conclusoes; then
+                echo "A PR já verificou esta árvore em $cabeca."
+                echo "rodar=false" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            done < cabecas
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # `previous_filename` porque mover um arquivo para fora de docs também muda o código.
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)' > arquivos
+          # A API lista no máximo 3000 arquivos de uma PR; além disso, roda tudo.
+          if [ "$(wc -l < arquivos)" -ge 3000 ] || grep -qvE '^docs/|\.md$' arquivos; then
+            echo "rodar=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Só documentação: nada a verificar."
+            echo "rodar=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.escopo.outputs.rodar == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
+      - id: install
+        if: steps.escopo.outputs.rodar == 'true'
+        run: npm ci
+
+      # Cada verificação roda se a instalação passou, mesmo que uma anterior tenha
+      # falhado: um push mostra todas as falhas.
+      - name: tipos
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: testes
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm test
+      - name: build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build

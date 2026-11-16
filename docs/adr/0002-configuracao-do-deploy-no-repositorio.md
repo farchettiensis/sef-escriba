@@ -12,7 +12,7 @@ O autor já usa o modelo do `railway.ts` em outro projeto (odonto-app).
 ## Decisão
 
 - **`.railway/railway.ts`**, com o pacote `railway` como dependência de desenvolvimento, descreve o serviço `web`:
-  origem, se espera o CI (desde a [ADR 0007](./0007-ci-so-nas-prs.md), não), Railpack, build, subida, migração antes de subir, healthcheck, `watchPatterns`, região e
+  origem, se espera o CI (desde a [ADR 0008](./0008-ci-por-escopo-e-push-direto.md), sim), Railpack, build, subida, migração antes de subir, healthcheck, `watchPatterns`, região e
   os **nomes** das variáveis (`preserve()`: os valores ficam no Railway, nunca no repositório)
 - **Partial com nome** (`deploy`), dona só do `web`. O Postgres fica de fora: um `apply` nunca toca o banco
 - **Railpack, sem Dockerfile.** O Node vem dos arquivos de versão, que um teste mantém iguais
