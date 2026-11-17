@@ -153,7 +153,7 @@ Mensagem sem áudio é exibida como texto corrido.
 1. **Transcrição**: envio múltiplo, worker com o motor primário, lista, leitura com clique-para-ouvir, editor
    básico (editar, localizar e substituir, descartar, concluir gerando versão), aprovação simples, exportação
    TXT, DOCX e SRT, renomear, excluir, baixar o áudio. Segmentos, versões e status nascem aqui. *Aqui o
-   serviço anterior deixa de ser necessário.* Antes dela: o modelo de ameaças
+   serviço anterior deixa de ser necessário.* Antes dela: o [modelo de ameaças](./threat-model.md)
 2. **Teste dos motores**: 4 ou 5 gravações antigas, já corrigidas, em cada candidato; mede a taxa de erro de
    palavras e a separação das falas, e escolhe o motor secundário
    ([ADR 0003](./adr/0003-dois-motores-e-o-claude-reconciliando.md))

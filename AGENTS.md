@@ -1,7 +1,8 @@
 # Escriba
 
 App de transcrição, revisão e acervo das mensagens mediúnicas da SEF.
-O produto, os papéis e as fases: `docs/produto.md`. Decisões: `docs/adr/`.
+O produto, os papéis e as fases: `docs/produto.md`. Decisões: `docs/adr/`. Ameaças e controles:
+`docs/threat-model.md` (cite os IDs nas PRs que cruzam uma fronteira).
 
 ## Verificação
 

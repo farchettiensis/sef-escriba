@@ -1,0 +1,34 @@
+# 0009. Lacunas aceitas na Fase 1
+
+Data: 2026-11-17. Situação: aceita.
+
+## Contexto
+
+O [modelo de ameaças](../threat-model.md) lista o que cada controle não impede. Conviver com uma lacuna exige uma
+ADR. Estas são as da Fase 1, pesadas contra o tamanho do Escriba: umas dez pessoas, todas convidadas, e um custo
+que a SEF não pode sentir.
+
+## Decisão
+
+Ficam aceitas, com o limite de cada uma:
+
+- **Uma cópia do cookie de sessão vale até 2 horas sem uso** (T3, C5). Sair apaga o cookie daquele navegador, mas a
+  sessão mora no próprio cookie, sem registro no servidor. Roubar o cookie exige acesso ao aparelho (é `HttpOnly`).
+  Desativar a pessoa encerra todas as sessões dela no pedido seguinte. Mudar para sessão no banco resolveria, ao
+  custo de uma tabela e uma consulta por pedido; fica para quando houver motivo
+- **Uma URL assinada do S3 vale até expirar, no máximo 1 hora** (T16, C17), mesmo depois de quem a pediu sair, ser
+  desativado ou rebaixado. A URL só sai depois da consulta de visibilidade e não é guardada
+- **O que fica fora do alcance da exclusão** (T11, C24): o que a Groq (e, na Fase 3, a Anthropic) guarda depois do
+  envio, nos termos em vigor ([ADR 0001](./0001-fornecedores-e-dados.md)); os backups do Postgres no Railway até
+  expirarem; as versões não correntes no S3 por 30 dias; e, na auditoria, os ids de quem agiu e o e-mail dos
+  convites
+- **Sem backup do banco fora do Railway até a Fase 4** (T14). O acervo tem poucas mensagens até lá, e os originais
+  ficam no S3, versionados
+- **Uma falha do próprio decodificador do ffmpeg num formato da lista** (T6, C16). O worker abre só formatos de
+  áudio da lista, sem rede e sem outros arquivos, e não tem o segredo do Google nem a `APP_KEY`; mas tem as chaves
+  do S3, da Groq e do banco
+
+## Consequências
+
+- Cada lacuna é citada em **Lacuna por desenho** na ameaça dela
+- Uma mudança que alargue um limite (sessão mais longa, URL mais longa, retenção maior) emenda esta ADR
