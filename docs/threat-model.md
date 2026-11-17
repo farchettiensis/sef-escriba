@@ -503,12 +503,14 @@ está em vigor.
     wav, aac, mp4) e tamanho acima de 100 MB, cria a mensagem em `enviando` e devolve uma URL de PUT assinada para
     uma chave que ele mesmo monta a partir do id: `mensagens/<uuid>/original.<ext>`. O nome original do arquivo é
     só metadado; nunca entra numa chave.
-  - A URL vale 15 minutos, para uma chave só, e assina o `Content-Type` da lista.
+  - A URL vale 15 minutos, para uma chave só, e assina o `Content-Type` da lista e o `Content-Length` declarado.
   - A confirmação do envio faz um `HEAD` no objeto: existe, tem até 100 MB. Só então a mensagem vai para `enviada` e
     o job entra na fila. Fora disso o objeto é apagado e a mensagem, descartada.
   - Uma mensagem em `enviando` há mais de um dia é descartada, com o objeto, por uma limpeza periódica.
   - **Em produção, sem S3 configurado, o envio fica desligado** e a página diz por quê: o disco do container some a
     cada deploy. Em produção, nenhuma rota do app recebe nem serve áudio (`serveFiles: false`, `config/drive.ts`).
+  - Em desenvolvimento e nos testes, com o disco local, duas rotas assinadas fazem o papel do S3. Elas só existem
+    fora da produção, e um teste garante isso ([ADR 0010](adr/0010-envio-local-sem-s3.md)).
 
   Para gravar sobre o arquivo de outra mensagem, gravar num caminho escolhido de fora, e arquivo grande demais
   ficar no bucket. O tipo declarado não prova o conteúdo: C16 confere.
