@@ -160,7 +160,7 @@ Mensagem sem áudio é exibida como texto corrido.
 3. **Revisão**: motor secundário, reconciliação pelo Claude, sugestões, trechos para escutar, falas, fora da
    mensagem, editor completo, título e temas sugeridos, glossário
 4. **Acervo**: reuniões, metadados, busca e filtros, compartilhamento, PDF e ODT, importação do acervo antigo,
-   e-mail de convite (se houver domínio), backups agendados
+   e-mail de convite (se houver domínio)
 5. **Estudo**: relações entre mensagens por tema, perguntas sobre o acervo citando as mensagens de origem
 6. **Manuscritos**: transcrição de mensagens antigas a partir de fotos
 

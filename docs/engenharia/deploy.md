@@ -97,4 +97,5 @@ repo"); o bucket e o usuário IAM ([aws.md](./aws.md)); o cliente OAuth
 - **Logs**: `railway logs --service web`, ou o painel
 - **Promover ou rebaixar admin**: só pelo comando, `node build/ace.js admin <email> [--revoke]`, num
   `railway ssh`. Uma sessão de admin roubada não cria outro admin
-- **Backups**: os do Postgres do Railway (painel, Backups). O dump semanal para o S3 é da Fase 4
+- **Backups**: o plano Hobby do Railway não faz backup do Postgres. A cópia diária para o S3 entra na Fase 1
+  (C30 no [modelo de ameaças](../threat-model.md))

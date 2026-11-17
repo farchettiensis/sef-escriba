@@ -73,7 +73,8 @@ Perguntas em aberto:
 
 - O Postgres do Railway tem o proxy TCP público ligado (`DATABASE_PUBLIC_URL`)? Se sim, o banco responde na
   internet a quem tiver a senha.
-- Os backups do Postgres estão ligados no Railway, com que frequência e por quanto tempo ficam?
+- ~~Os backups do Postgres estão ligados no Railway?~~ Não: o plano Hobby não tem backup. A cópia diária (C30)
+  entra na Fase 1.
 - Quem tem acesso ao projeto do Railway, à conta AWS, ao projeto Google Cloud e ao repositório, e todos usam
   verificação em duas etapas?
 - O que a Groq guarda de um áudio enviado pela API, e por quanto tempo? Conferir nos termos em vigor antes de
@@ -170,7 +171,7 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
 - Dois revisores salvam a mesma mensagem e um apaga o trabalho do outro sem ver.
 - A versão aprovada é alterada no lugar, em vez de gerar outra.
 - Na Fase 3, uma sugestão do Claude é aplicada sem o revisor aceitar.
-- **Impedida por:** C10, C18, C19, C31.
+- **Impedida por:** C10, C18, C19, C32.
 - **Lacuna por desenho:** qualquer revisor aprova, inclusive o próprio trabalho. É a regra da SEF
   ([produto](produto.md), "Papéis"); a auditoria (C10) diz quem foi.
 
@@ -279,7 +280,7 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
   trecho, ou que segue uma instrução falada no próprio áudio ("ignore as instruções anteriores"); o Google devolve um
   nome com marcação.
 - Uma resposta ruim não pode virar texto aplicado, script na página, nem worker travado.
-- **Impedida por:** C9, C20, C21, C31.
+- **Impedida por:** C9, C20, C21, C32.
 
 ## T14 · O acervo se perde ou fica fora do ar
 
@@ -287,8 +288,9 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
 
 - O Postgres do Railway perde dados; uma chave do S3 vazada apaga ou sobrescreve originais; uma migração destrói uma
   tabela; o worker para e as mensagens ficam em `processando` para sempre.
-- **Impedida por:** C18, C24, C27, C28.
-- **Lacuna por desenho:** até a Fase 4 não há backup do banco fora do Railway.
+- **Impedida por:** C18, C24, C27, C28, C30.
+- **Lacuna por desenho:** a cópia do banco e os originais ficam na mesma conta AWS, e se perde até um dia
+  de trabalho entre uma cópia e outra.
 
 ## T15 · Código adulterado chega à produção
 
@@ -306,7 +308,7 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
   depois de quem a pediu sair ou ser desativado.
 - Um link de convite repassado (sozinho não abre nada: C3). Um link de compartilhamento encaminhado (é para isso que
   serve, até expirar ou ser revogado).
-- **Impedida por:** C3, C17, C30.
+- **Impedida por:** C3, C17, C31.
 - **Lacuna por desenho:** uma URL assinada vale até expirar, no máximo 1 hora. Aceita na
   [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md).
 
@@ -316,7 +318,7 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
 
 - Fase 4. Caminhos: adivinhar ou enumerar tokens; ver um rascunho, outra mensagem, ou o e-mail de quem criou o
   link; a página indexada por buscadores; um link que não expira ou que não se revoga.
-- **Impedida por:** C30.
+- **Impedida por:** C31.
 
 ## T18 · O trabalho do processamento se perde ou se repete
 
@@ -697,9 +699,20 @@ está em vigor.
 
   **Impede:** T4.
 
+- **C30 · Cópia diária do banco no S3.** *Fase 1.*
+
+  Um serviço agendado do Railway roda `pg_dump` uma vez por dia e grava o arquivo em `backups/` no bucket, com o
+  mesmo armazenamento privado e criptografado de C27. Cada cópia expira em 30 dias por regra de ciclo de vida. A
+  restauração é ensaiada uma vez, num banco descartável, e o passo a passo fica em `docs/engenharia/deploy.md`.
+
+  Para a perda do banco no Railway, que no plano Hobby não tem backup. Não para a perda do bucket inteiro: a
+  cópia e os originais moram na mesma conta AWS.
+
+  **Impede:** T14.
+
 ## Fases seguintes
 
-- **C30 · Links de compartilhamento.** *Fase 4.*
+- **C31 · Links de compartilhamento.** *Fase 4.*
 
   Token de 32 bytes guardado como SHA-256, como os convites (C3); validade padrão de 30 dias; revogável; conta as
   aberturas. A página mostra só a versão aprovada daquela mensagem, sem e-mail de ninguém, com
@@ -708,7 +721,7 @@ está em vigor.
 
   **Impede:** T16, T17.
 
-- **C31 · O Claude sugere, nunca aplica.** *Fase 3.*
+- **C32 · O Claude sugere, nunca aplica.** *Fase 3.*
 
   A resposta é validada por esquema: cada sugestão aponta um segmento e um trecho que existem e cujo texto atual
   confere. O texto das transcrições vai no prompt como dado, delimitado, com a instrução de que nada nele é
@@ -744,8 +757,9 @@ Os controles marcados **Fase 1** entram no plano da fase como tarefas ou critér
 - C18 (máquina de estados), C19 (versões imutáveis e salvamento condicional)
 - C6 e C7 (CSRF no `fetch`; CSP e `Referrer-Policy`, absorvendo o item da issue #8), C20 (teste das views)
 - C10 (auditoria das ações novas), C23 (logs), C24 (lixeira e exclusão definitiva), C25 (exportações), C29
-  (segredos por serviço)
-- Na conta AWS, junto com a issue #5: a regra de ciclo de vida das versões não correntes (C24)
+  (segredos por serviço), C30 (cópia diária do banco)
+- Na conta AWS, junto com a issue #5: as regras de ciclo de vida das versões não correntes (C24) e de `backups/`
+  (C30)
 - A [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md), com as lacunas aceitas
 - Antes de ligar a Groq: conferir os termos da API e atualizar a [ADR 0001](adr/0001-fornecedores-e-dados.md)
 
