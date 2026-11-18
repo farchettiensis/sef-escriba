@@ -16,6 +16,11 @@ const AdminUsersController = () => import('#controllers/admin/users_controller')
 /* Saúde para o Railway: sem auth, sem banco. */
 router.get('/up', ({ response }) => response.type('text/plain').send('ok'))
 
+/* Política de privacidade: pública; o topo muda para quem tem sessão. */
+router.get('/privacidade', async ({ auth, view }) =>
+  view.render('pages/privacidade', { signedIn: await auth.check() })
+)
+
 /* Entrada */
 router.get('/entrar', [AuthController, 'showSignIn'])
 router.get('/convite/:token', [AuthController, 'showInvitation'])

@@ -105,6 +105,10 @@
   color: var(--tinta-fraca);
 }
 
+.entrada-casa a {
+  color: inherit;
+}
+
 .convite-para {
   font-size: var(--t-md);
 }

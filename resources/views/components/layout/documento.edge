@@ -1,0 +1,20 @@
+@layout.base({ title, styles: ['documento'] })
+  <div class="doc-topo">
+    <header class="topo">
+      <a class="marca" href="/"><img src="/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
+      <div class="acoes">
+        @if(signedIn)
+          <a class="botao botao-discreto botao-pequeno" href="/">Voltar ao acervo</a>
+        @else
+          <a class="botao botao-discreto botao-pequeno" href="/entrar">Entrar</a>
+        @end
+      </div>
+    </header>
+  </div>
+
+  <main class="doc">
+    {{{ await $slots.main() }}}
+  </main>
+
+  <footer class="doc-rodape">Sociedade Espírita Fraternidade · Pato Branco, PR</footer>
+@end

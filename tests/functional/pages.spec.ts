@@ -67,6 +67,44 @@ test.group('/entrar', () => {
   })
 })
 
+test.group('/privacidade', () => {
+  test('/privacidade abre sem sessão, com o contato e o botão Entrar', async ({
+    client,
+    assert,
+  }) => {
+    const response = await client.get('/privacidade').redirects(0)
+    response.assertStatus(200)
+    response.assertTextIncludes('Política de privacidade')
+    response.assertTextIncludes('privacidade@sefpatobranco.com.br')
+    response.assertTextIncludes('href="/entrar"')
+    assert.notInclude(response.text(), 'Voltar ao acervo')
+  })
+
+  test('/privacidade com sessão mostra Voltar ao acervo no lugar de Entrar', async ({
+    client,
+    assert,
+  }) => {
+    const user = await makeUser({ email: 'maria@gmail.com', googleId: 'g-maria' })
+    const response = await client.get('/privacidade').loginAs(user)
+    response.assertStatus(200)
+    response.assertTextIncludes('Voltar ao acervo')
+    assert.notInclude(response.text(), 'href="/entrar"')
+  })
+
+  test('/privacidade não tem script nem estilo inline', async ({ client, assert }) => {
+    const response = await client.get('/privacidade')
+    assert.notMatch(response.text(), /<script(?![^>]*\ssrc=)/)
+    assert.notInclude(response.text(), '<style')
+    assert.notMatch(response.text(), /\sstyle=/)
+    response.assertTextIncludes('href="/css/documento.css"')
+  })
+
+  test('/entrar tem link para a política de privacidade', async ({ client }) => {
+    const response = await client.get('/entrar')
+    response.assertTextIncludes('href="/privacidade"')
+  })
+})
+
 test.group('/convite/:token', () => {
   test('/convite/:token válido mostra o e-mail convidado e o botão Entrar com Google', async ({
     client,
@@ -227,5 +265,6 @@ async function stateOf(token: string) {
 test('nenhum usuário é criado por abrir páginas públicas', async ({ client, assert }) => {
   await client.get('/entrar')
   await client.get('/convite/qualquer')
+  await client.get('/privacidade')
   assert.lengthOf(await db.from('users').select('id'), 0)
 })
