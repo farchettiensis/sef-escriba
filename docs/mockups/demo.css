@@ -1,0 +1,78 @@
+/*
+  Só dos mock-ups: a caixa "Demonstração", no modelo do privacidade.html.
+  Nada aqui vai para public/css.
+*/
+
+.demo {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 30;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-painel);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.12);
+  padding: 0.75rem;
+  font-size: var(--t-xs);
+  display: grid;
+  gap: 0.35rem;
+  max-width: 15rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+/* Com player fixo no rodapé, a caixa sobe acima dele. */
+.com-player .demo {
+  bottom: 6rem;
+}
+
+.demo strong {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.demo strong::after {
+  content: ' (recolher)';
+  font-weight: 400;
+  color: var(--tinta-fraca);
+}
+
+.demo.fechada strong::after {
+  content: ' (abrir)';
+}
+
+.demo.fechada > :not(strong) {
+  display: none;
+}
+
+.demo .grupo {
+  margin-top: 0.35rem;
+  color: var(--tinta-fraca);
+}
+
+.demo button {
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  color: var(--tinta);
+  border: 1px solid var(--linha);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+  cursor: pointer;
+}
+
+.demo button[aria-pressed='true'] {
+  background: var(--azul-fundo);
+  border-color: var(--azul);
+}
+
+@media (max-width: 40rem) {
+  .demo {
+    right: 0.5rem;
+    bottom: 0.5rem;
+  }
+
+  .com-player .demo {
+    bottom: 5.5rem;
+  }
+}

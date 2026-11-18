@@ -4,8 +4,10 @@
 */
 (function () {
   const root = document.documentElement
+  /* Os mock-ups novos carregam o tema.js publicado; aí o tema é dele. */
+  const publishedTheme = !!document.querySelector('script[src$="public/js/tema.js"]')
   const saved = localStorage.getItem('escriba-tema')
-  if (saved) root.dataset.theme = saved
+  if (saved && !publishedTheme) root.dataset.theme = saved
 
   function currentTheme() {
     if (root.dataset.theme) return root.dataset.theme
@@ -13,6 +15,7 @@
   }
 
   function syncThemeButtons() {
+    if (publishedTheme) return
     document.querySelectorAll('[data-tema]').forEach((b) => {
       b.textContent = currentTheme() === 'escuro' ? 'Tema claro' : 'Tema escuro'
     })
@@ -25,7 +28,7 @@
       return
     }
 
-    const themeButton = event.target.closest('[data-tema]')
+    const themeButton = publishedTheme ? null : event.target.closest('[data-tema]')
     if (themeButton) {
       root.dataset.theme = currentTheme() === 'escuro' ? 'claro' : 'escuro'
       localStorage.setItem('escriba-tema', root.dataset.theme)
@@ -134,7 +137,10 @@
   }
 
   syncThemeButtons()
+  /* #estado na URL abre direto naquele estado. */
+  const fromHash = decodeURIComponent(location.hash.slice(1))
   const first = document.querySelector('[data-estado]')
-  if (first) setState(first.dataset.estado)
+  if (fromHash && document.querySelector(`[data-estado="${fromHash}"]`)) setState(fromHash)
+  else if (first) setState(first.dataset.estado)
   setPlaying(false)
 })()
