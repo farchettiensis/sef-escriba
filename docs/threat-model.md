@@ -79,8 +79,9 @@ Perguntas em aberto:
   verificação em duas etapas?
 - O que a Groq guarda de um áudio enviado pela API, e por quanto tempo? Conferir nos termos em vigor antes de
   ligar a Fase 1 ([ADR 0001](adr/0001-fornecedores-e-dados.md)).
-- Qual a base legal da SEF para tratar o dado sensível (convicção religiosa) de médiuns e doutrinadores? A
-  política de privacidade depende disso.
+- ~~Qual a base legal da SEF para tratar o dado sensível (convicção religiosa) de médiuns e doutrinadores?~~ O
+  consentimento específico de cada participante, colhido pela SEF (LGPD, art. 11, I), como diz a política de
+  privacidade em `/privacidade`.
 
 # Ativos
 
@@ -102,7 +103,7 @@ Em ordem do dano que a perda causa.
 # Atores
 
 - **X1 · Internet anônima.** Alcança as rotas abertas: `/entrar`, `/convite/:token`, o retorno do Google, `/up`, a
-  política de privacidade e, na Fase 4, as páginas de compartilhamento.
+  política de privacidade (`/privacidade`) e, na Fase 4, as páginas de compartilhamento.
 - **X2 · Um leitor**, ou quem tem a sessão dele.
 - **X3 · Um revisor**, ou quem tem a sessão dele. De confiança para o conteúdo, mas pode errar, e a sessão pode ser
   roubada.
