@@ -190,10 +190,11 @@
       </ol>
     </section>
 
-    <!-- lista agrupada por reunião -->
+    <!-- lista agrupada por reunião. A contagem de cada reunião vem da consulta de visibilidade (C13):
+         o leitor conta só as aprovadas, para não saber que há rascunhos. -->
     <div class="reunioes" data-quando="revisor leitor fase1 excluida" hidden>
       <section class="reuniao">
-        <h2 class="reuniao-data"><time datetime="2026-11-11">Quarta, 11 de novembro de 2026</time><small data-quando="revisor leitor fase1" hidden>3 mensagens</small><small data-quando="excluida" hidden>2 mensagens</small></h2>
+        <h2 class="reuniao-data"><time datetime="2026-11-11">Quarta, 11 de novembro de 2026</time><small data-quando="revisor fase1" hidden>3 mensagens</small><small data-quando="excluida" hidden>2 mensagens</small><small data-quando="leitor" hidden>1 mensagem</small></h2>
         <ul class="mensagens">
           <li class="mensagem" data-quando="revisor leitor fase1" hidden>
             <a href="leitura.html" class="mensagem-titulo">A autoridade cristã</a>
@@ -227,7 +228,7 @@
       </section>
 
       <section class="reuniao">
-        <h2 class="reuniao-data"><time datetime="2026-11-04">Quarta, 4 de novembro de 2026</time><small>3 mensagens</small></h2>
+        <h2 class="reuniao-data"><time datetime="2026-11-04">Quarta, 4 de novembro de 2026</time><small data-quando="revisor fase1 excluida" hidden>3 mensagens</small><small data-quando="leitor" hidden>1 mensagem</small></h2>
         <ul class="mensagens">
           <li class="mensagem">
             <a href="leitura.html" class="mensagem-titulo">O trabalho que nos cabe</a>
