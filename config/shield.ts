@@ -1,4 +1,14 @@
+import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
+
+/** Origem do bucket de mídia (docs/engenharia/aws.md). */
+const MEDIA_ORIGIN = 'https://sef-escriba-media.s3.sa-east-1.amazonaws.com'
+
+/*
+ * Só em desenvolvimento: a página de erro detalhada (Youch) tem script e
+ * estilo inline marcados com o nonce do pedido. Produção e testes não têm.
+ */
+const DEV_NONCE = app.inDev ? ['@nonce'] : []
 
 /**
  * Security configuration using Shield.
@@ -11,22 +21,23 @@ const shieldConfig = defineConfig({
    * to learn more
    */
   csp: {
-    /**
-     * Enable Content Security Policy headers.
-     * CSP helps prevent XSS attacks by controlling which resources can be loaded.
+    /*
+     * C7 em docs/threat-model.md. Sem script nem estilo inline nas views: tudo
+     * vem de arquivos em public/. A mídia vem do bucket por URL assinada.
      */
-    enabled: false,
-
-    /**
-     * CSP directives define the allowed sources for different resource types.
-     * Example: { defaultSrc: ["'self'"], scriptSrc: ["'self'", "'unsafe-inline'"] }
-     */
-    directives: {},
-
-    /**
-     * When true, CSP violations are reported but not enforced.
-     * Useful for testing CSP policies before enforcing them.
-     */
+    enabled: true,
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", ...DEV_NONCE],
+      styleSrc: ["'self'", ...DEV_NONCE],
+      imgSrc: ["'self'", 'https://*.googleusercontent.com'],
+      mediaSrc: ["'self'", MEDIA_ORIGIN],
+      connectSrc: ["'self'", MEDIA_ORIGIN],
+      objectSrc: ["'none'"],
+      baseUri: ["'none'"],
+      frameAncestors: ["'none'"],
+      formAction: ["'self'"],
+    },
     reportOnly: false,
   },
 

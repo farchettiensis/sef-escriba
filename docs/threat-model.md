@@ -342,7 +342,7 @@ está em vigor.
   `middleware.auth()` e `middleware.activeUser()`; o painel, num subgrupo com `middleware.role(['admin'])`
   (`start/routes.ts`).
 
-  Para, por desenho, no que estiver fora do grupo: uma rota nova esquecida fica aberta. C12 fecha isso.
+  Uma rota nova esquecida fora do grupo faria o teste de C12 falhar.
 
   **Impede:** T1.
 
@@ -396,28 +396,35 @@ está em vigor.
 
   **Impede:** T1, T3, T8, T10.
 
-- **C6 · CSRF por token em todo pedido que muda estado.** *Em vigor; Fase 1 estende ao `fetch`.*
+- **C6 · CSRF por token em todo pedido que muda estado.** *Em vigor.*
 
   O Shield exige o token em POST, PUT, PATCH e DELETE, sem rota de exceção (`config/shield.ts`). O cookie
   `SameSite=Lax` não vai em POST de outro site. Todo pedido que muda estado é POST (`start/routes.ts`).
 
-  **Fase 1:** os pedidos por `fetch` do envio (pedir a URL, confirmar o envio) mandam o token no cabeçalho
-  `X-CSRF-TOKEN`, lido de uma `<meta>` da página; nenhuma rota entra em `exceptRoutes`.
+  Pedidos por `fetch` passam por `postJson()` (`public/js/csrf.js`), que manda o token no cabeçalho `X-CSRF-TOKEN`,
+  lido da `<meta name="csrf-token">` do layout (`resources/views/components/layout/base.edge`). Sem o token, um
+  pedido que pede JSON recebe 403 (`app/exceptions/handler.ts`); um formulário volta para a página.
 
   Para formulários forjados por outros sites, inclusive os do mesmo domínio registrável.
 
   **Impede:** T3, T10.
 
-- **C7 · Cabeçalhos de segurança.** *Em vigor em parte; Fase 1 completa.*
+- **C7 · Cabeçalhos de segurança.** *Em vigor.*
 
   `X-Frame-Options: DENY`, HSTS de 180 dias e `nosniff` (`config/shield.ts`). A foto do Google é pedida com
   `referrerpolicy="no-referrer"` (`resources/views/components/avatar.edge`).
 
-  **Fase 1** (antes na issue #8): CSP ligada, com `default-src 'self'`, `script-src 'self'`,
+  CSP com `default-src 'self'`, `script-src 'self'`, `style-src 'self'`,
   `img-src 'self' https://*.googleusercontent.com`, `media-src` e `connect-src` com `'self'` e a origem do bucket
-  (`https://sef-escriba-media.s3.sa-east-1.amazonaws.com`), `frame-ancestors 'none'`, `form-action 'self'`
-  `https://accounts.google.com`; e `Referrer-Policy: same-origin`, para que a URL de um convite ou de um link não vá
-  como `Referer` para outro site.
+  (`https://sef-escriba-media.s3.sa-east-1.amazonaws.com`), `object-src 'none'`, `base-uri 'none'`,
+  `frame-ancestors 'none'` e `form-action 'self'` (`config/shield.ts`). O login com Google começa num link, não num
+  formulário, e por isso `form-action` não precisa do Google. Em desenvolvimento, e só nele, `script-src` e
+  `style-src` aceitam o nonce do pedido, para a página de erro detalhada. Nenhuma view tem script, estilo ou
+  manipulador de evento inline (`tests/unit/views/inline.spec.ts`).
+
+  `Referrer-Policy: same-origin` em toda resposta, inclusive nas páginas de erro
+  (`app/middleware/referrer_policy_middleware.ts`), para que a URL de um convite ou de um link não vá como `Referer`
+  para outro site.
 
   Para enquadramento, adivinhação de tipo, script de origem estranha e vazamento de token pelo `Referer`.
 
@@ -464,11 +471,13 @@ está em vigor.
 
   **Impede:** T3.
 
-- **C12 · Toda rota nova nasce fechada.** *Fase 1.*
+- **C12 · Toda rota nova nasce fechada.** *Em vigor.*
 
-  Um teste funcional percorre o roteador e falha se uma rota fora de uma lista de rotas abertas (`/up`, `/entrar`,
-  `/convite/:token`, `/auth/google/*`, `/sair`, `/privacidade`, e na Fase 4 `/l/:token`) não tem `auth` e
-  `activeUser`, ou se uma rota sob `/admin` não tem `role(['admin'])`.
+  `tests/functional/routes.spec.ts` percorre o roteador e exige que cada rota esteja numa de duas listas: a das
+  abertas, cada uma com o motivo (`/up`, `/entrar`, `/convite/:token`, `/auth/google/*`, `/sair`, `/privacidade`, e
+  na Fase 4 `/l/:token`), ou a das logadas, com os papéis que entram. Uma rota logada precisa de `auth` e depois
+  `activeUser`, e do `role` declarado; uma rota sob `/admin` só pode ser de admin. Rota nova sem declaração falha o
+  teste. Id de rota que não é UUID não casa com a rota (404, sem ir ao banco).
 
   Para que uma rota esquecida fora do grupo abra o acervo.
 

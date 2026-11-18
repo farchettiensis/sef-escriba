@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  @if(csrfToken)
+    {{-- Lido por public/js/csrf.js. Páginas de erro sem rota não passam pelo Shield. --}}
+    <meta name="csrf-token" content="{{ csrfToken }}">
+  @end
   <title>{{ title ? title + ' · Escriba' : 'Escriba' }}</title>
   <script src="/js/tema.js"></script>
   <link rel="preload" href="/fonts/literata-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
