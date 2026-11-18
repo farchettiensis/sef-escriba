@@ -4,13 +4,193 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>A autoridade cristã · Escriba</title>
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="telas.css">
+  <!-- O CSS publicado, não as cópias dos mock-ups antigos. -->
+  <link rel="stylesheet" href="../../public/css/tokens.css">
+  <link rel="stylesheet" href="../../public/css/app.css">
+  <link rel="stylesheet" href="../../public/css/telas.css">
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    /* Proposta de public/css/telas.css: a onda que vira texto (issue #12), o sinal de "processando".
+       Barras de som à esquerda que, ao andar para a direita, se deitam em traços de texto. */
+    .onda {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 1.25rem;
+    }
+
+    .onda i {
+      flex: none;
+      display: block;
+      border-radius: 999px;
+    }
+
+    .onda .som {
+      width: 3px;
+      height: calc(var(--h) * 100%);
+      background: var(--azul);
+      animation: onda-som 1.6s ease-in-out infinite;
+      animation-delay: calc(var(--i) * -0.13s);
+    }
+
+    .onda .letra {
+      height: 3px;
+      width: var(--w);
+      background: var(--tinta-fraca);
+      opacity: 0.3;
+      animation: onda-letra 3.2s ease-in-out infinite;
+      animation-delay: calc(var(--i) * 0.16s);
+    }
+
+    @keyframes onda-som {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.4); }
+    }
+
+    @keyframes onda-letra {
+      0%, 100% { opacity: 0.25; }
+      40% { opacity: 0.85; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .onda i { animation: none; }
+      .onda .letra { opacity: 0.6; }
+    }
+
+    /* Proposta de public/css/telas.css: a página da mensagem enquanto processa ou depois de falhar. */
+    .onda-grande {
+      height: 2.5rem;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .onda-grande .som {
+      width: 4px;
+    }
+
+    .onda-grande .letra {
+      height: 5px;
+    }
+
+    .processando {
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      gap: 1.5rem;
+      background: var(--folha);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-painel);
+      padding: clamp(1.5rem, 4vw, 2.5rem);
+    }
+
+    /* A luz da entrada, bem fraca, atrás da onda (issue #12). */
+    .processando::before {
+      content: "";
+      position: absolute;
+      inset: -45% auto auto 5%;
+      width: 36rem;
+      height: 20rem;
+      background:
+        radial-gradient(45% 45% at 40% 50%, rgb(49 39 131 / calc(var(--luz-indigo) * 0.5)), transparent 70%),
+        radial-gradient(35% 35% at 65% 60%, rgb(176 202 11 / calc(var(--luz-lima) * 0.4)), transparent 70%);
+      pointer-events: none;
+    }
+
+    .processando > * {
+      position: relative;
+    }
+
+    .onda-bloco {
+      display: grid;
+      gap: 0.6rem;
+    }
+
+    .onda-bloco .onda:not(:first-child) {
+      height: 1.25rem;
+    }
+
+    .processando-titulo {
+      font-family: var(--serifa);
+      font-size: var(--t-md);
+      font-weight: 500;
+      margin-bottom: 0.35rem;
+    }
+
+    .processando p:not(.processando-titulo) {
+      color: var(--tinta-suave);
+      max-width: 38rem;
+    }
+
+    .etapas {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1.5rem;
+      font-size: var(--t-sm);
+      color: var(--tinta-fraca);
+    }
+
+    .etapas li {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .etapas li::before {
+      content: "";
+      width: 0.6rem;
+      height: 0.6rem;
+      border-radius: 50%;
+      border: 2px solid var(--linha-controle);
+    }
+
+    .etapas .feita {
+      color: var(--tinta-suave);
+    }
+
+    .etapas .feita::before {
+      background: var(--verde);
+      border-color: var(--verde);
+    }
+
+    .etapas .atual {
+      color: var(--tinta);
+      font-weight: 500;
+    }
+
+    .etapas .atual::before {
+      background: var(--ambar);
+      border-color: var(--ambar);
+    }
+
+    .falha {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+
+    .falha > div {
+      flex: 1 1 22rem;
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    .falha .detalhe {
+      color: var(--tinta-suave);
+      font-size: var(--t-xs);
+    }
+
+    .leitura-cabecalho .arquivo-original {
+      color: var(--tinta-fraca);
+      font-size: var(--t-sm);
+    }
+  </style>
+  <script src="../../public/js/tema.js"></script>
 </head>
-<body>
+<body class="com-player">
   <header class="topo">
-    <a class="marca" href="acervo.html">Escriba</a>
+    <a class="marca" href="acervo.html"><img src="../../public/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
     <nav class="navegacao" aria-label="Principal">
       <a href="acervo.html" aria-current="page">Acervo</a>
       <a href="enviar.html">Enviar áudios</a>
@@ -18,9 +198,10 @@
       <a href="admin-usuarios.html">Pessoas</a>
     </nav>
     <div class="conta">
-      <button class="tema" data-tema>Tema escuro</button>
-      <span class="nome">Fernanda B.</span>
+      <button class="tema" type="button" data-tema>Tema escuro</button>
+      <a class="nome" href="#">Fernanda B.</a>
       <span class="avatar" aria-hidden="true">FB</span>
+      <button class="botao botao-discreto botao-pequeno" type="button">Sair</button>
     </div>
   </header>
 
@@ -30,23 +211,83 @@
     <button data-estado="leitor">Visão de leitor</button>
     <button data-estado="exportar">Exportar aberto</button>
     <button data-estado="compartilhar">Link de compartilhamento</button>
+    <span class="grupo">Fase 1</span>
+    <button data-estado="processando">Processando</button>
+    <button data-estado="falhou">Falhou, dá para tentar de novo</button>
+    <button data-estado="falhou-arquivo">Falhou por causa do arquivo</button>
   </div>
 
   <main class="pagina">
     <div class="leitura">
       <article>
         <header class="leitura-cabecalho">
-          <p class="data"><a href="acervo.html">Acervo</a> / Quarta, 11 de novembro de 2026</p>
-          <h1>A autoridade cristã</h1>
-          <p><span class="estado estado-aprovada">Aprovada por Marta S. em 13/11/2026</span></p>
+          <p class="data" data-quando="revisor leitor exportar compartilhar" hidden><a href="acervo.html">Acervo</a> / Quarta, 11 de novembro de 2026</p>
+          <h1 data-quando="revisor leitor exportar compartilhar" hidden>A autoridade cristã</h1>
+          <p data-quando="revisor leitor exportar compartilhar" hidden><span class="estado estado-aprovada">Aprovada por Marta S. em 13/11/2026</span></p>
+
+          <p class="data" data-quando="processando falhou falhou-arquivo" hidden><a href="acervo.html">Acervo</a> / Quarta, 4 de novembro de 2026</p>
+          <h1 data-quando="processando falhou falhou-arquivo" hidden>Sem título ainda</h1>
+          <p class="arquivo-original" data-quando="processando" hidden>gravacao-04-11.m4a</p>
+          <p class="arquivo-original" data-quando="falhou" hidden>reuniao 04-11 parte 2.ogg</p>
+          <p class="arquivo-original" data-quando="falhou-arquivo" hidden>reuniao inteira 04-11.m4a</p>
+          <p data-quando="processando" hidden><span class="estado estado-processando">Processando</span></p>
+          <p data-quando="falhou falhou-arquivo" hidden><span class="estado estado-falhou">Falhou</span></p>
         </header>
 
-        <div class="opcoes-texto">
+        <!-- Processando (C18): a página pergunta a situação a cada 5 s e troca para o texto quando fica pronta. -->
+        <section class="processando" data-quando="processando" hidden aria-live="polite">
+          <div class="onda-bloco">
+            <span class="onda onda-grande" aria-hidden="true"><i class="som" style="--h:0.3;--i:0"></i><i class="som" style="--h:0.5;--i:1"></i><i class="som" style="--h:0.8;--i:2"></i><i class="som" style="--h:0.45;--i:3"></i><i class="som" style="--h:0.95;--i:4"></i><i class="som" style="--h:0.6;--i:5"></i><i class="som" style="--h:0.35;--i:6"></i><i class="som" style="--h:0.7;--i:7"></i><i class="som" style="--h:1;--i:8"></i><i class="som" style="--h:0.55;--i:9"></i><i class="som" style="--h:0.4;--i:10"></i><i class="som" style="--h:0.85;--i:11"></i><i class="som" style="--h:0.5;--i:12"></i><i class="som" style="--h:0.65;--i:13"></i><i class="som" style="--h:0.3;--i:14"></i><i class="som" style="--h:0.75;--i:15"></i><i class="som" style="--h:0.45;--i:16"></i><i class="som" style="--h:0.9;--i:17"></i><i class="som" style="--h:0.4;--i:18"></i><i class="som" style="--h:0.6;--i:19"></i><i class="som" style="--h:0.25;--i:20"></i><i class="som" style="--h:0.15;--i:21"></i><i class="som" style="--h:0.1;--i:22"></i><i class="letra" style="--w:22px;--i:23"></i><i class="letra" style="--w:18px;--i:24"></i><i class="letra" style="--w:14px;--i:25"></i><i class="letra" style="--w:8px;--i:26"></i><i class="letra" style="--w:12px;--i:27"></i><i class="letra" style="--w:10px;--i:28"></i><i class="letra" style="--w:12px;--i:29"></i><i class="letra" style="--w:22px;--i:30"></i><i class="letra" style="--w:8px;--i:31"></i><i class="letra" style="--w:10px;--i:32"></i><i class="letra" style="--w:26px;--i:33"></i><i class="letra" style="--w:8px;--i:34"></i><i class="letra" style="--w:12px;--i:35"></i><i class="letra" style="--w:14px;--i:36"></i><i class="letra" style="--w:14px;--i:37"></i><i class="letra" style="--w:12px;--i:38"></i><i class="letra" style="--w:26px;--i:39"></i><i class="letra" style="--w:12px;--i:40"></i><i class="letra" style="--w:10px;--i:41"></i><i class="letra" style="--w:14px;--i:42"></i><i class="letra" style="--w:8px;--i:43"></i><i class="letra" style="--w:12px;--i:44"></i><i class="letra" style="--w:26px;--i:45"></i><i class="letra" style="--w:8px;--i:46"></i><i class="letra" style="--w:14px;--i:47"></i><i class="letra" style="--w:8px;--i:48"></i></span>
+            <span class="onda onda-grande" aria-hidden="true"><i class="letra" style="--w:26px;--i:40"></i><i class="letra" style="--w:8px;--i:41"></i><i class="letra" style="--w:10px;--i:42"></i><i class="letra" style="--w:18px;--i:43"></i><i class="letra" style="--w:34px;--i:44"></i><i class="letra" style="--w:14px;--i:45"></i><i class="letra" style="--w:18px;--i:46"></i><i class="letra" style="--w:10px;--i:47"></i><i class="letra" style="--w:12px;--i:48"></i><i class="letra" style="--w:34px;--i:49"></i><i class="letra" style="--w:10px;--i:50"></i><i class="letra" style="--w:18px;--i:51"></i><i class="letra" style="--w:12px;--i:52"></i><i class="letra" style="--w:26px;--i:53"></i><i class="letra" style="--w:22px;--i:54"></i><i class="letra" style="--w:12px;--i:55"></i><i class="letra" style="--w:10px;--i:56"></i><i class="letra" style="--w:12px;--i:57"></i><i class="letra" style="--w:8px;--i:58"></i><i class="letra" style="--w:26px;--i:59"></i><i class="letra" style="--w:40px;--i:60"></i><i class="letra" style="--w:10px;--i:61"></i><i class="letra" style="--w:14px;--i:62"></i><i class="letra" style="--w:22px;--i:63"></i><i class="letra" style="--w:40px;--i:64"></i><i class="letra" style="--w:40px;--i:65"></i><i class="letra" style="--w:22px;--i:66"></i><i class="letra" style="--w:34px;--i:67"></i><i class="letra" style="--w:26px;--i:68"></i><i class="letra" style="--w:18px;--i:69"></i><i class="letra" style="--w:26px;--i:70"></i><i class="letra" style="--w:12px;--i:71"></i><i class="letra" style="--w:34px;--i:72"></i><i class="letra" style="--w:10px;--i:73"></i></span>
+            <span class="onda onda-grande" aria-hidden="true"><i class="letra" style="--w:40px;--i:80"></i><i class="letra" style="--w:22px;--i:81"></i><i class="letra" style="--w:40px;--i:82"></i><i class="letra" style="--w:34px;--i:83"></i><i class="letra" style="--w:12px;--i:84"></i><i class="letra" style="--w:12px;--i:85"></i><i class="letra" style="--w:10px;--i:86"></i><i class="letra" style="--w:14px;--i:87"></i><i class="letra" style="--w:18px;--i:88"></i><i class="letra" style="--w:22px;--i:89"></i><i class="letra" style="--w:18px;--i:90"></i><i class="letra" style="--w:40px;--i:91"></i><i class="letra" style="--w:14px;--i:92"></i><i class="letra" style="--w:8px;--i:93"></i><i class="letra" style="--w:12px;--i:94"></i><i class="letra" style="--w:10px;--i:95"></i><i class="letra" style="--w:22px;--i:96"></i><i class="letra" style="--w:22px;--i:97"></i><i class="letra" style="--w:22px;--i:98"></i><i class="letra" style="--w:40px;--i:99"></i></span>
+          </div>
+          <div>
+            <p class="processando-titulo">Transcrevendo o áudio</p>
+            <p>Uma gravação de 31 minutos leva uns 3 minutos. Esta página se atualiza sozinha; você pode fechar e voltar depois. Enquanto isso, o áudio já pode ser ouvido.</p>
+          </div>
+          <ol class="etapas" aria-label="Etapas">
+            <li class="feita">Áudio recebido</li>
+            <li class="feita">Áudio preparado</li>
+            <li class="atual" aria-current="step">Transcrevendo</li>
+            <li>Pronta para revisão</li>
+          </ol>
+        </section>
+
+        <!--
+          Falhou (C16, C18, C21, C22). O servidor guarda um código; a tela mostra o texto do motivo.
+          Dá para tentar de novo:
+            transcricao_indisponivel  O serviço de transcrição não respondeu, nem depois de 3 tentativas.
+            sem_progresso             O processamento parou no meio e não terminou em 2 horas.
+          Não adianta tentar de novo (só aparece "Enviar outro arquivo"):
+            duracao_excedida          O áudio tem 1 h 47 min, e o limite é 90 minutos.
+            sem_audio                 O arquivo não tem uma faixa de áudio.
+            formato_invalido          O arquivo não é um áudio que o Escriba reconheça, embora o nome diga que é.
+            transcricao_recusou       O serviço de transcrição recusou este áudio.
+          Depois de 5 tentativas no dia, o botão some e a linha diz:
+            "Já tentamos 5 vezes hoje. Tente de novo amanhã."
+        -->
+        <div class="aviso aviso-erro falha" role="alert" data-quando="falhou" hidden>
+          <div>
+            <p><strong>Não foi possível transcrever.</strong> O serviço de transcrição não respondeu, nem depois de 3 tentativas. O áudio está guardado e nada se perdeu; tente de novo daqui a pouco.</p>
+            <p class="detalhe">Falhou em 04/11/2026, 22:31. Tentativas hoje: 1 de 5.</p>
+          </div>
+          <button class="botao botao-primario botao-pequeno">Tentar de novo</button>
+        </div>
+
+        <div class="aviso aviso-erro falha" role="alert" data-quando="falhou-arquivo" hidden>
+          <div>
+            <p><strong>Este áudio não pode ser transcrito.</strong> Ele tem 1 h 47 min, e o limite é 90 minutos. Tentar de novo não resolve: corte o arquivo para deixar só a mensagem e envie outra vez.</p>
+            <p class="detalhe">Falhou em 04/11/2026, 22:12, antes da transcrição.</p>
+          </div>
+          <a class="botao botao-secundario botao-pequeno" href="enviar.html">Enviar outro arquivo</a>
+        </div>
+
+        <div class="opcoes-texto" data-quando="revisor leitor exportar compartilhar" hidden>
           <label><input type="checkbox" checked data-alternar-tempo> Mostrar marcação de tempo</label>
           <span>Toque em um trecho para ouvir daquele ponto.</span>
         </div>
 
-        <div class="texto-mensagem">
+        <div class="texto-mensagem" data-quando="revisor leitor exportar compartilhar" hidden>
         <div class="segmento" data-pct="2">
           <span class="tempo">0:00</span>
           <div><span class="fala">Doutrinador</span><p>Boa noite, meu irmão. Seja bem-vindo à nossa reunião. Em que podemos ajudar?</p></div>
@@ -83,7 +324,22 @@
       </article>
 
       <aside class="ficha" aria-label="Sobre a mensagem">
-        <dl>
+        <dl data-quando="processando" hidden>
+          <div><dt>Reunião</dt><dd>04/11/2026</dd></div>
+          <div><dt>Duração</dt><dd>31 min</dd></div>
+          <div><dt>Enviada por</dt><dd>Fernanda B., em 04/11/2026</dd></div>
+        </dl>
+        <dl data-quando="falhou" hidden>
+          <div><dt>Reunião</dt><dd>04/11/2026</dd></div>
+          <div><dt>Duração</dt><dd>6 min</dd></div>
+          <div><dt>Enviada por</dt><dd>Fernanda B., em 04/11/2026</dd></div>
+        </dl>
+        <dl data-quando="falhou-arquivo" hidden>
+          <div><dt>Reunião</dt><dd>04/11/2026</dd></div>
+          <div><dt>Duração</dt><dd>1 h 47 min</dd></div>
+          <div><dt>Enviada por</dt><dd>Fernanda B., em 04/11/2026</dd></div>
+        </dl>
+        <dl data-quando="revisor leitor exportar compartilhar" hidden>
           <div><dt>Reunião</dt><dd>11/11/2026</dd></div>
           <div><dt>Médium</dt><dd>Irene M.</dd></div>
           <div><dt>Espírito comunicante</dt><dd>Um amigo</dd></div>
@@ -93,7 +349,7 @@
         </dl>
 
         <div class="acoes-ficha">
-          <button class="botao botao-secundario" data-estado="exportar">Exportar texto</button>
+          <button class="botao botao-secundario" data-estado="exportar" data-quando="revisor leitor exportar compartilhar" hidden>Exportar texto</button>
           <a class="botao botao-discreto" href="#">Baixar o áudio original</a>
           <button class="botao botao-discreto" data-estado="compartilhar" data-quando="revisor exportar compartilhar" hidden>Criar link de compartilhamento</button>
           <a class="botao botao-discreto" href="versoes.html" data-quando="revisor exportar compartilhar" hidden>Ver versões (3)</a>
@@ -124,7 +380,7 @@
     </div>
   </main>
 
-  <div class="player" role="region" aria-label="Áudio da mensagem">
+  <div class="player" role="region" aria-label="Áudio da mensagem" data-quando="revisor leitor exportar compartilhar processando falhou" hidden>
     <button class="tocar" data-tocar aria-pressed="false" aria-label="Tocar"></button>
     <div class="barra">
       <span data-agora>0:00</span>
@@ -132,7 +388,9 @@
         <div class="feito" data-feito style="width:0%"></div>
         <span class="cabeca" data-cabeca style="left:0%"></span>
       </div>
-      <span>18:07</span>
+      <span data-quando="revisor leitor exportar compartilhar" hidden>18:07</span>
+      <span data-quando="processando" hidden>31:12</span>
+      <span data-quando="falhou" hidden>6:03</span>
     </div>
     <label class="sr-only" for="velocidade">Velocidade</label>
     <select id="velocidade"><option>0,75×</option><option selected>1×</option><option>1,25×</option><option>1,5×</option></select>

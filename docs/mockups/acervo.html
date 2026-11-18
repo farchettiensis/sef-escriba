@@ -4,13 +4,101 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Acervo · Escriba</title>
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="telas.css">
+  <!-- O CSS publicado, não as cópias dos mock-ups antigos. -->
+  <link rel="stylesheet" href="../../public/css/tokens.css">
+  <link rel="stylesheet" href="../../public/css/app.css">
+  <link rel="stylesheet" href="../../public/css/telas.css">
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    /* Proposta de public/css/telas.css: a onda que vira texto (issue #12), o sinal de "processando".
+       Barras de som à esquerda que, ao andar para a direita, se deitam em traços de texto. */
+    .onda {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 1.25rem;
+    }
+
+    .onda i {
+      flex: none;
+      display: block;
+      border-radius: 999px;
+    }
+
+    .onda .som {
+      width: 3px;
+      height: calc(var(--h) * 100%);
+      background: var(--azul);
+      animation: onda-som 1.6s ease-in-out infinite;
+      animation-delay: calc(var(--i) * -0.13s);
+    }
+
+    .onda .letra {
+      height: 3px;
+      width: var(--w);
+      background: var(--tinta-fraca);
+      opacity: 0.3;
+      animation: onda-letra 3.2s ease-in-out infinite;
+      animation-delay: calc(var(--i) * 0.16s);
+    }
+
+    @keyframes onda-som {
+      0%, 100% { transform: scaleY(1); }
+      50% { transform: scaleY(0.4); }
+    }
+
+    @keyframes onda-letra {
+      0%, 100% { opacity: 0.25; }
+      40% { opacity: 0.85; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .onda i { animation: none; }
+      .onda .letra { opacity: 0.6; }
+    }
+
+    /* Proposta de public/css/telas.css: a data da reunião é o cabeçalho, e as mensagens vêm menores embaixo.
+       Substitui as regras atuais de .reuniao-data e .mensagem-titulo. */
+    .reuniao-data {
+      font-family: var(--serifa);
+      font-size: var(--t-lg);
+      font-weight: 600;
+      color: var(--tinta);
+      background: none;
+      border-radius: 0;
+      padding: 0 0 0.6rem;
+      border-bottom: 1px solid var(--linha-controle);
+      margin-bottom: 0;
+      align-items: baseline;
+    }
+
+    .reuniao-data small {
+      font-family: var(--sans);
+      align-self: baseline;
+    }
+
+    .mensagem-titulo {
+      font-size: var(--t-base);
+    }
+
+    @media (max-width: 40rem) {
+      .reuniao-data {
+        font-size: var(--t-md);
+        flex-direction: column;
+        gap: 0.1rem;
+      }
+    }
+
+    .mensagem-temas .onda {
+      max-width: 100%;
+      overflow: hidden;
+    }
+  </style>
+  <script src="../../public/js/tema.js"></script>
 </head>
 <body>
   <header class="topo">
-    <a class="marca" href="acervo.html">Escriba</a>
+    <a class="marca" href="acervo.html"><img src="../../public/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
     <nav class="navegacao" aria-label="Principal">
       <a href="acervo.html" aria-current="page">Acervo</a>
       <a href="enviar.html">Enviar áudios</a>
@@ -18,9 +106,10 @@
       <a href="admin-usuarios.html">Pessoas</a>
     </nav>
     <div class="conta">
-      <button class="tema" data-tema>Tema escuro</button>
-      <span class="nome">Fernanda B.</span>
+      <button class="tema" type="button" data-tema>Tema escuro</button>
+      <a class="nome" href="#">Fernanda B.</a>
       <span class="avatar" aria-hidden="true">FB</span>
+      <button class="botao botao-discreto botao-pequeno" type="button">Sair</button>
     </div>
   </header>
 
@@ -30,19 +119,21 @@
     <button data-estado="leitor">Visão de leitor</button>
     <button data-estado="busca">Com busca</button>
     <button data-estado="vazio">Acervo vazio</button>
+    <span class="grupo">Fase 1</span>
+    <button data-estado="fase1">Processando e falhou</button>
   </div>
 
   <main class="pagina">
     <div class="cabecalho-pagina">
       <div>
         <h1>Acervo</h1>
-        <p data-quando="revisor busca" hidden>142 mensagens de 61 reuniões. 3 esperam revisão.</p>
+        <p data-quando="revisor busca fase1" hidden>142 mensagens de 61 reuniões. 3 esperam revisão.</p>
         <p data-quando="leitor" hidden>139 mensagens aprovadas de 61 reuniões.</p>
       </div>
-      <a class="botao botao-primario" href="enviar.html" data-quando="revisor busca" hidden>Enviar áudios</a>
+      <a class="botao botao-primario" href="enviar.html" data-quando="revisor busca fase1" hidden>Enviar áudios</a>
     </div>
 
-    <form class="busca" role="search" data-quando="revisor leitor busca" hidden>
+    <form class="busca" role="search" data-quando="revisor leitor busca fase1" hidden>
       <div class="busca-campo">
         <label class="sr-only" for="q">Buscar no texto das mensagens</label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -66,7 +157,7 @@
         <label class="filtro"><span>Doutrinador</span>
           <select><option>Todos</option><option>Paulo R.</option><option>Marta S.</option></select>
         </label>
-        <label class="filtro" data-quando="revisor busca" hidden><span>Situação</span>
+        <label class="filtro" data-quando="revisor busca fase1" hidden><span>Situação</span>
           <select><option>Todas</option><option>Pronta para revisão</option><option>Em revisão</option><option>Aprovada</option><option>Falhou</option></select>
         </label>
       </div>
@@ -91,7 +182,7 @@
     </section>
 
     <!-- lista agrupada por reunião -->
-    <div class="reunioes" data-quando="revisor leitor" hidden>
+    <div class="reunioes" data-quando="revisor leitor fase1" hidden>
       <section class="reuniao">
         <h2 class="reuniao-data"><time datetime="2026-11-11">Quarta, 11 de novembro de 2026</time><small>3 mensagens</small></h2>
         <ul class="mensagens">
@@ -109,7 +200,14 @@
             <span class="mensagem-duracao">9 min</span>
             <span class="estado estado-pronta">Pronta para revisão</span>
           </li>
-          <li class="mensagem" data-quando="revisor" hidden>
+          <li class="mensagem" data-quando="fase1" hidden>
+            <a href="leitura.html#processando" class="mensagem-titulo">Sem título ainda</a>
+            <span class="mensagem-meta">WhatsApp Audio 2026-11-11 at 20.41.07</span>
+            <span class="mensagem-temas"></span>
+            <span class="mensagem-duracao">9 min</span>
+            <span class="estado estado-processando">Na fila</span>
+          </li>
+          <li class="mensagem" data-quando="revisor fase1" hidden>
             <a href="revisao.html" class="mensagem-titulo">A família como escola</a>
             <span class="mensagem-meta">Médium Carlos A. · Um irmão</span>
             <span class="mensagem-temas"><span class="tema-tag">família</span></span>
@@ -142,6 +240,20 @@
             <span class="mensagem-temas"><button class="botao botao-discreto botao-pequeno">Tentar de novo</button></span>
             <span class="mensagem-duracao">6 min</span>
             <span class="estado estado-falhou">Falhou: áudio sem som</span>
+          </li>
+          <li class="mensagem" data-quando="fase1" hidden>
+            <a href="leitura.html#processando" class="mensagem-titulo">Sem título ainda</a>
+            <span class="mensagem-meta">gravacao-04-11.m4a</span>
+            <span class="mensagem-temas"><span class="onda" aria-hidden="true"><i class="som" style="--h:0.35;--i:0"></i><i class="som" style="--h:0.6;--i:1"></i><i class="som" style="--h:0.9;--i:2"></i><i class="som" style="--h:0.55;--i:3"></i><i class="som" style="--h:1;--i:4"></i><i class="som" style="--h:0.7;--i:5"></i><i class="som" style="--h:0.45;--i:6"></i><i class="som" style="--h:0.3;--i:7"></i><i class="som" style="--h:0.18;--i:8"></i><i class="letra" style="--w:10px;--i:9"></i><i class="letra" style="--w:6px;--i:10"></i><i class="letra" style="--w:16px;--i:11"></i><i class="letra" style="--w:9px;--i:12"></i><i class="letra" style="--w:5px;--i:13"></i><i class="letra" style="--w:12px;--i:14"></i></span></span>
+            <span class="mensagem-duracao">31 min</span>
+            <span class="estado estado-processando">Transcrevendo</span>
+          </li>
+          <li class="mensagem" data-quando="fase1" hidden>
+            <a href="leitura.html#falhou" class="mensagem-titulo">Sem título ainda</a>
+            <span class="mensagem-meta">reuniao 04-11 parte 2.ogg</span>
+            <span class="mensagem-temas"><button class="botao botao-discreto botao-pequeno">Tentar de novo</button></span>
+            <span class="mensagem-duracao">6 min</span>
+            <span class="estado estado-falhou">Falhou: transcrição fora do ar</span>
           </li>
         </ul>
       </section>
