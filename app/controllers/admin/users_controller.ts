@@ -7,8 +7,6 @@ import { userRoleValidator } from '#validators/user_role'
 import { audit } from '#services/audit'
 import { dayMonth, fullDate } from '#services/format'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 export default class UsersController {
   async index({ auth, view, session }: HttpContext) {
     const me = auth.getUserOrFail()
@@ -115,8 +113,8 @@ export default class UsersController {
    * mudam pelo comando no servidor: 403.
    */
   private async findEditable({ auth, params, response }: HttpContext): Promise<User> {
-    const id = String(params.id)
-    const target = UUID.test(id) ? await User.find(id) : null
+    /* A rota só aceita UUID (`start/routes.ts`). */
+    const target = await User.find(params.id)
     if (!target) {
       response.abort('Pessoa não encontrada.', 404)
     }

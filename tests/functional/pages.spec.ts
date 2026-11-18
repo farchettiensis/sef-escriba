@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import { createInvitation, findInvitationByToken } from '#services/invitation_service'
@@ -147,6 +148,26 @@ test.group('/convite/:token', () => {
     assert.equal(await stateOf(token), 'pending')
     assert.notProperty(response.session(), 'inviteToken')
     assert.equal(response.session()['auth_web'], joao.id)
+  })
+
+  test('/convite/:token aberto por usuário desativado encerra a sessão', async ({
+    client,
+    assert,
+  }) => {
+    const { token } = await anInvitation()
+    const joao = await makeUser({
+      email: 'joao@gmail.com',
+      googleId: 'g-joao',
+      disabledAt: DateTime.now(),
+    })
+
+    const response = await client.get(`/convite/${token}`).loginAs(joao).redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/entrar?erro=disabled')
+    assert.notProperty(response.session(), 'auth_web')
+    assert.notProperty(response.session(), 'inviteToken')
+    assert.equal(await stateOf(token), 'pending')
   })
 
   test('sair a partir do convite volta para o convite', async ({ client }) => {

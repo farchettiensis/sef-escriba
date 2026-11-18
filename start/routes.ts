@@ -2,11 +2,16 @@
 |--------------------------------------------------------------------------
 | Rotas
 |--------------------------------------------------------------------------
+|
+| Toda rota nova vai para o grupo da área logada. Uma rota aberta, ou uma
+| rota logada com papel, precisa ser declarada em
+| tests/functional/routes.spec.ts, ou o teste falha (C12).
 */
 
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import { googleCallbackThrottle, invitationThrottle } from '#start/limiter'
+import { UUID } from '#domain/ids'
 
 const AuthController = () => import('#controllers/auth_controller')
 const ProfileController = () => import('#controllers/profile_controller')
@@ -53,6 +58,8 @@ router
         router.post('/admin/usuarios/:id/desativar', [AdminUsersController, 'disable'])
         router.post('/admin/usuarios/:id/reativar', [AdminUsersController, 'enable'])
       })
+      /* Id que não é UUID não casa com a rota: 404, sem ir ao banco. */
+      .where('id', { match: UUID })
       .use(middleware.role(['admin']))
   })
   .use([middleware.auth(), middleware.activeUser()])

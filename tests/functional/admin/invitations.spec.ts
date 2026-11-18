@@ -104,6 +104,21 @@ test.group('admin: convites', () => {
     response.assertStatus(403)
   })
 
+  for (const action of ['revogar', 'reemitir']) {
+    for (const id of ['nao-e-uuid', 'zzzzzzzz-zzzz-zzzz-zzzz-zzzzzzzzzzzz']) {
+      test(`${action} com id ${id} → 404`, async ({ client, assert }) => {
+        const admin = await makeAdmin()
+        const response = await client
+          .post(`/admin/convites/${id}/${action}`)
+          .loginAs(admin)
+          .withCsrfToken()
+          .redirects(0)
+        response.assertStatus(404)
+        assert.equal(await count('invitations'), 0)
+      })
+    }
+  }
+
   test('revisor não consegue criar convite → 403', async ({ client, assert }) => {
     const revisor = await makeUser({ email: 'rev@gmail.com', googleId: 'g-rev', role: 'revisor' })
     const response = await client

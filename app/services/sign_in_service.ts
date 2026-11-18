@@ -105,6 +105,8 @@ async function acceptInvitation(
       },
       trx
     )
+    /* Aceitar também é entrar: o "Último acesso" do painel sai daqui. */
+    await signedIn(user, trx)
     return { ok: true as const, user }
   })
 }

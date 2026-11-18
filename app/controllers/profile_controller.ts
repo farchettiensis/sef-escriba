@@ -1,4 +1,5 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
 import { profileValidator } from '#validators/profile'
 import { audit } from '#services/audit'
 
@@ -10,13 +11,14 @@ export default class ProfileController {
   async update({ auth, request, response, session }: HttpContext) {
     const { name } = await request.validateUsing(profileValidator)
     const user = auth.getUserOrFail()
-    user.name = name
-    await user.save()
-    await audit({
-      action: 'profile_updated',
-      actorId: user.id,
-      subjectType: 'user',
-      subjectId: user.id,
+    await db.transaction(async (trx) => {
+      user.useTransaction(trx)
+      user.name = name
+      await user.save()
+      await audit(
+        { action: 'profile_updated', actorId: user.id, subjectType: 'user', subjectId: user.id },
+        trx
+      )
     })
 
     if (request.input('bem_vindo') === '1') return response.redirect('/')

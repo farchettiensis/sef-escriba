@@ -52,6 +52,8 @@ test.group('resolveSignIn com convite', () => {
     assert.isNotNull(row.accepted_at)
     assert.equal(row.accepted_by, result.user.id)
     assert.exists(await db.from('audit_events').where('action', 'invitation_accepted').first())
+    const signedIn = await db.from('audit_events').where('action', 'signed_in').first()
+    assert.equal(signedIn?.actor_id, result.user.id)
   })
 
   test('aceita convite com e-mail em maiúsculas diferentes', async ({ assert }) => {
