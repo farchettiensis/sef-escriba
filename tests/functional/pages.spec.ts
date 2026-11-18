@@ -150,7 +150,7 @@ test.group('/convite/:token', () => {
     assert.equal(response.session()['auth_web'], joao.id)
   })
 
-  test('/convite/:token aberto por usuário desativado encerra a sessão', async ({
+  test('/convite/:token aberto por usuário desativado encerra a sessão e mostra o convite', async ({
     client,
     assert,
   }) => {
@@ -163,10 +163,12 @@ test.group('/convite/:token', () => {
 
     const response = await client.get(`/convite/${token}`).loginAs(joao).redirects(0)
 
-    response.assertStatus(302)
-    response.assertHeader('location', '/entrar?erro=disabled')
+    response.assertStatus(200)
+    response.assertTextIncludes('maria@gmail.com')
+    response.assertTextIncludes('Entrar com Google')
+    assert.notInclude(response.text(), 'Você está conectado como')
     assert.notProperty(response.session(), 'auth_web')
-    assert.notProperty(response.session(), 'inviteToken')
+    assert.equal(response.session().inviteToken, token)
     assert.equal(await stateOf(token), 'pending')
   })
 

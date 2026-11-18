@@ -416,7 +416,8 @@ está em vigor.
 
   CSP com `default-src 'self'`, `script-src 'self'`, `style-src 'self'`,
   `img-src 'self' https://*.googleusercontent.com`, `media-src` e `connect-src` com `'self'` e a origem do bucket
-  (`https://sef-escriba-media.s3.sa-east-1.amazonaws.com`), `object-src 'none'`, `base-uri 'none'`,
+  montada de `S3_BUCKET` e `S3_REGION` (em produção, `https://sef-escriba-media.s3.sa-east-1.amazonaws.com`),
+  `object-src 'none'`, `base-uri 'none'`,
   `frame-ancestors 'none'` e `form-action 'self'` (`config/shield.ts`). O login com Google começa num link, não num
   formulário, e por isso `form-action` não precisa do Google. Em desenvolvimento, e só nele, `script-src` e
   `style-src` aceitam o nonce do pedido, para a página de erro detalhada. Nenhuma view tem script, estilo ou

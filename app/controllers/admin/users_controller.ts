@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import { errors as vineErrors } from '@vinejs/vine'
 import User from '#models/user'
+import { UUID } from '#domain/ids'
 import { userRoleValidator } from '#validators/user_role'
 import { audit } from '#services/audit'
 import { dayMonth, fullDate } from '#services/format'
@@ -113,8 +114,9 @@ export default class UsersController {
    * mudam pelo comando no servidor: 403.
    */
   private async findEditable({ auth, params, response }: HttpContext): Promise<User> {
-    /* A rota só aceita UUID (`start/routes.ts`). */
-    const target = await User.find(params.id)
+    /* A rota já filtra (`start/routes.ts`); a checagem fica para quem chamar por outra. */
+    const id = String(params.id)
+    const target = UUID.test(id) ? await User.find(id) : null
     if (!target) {
       response.abort('Pessoa não encontrada.', 404)
     }

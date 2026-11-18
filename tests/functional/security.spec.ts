@@ -3,8 +3,6 @@ import type { ApiClient } from '@japa/api-client'
 import type User from '#models/user'
 import { makeUser } from '#tests/helpers'
 
-const MEDIA = 'https://sef-escriba-media.s3.sa-east-1.amazonaws.com'
-
 /** `default-src 'self';script-src 'self'` → { 'default-src': "'self'", ... } */
 function directives(header: string) {
   return Object.fromEntries(
@@ -29,8 +27,8 @@ test.group('cabeçalhos de segurança (C7)', () => {
       'script-src': "'self'",
       'style-src': "'self'",
       'img-src': "'self' https://*.googleusercontent.com",
-      'media-src': `'self' ${MEDIA}`,
-      'connect-src': `'self' ${MEDIA}`,
+      'media-src': "'self'",
+      'connect-src': "'self'",
       'object-src': "'none'",
       'base-uri': "'none'",
       'frame-ancestors': "'none'",
@@ -80,6 +78,23 @@ test.group('CSRF por fetch (C6)', () => {
       .post('/perfil')
       .json({ name: 'Outra' })
       .header('accept', 'application/json')
+      .loginAs(user)
+      .withSession(session)
+      .redirects(0)
+
+    response.assertStatus(403)
+    await user.refresh()
+    assert.equal(user.name, 'Maria')
+  })
+
+  test('corpo JSON sem token recebe 403 mesmo com Accept */*', async ({ client, assert }) => {
+    const user = await makeUser({ googleId: 'g-pessoa', name: 'Maria' })
+    const { session } = await page(client, user)
+
+    const response = await client
+      .post('/perfil')
+      .json({ name: 'Outra' })
+      .header('accept', '*/*')
       .loginAs(user)
       .withSession(session)
       .redirects(0)

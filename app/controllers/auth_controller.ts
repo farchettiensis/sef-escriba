@@ -42,16 +42,20 @@ export default class AuthController {
    * GET /convite/:token. Guarda o token na sessão para o retorno do Google,
    * a menos que já haja alguém conectado: o convite nunca é anexado à conta
    * de outra pessoa. A rota é aberta, então o `activeUser` não roda: uma
-   * sessão de quem foi desativado é encerrada aqui, como ele faria.
+   * sessão de quem foi desativado é encerrada aqui, e a página segue como para
+   * quem não entrou (num computador compartilhado, o convite pode ser de outra
+   * pessoa).
    */
-  async showInvitation({ auth, params, response, session, view }: HttpContext) {
+  async showInvitation({ auth, params, session, view }: HttpContext) {
     const token = String(params.token)
 
-    if (await auth.check()) {
-      if (auth.user!.disabledAt) {
-        await auth.use('web').logout()
-        return response.redirect('/entrar?erro=disabled')
-      }
+    let signedIn = await auth.check()
+    if (signedIn && auth.user!.disabledAt) {
+      await auth.use('web').logout()
+      signedIn = false
+    }
+
+    if (signedIn) {
       session.forget(INVITE_TOKEN)
       return view.render('pages/convite', {
         signedInAs: auth.user!.email,

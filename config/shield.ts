@@ -1,8 +1,17 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
+import env from '#start/env'
 
-/** Origem do bucket de mídia (docs/engenharia/aws.md). */
-const MEDIA_ORIGIN = 'https://sef-escriba-media.s3.sa-east-1.amazonaws.com'
+/**
+ * Origem do bucket de mídia, para as URLs assinadas (docs/engenharia/aws.md).
+ * Sem S3_BUCKET, a mídia sai do próprio app e basta `'self'`.
+ */
+export function mediaOrigins(bucket?: string, region?: string): string[] {
+  if (!bucket || !region) return []
+  return [`https://${bucket}.s3.${region}.amazonaws.com`]
+}
+
+const MEDIA = mediaOrigins(env.get('S3_BUCKET'), env.get('S3_REGION'))
 
 /*
  * Só em desenvolvimento: a página de erro detalhada (Youch) tem script e
@@ -31,8 +40,8 @@ const shieldConfig = defineConfig({
       scriptSrc: ["'self'", ...DEV_NONCE],
       styleSrc: ["'self'", ...DEV_NONCE],
       imgSrc: ["'self'", 'https://*.googleusercontent.com'],
-      mediaSrc: ["'self'", MEDIA_ORIGIN],
-      connectSrc: ["'self'", MEDIA_ORIGIN],
+      mediaSrc: ["'self'", ...MEDIA],
+      connectSrc: ["'self'", ...MEDIA],
       objectSrc: ["'none'"],
       baseUri: ["'none'"],
       frameAncestors: ["'none'"],

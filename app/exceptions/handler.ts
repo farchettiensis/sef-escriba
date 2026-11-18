@@ -41,13 +41,13 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    */
   async handle(error: unknown, ctx: HttpContext) {
     /*
-     * Token CSRF ausente ou errado num pedido por fetch (postJson): 403. O
+     * Token CSRF ausente ou errado num pedido JSON (postJson): 403. O
      * Shield, por padrão, volta para a página anterior, o que só serve a
      * formulários.
      */
     if (
       error instanceof shieldErrors.E_BAD_CSRF_TOKEN &&
-      ctx.request.accepts(['html', 'json']) === 'json'
+      (ctx.request.is(['json']) || ctx.request.accepts(['html', 'json']) === 'json')
     ) {
       return ctx.response.forbidden({ erro: 'A página expirou. Recarregue e tente de novo.' })
     }

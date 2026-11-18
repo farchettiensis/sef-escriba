@@ -24,6 +24,9 @@ npm-debug.log
 # Ferramentas de agente
 .superpowers/
 
+# Gerado pelo servidor de desenvolvimento
+.adonisjs/server/routes.json
+
 # Platform specific
 .DS_Store
 
