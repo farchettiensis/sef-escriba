@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revisão: A autoridade cristã · Escriba</title>
+  <!-- O CSS publicado, não as cópias dos mock-ups antigos. -->
+  <link rel="stylesheet" href="../../public/css/tokens.css">
+  <link rel="stylesheet" href="../../public/css/app.css">
+  <link rel="stylesheet" href="../../public/css/telas.css">
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    /* Proposta de public/css/telas.css: a revisão da Fase 1 (editor básico, C19).
+       Sem sugestões nem falas, que chegam na Fase 3 (revisao.html): o texto ao lado da ficha, como na leitura. */
+
+    .editor .segmento .tempo {
+      display: flex;
+      justify-content: flex-end;
+      align-items: flex-start;
+      gap: 0.1rem;
+      padding-top: 0.2rem;
+    }
+
+    .editor .segmento .tempo span {
+      padding-top: 0.25rem;
+    }
+
+    .rascunho-situacao {
+      color: var(--tinta-suave);
+      font-size: var(--t-sm);
+      margin: -0.75rem 0 1.25rem;
+      max-width: 46rem;
+    }
+
+    .revisao-topo .botoes .botao[aria-disabled='true'] {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .ferramentas .salvo.nao-salvo-texto {
+      color: var(--vermelho);
+      font-weight: 500;
+    }
+
+    /* Localizar e substituir: abre logo abaixo da barra, sobre o texto. */
+    .localizar {
+      display: grid;
+      grid-template-columns: minmax(10rem, 1fr) minmax(10rem, 1fr) auto;
+      gap: 0.75rem 1rem;
+      align-items: end;
+      background: var(--folha);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio-painel);
+      padding: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .localizar .opcoes {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      align-items: center;
+      font-size: var(--t-sm);
+    }
+
+    .localizar .contagem-ocorrencias {
+      color: var(--tinta-suave);
+    }
+
+    .localizar .botoes-localizar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-left: auto;
+    }
+
+    .localizar label.marcar {
+      display: inline-flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    /* Conflito ao salvar: os trechos que não foram gravados ficam marcados até a pessoa decidir. */
+    .segmento.nao-salvo {
+      box-shadow: inset 3px 0 0 var(--vermelho);
+    }
+
+    .nao-salvo-rotulo {
+      display: block;
+      font-family: var(--sans);
+      font-size: var(--t-xs);
+      font-weight: 500;
+      color: var(--vermelho);
+      margin-bottom: 0.1rem;
+    }
+
+    .revisao-aviso {
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .revisao-aviso p {
+      flex: 1 1 24rem;
+    }
+
+    @media (max-width: 40rem) {
+      .localizar {
+        grid-template-columns: 1fr;
+      }
+
+      /* No celular, a ação principal vem primeiro. */
+      .revisao-topo .botoes .botao-primario {
+        order: -1;
+      }
+
+      .editor .segmento .tempo {
+        justify-content: flex-start;
+      }
+    }
+  </style>
+  <script src="../../public/js/tema.js"></script>
+</head>
+<body class="com-player">
+  <header class="topo">
+    <a class="marca" href="acervo.html"><img src="../../public/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html" aria-current="page">Acervo</a>
+      <a href="enviar.html">Enviar áudios</a>
+      <a href="admin-convites.html">Convites</a>
+      <a href="admin-usuarios.html">Pessoas</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" type="button" data-tema>Tema escuro</button>
+      <a class="nome" href="#">Fernanda B.</a>
+      <span class="avatar" aria-hidden="true">FB</span>
+      <button class="botao botao-discreto botao-pequeno" type="button">Sair</button>
+    </div>
+  </header>
+
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="editando">Editando</button>
+    <button data-estado="localizar">Localizar e substituir</button>
+    <button data-estado="descartar">Descartar alterações</button>
+    <button data-estado="concluida">Versão concluída</button>
+    <button data-estado="aprovar">Confirmar aprovação</button>
+    <button data-estado="aprovada">Aprovada</button>
+    <button data-estado="voltar">Voltar para revisão</button>
+    <span class="grupo">Duas pessoas</span>
+    <button data-estado="outro">Outra pessoa revisando</button>
+    <button data-estado="assumida">Assumiram a sua revisão</button>
+    <button data-estado="conflito">Conflito ao salvar</button>
+  </div>
+
+  <main class="pagina">
+    <div class="revisao-topo">
+      <div class="titulo">
+        <p class="data"><a href="acervo.html">Acervo</a> / Quarta, 11 de novembro de 2026</p>
+        <h1>A autoridade cristã</h1>
+        <p data-quando="editando localizar descartar concluida aprovar conflito" hidden><span class="estado estado-revisao">Em revisão</span></p>
+        <p data-quando="outro assumida" hidden><span class="estado estado-revisao">Em revisão por Marta S.</span></p>
+        <p data-quando="aprovada voltar" hidden><span class="estado estado-aprovada">Aprovada por Fernanda B. em 17/11/2026</span></p>
+      </div>
+      <div class="botoes" data-quando="editando localizar descartar" hidden>
+        <button class="botao botao-discreto" data-estado="descartar">Descartar alterações</button>
+        <button class="botao botao-primario" data-estado="concluida">Concluir edição</button>
+      </div>
+      <div class="botoes" data-quando="concluida aprovar" hidden>
+        <button class="botao botao-primario" data-estado="aprovar">Aprovar</button>
+      </div>
+      <div class="botoes" data-quando="aprovada voltar" hidden>
+        <button class="botao botao-secundario" data-estado="voltar">Voltar para revisão</button>
+      </div>
+    </div>
+
+    <p class="rascunho-situacao" data-quando="editando localizar" hidden>Alterações desde a versão 2, salvas sozinhas enquanto você escreve. Conclua a edição para guardar a versão 3; só uma versão concluída pode ser aprovada.</p>
+
+    <!-- Descartar (Tarefa 10). Sem versão ainda, a frase do meio vira "O texto volta à transcrição automática." -->
+    <div class="aviso aviso-erro revisao-aviso" role="alertdialog" data-quando="descartar" hidden>
+      <p><strong>Descartar as alterações?</strong> O texto volta à versão 2, concluída por Fernanda B. em 12/11/2026, 20:14. O que foi mudado desde então se perde.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="editando">Cancelar</button>
+      <button class="botao botao-perigo botao-pequeno">Descartar alterações</button>
+    </div>
+
+    <div class="aviso revisao-aviso" role="status" data-quando="concluida" hidden>
+      <p><strong>Versão 3 concluída.</strong> O texto está igual à versão 3 e já pode ser aprovado. Se mudar alguma coisa, será preciso concluir de novo.</p>
+    </div>
+
+    <div class="aviso revisao-aviso" role="alertdialog" data-quando="aprovar" hidden>
+      <p><strong>Aprovar a versão 3?</strong> Ela passa a ser o texto oficial: os leitores passam a ver esta mensagem, e as exportações usam este texto.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="concluida">Cancelar</button>
+      <button class="botao botao-primario botao-pequeno" data-estado="aprovada">Aprovar a versão 3</button>
+    </div>
+
+    <div class="aviso aviso-atencao revisao-aviso" role="alertdialog" data-quando="voltar" hidden>
+      <p><strong>Voltar esta mensagem para revisão?</strong> Os leitores continuam vendo a versão 3 até que outra seja aprovada, e ela fica no histórico.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="aprovada">Cancelar</button>
+      <button class="botao botao-primario botao-pequeno" data-estado="editando">Voltar para revisão</button>
+    </div>
+
+    <!-- C18, C19: um revisor por vez; assumir grava auditoria (message.review_taken). -->
+    <div class="aviso aviso-atencao revisao-aviso" data-quando="outro" hidden>
+      <p><strong>Marta S. está revisando esta mensagem desde 19:42.</strong> Se você assumir, a revisão dela é interrompida; o que ela já salvou continua.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="editando">Assumir a revisão</button>
+    </div>
+
+    <div class="aviso aviso-atencao revisao-aviso" role="alert" data-quando="assumida" hidden>
+      <p><strong>Marta S. assumiu a revisão às 20:31.</strong> O que você salvou até 20:29 continua no rascunho. Para voltar a editar, assuma a revisão de novo.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="editando">Assumir a revisão</button>
+    </div>
+
+    <!-- C19: o salvamento levou o número de revisão antigo e o servidor respondeu 409. Nada é gravado por cima. -->
+    <div class="aviso aviso-erro revisao-aviso" role="alert" data-quando="conflito" hidden>
+      <p><strong>Suas últimas alterações não foram salvas.</strong> Marta S. salvou esta mensagem às 20:16, depois que você a abriu, e o Escriba não grava por cima do trabalho de outra pessoa. Os 2 trechos marcados ainda estão só na sua tela: copie-os antes de carregar o texto salvo.</p>
+      <button class="botao botao-secundario botao-pequeno">Copiar meus trechos</button>
+      <button class="botao botao-primario botao-pequeno" data-estado="editando">Carregar o texto salvo</button>
+    </div>
+
+    <div class="leitura">
+      <section class="editor" aria-label="Texto da mensagem">
+        <div class="ferramentas" role="toolbar" aria-label="Edição" data-quando="editando localizar descartar concluida aprovar conflito" hidden>
+          <button class="botao botao-discreto botao-pequeno" data-estado="localizar">Localizar e substituir</button>
+          <span class="separador"></span>
+          <button class="botao botao-discreto botao-pequeno">Desfazer</button>
+          <span class="salvo" data-quando="editando localizar descartar" hidden>Rascunho salvo às 20:14</span>
+          <span class="salvo" data-quando="concluida aprovar" hidden>Sem alterações desde a versão 3</span>
+          <span class="salvo nao-salvo-texto" data-quando="conflito" hidden>Não salvo</span>
+        </div>
+
+        <form class="localizar" role="search" aria-label="Localizar e substituir" data-quando="localizar" hidden>
+          <div class="campo"><label for="loc">Localizar</label><input id="loc" type="search" value="Cardec"></div>
+          <div class="campo"><label for="sub">Substituir por</label><input id="sub" type="text" value="Kardec"></div>
+          <button class="botao botao-discreto botao-pequeno" type="button" data-estado="editando">Fechar</button>
+          <div class="opcoes">
+            <span class="contagem-ocorrencias">1 de 2 trechos</span>
+            <label class="marcar"><input type="checkbox"> Diferenciar maiúsculas</label>
+            <span class="botoes-localizar">
+              <button class="botao botao-discreto botao-pequeno" type="button">Anterior</button>
+              <button class="botao botao-discreto botao-pequeno" type="button">Próxima</button>
+              <button class="botao botao-secundario botao-pequeno" type="button">Substituir</button>
+              <button class="botao botao-secundario botao-pequeno" type="button">Substituir as 2</button>
+            </span>
+          </div>
+        </form>
+
+        <div class="texto-mensagem" data-quando="editando descartar concluida aprovar" hidden>
+          <div class="segmento" data-pct="2">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>0:00</span></span>
+            <div><p contenteditable="true" spellcheck="true">Boa noite, meu irmão. Seja bem-vindo à nossa reunião. Em que podemos ajudar?</p></div>
+          </div>
+          <div class="segmento" data-pct="6">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>0:41</span></span>
+            <div><p contenteditable="true" spellcheck="true">Meus irmãos, que a paz do Mestre permaneça em vossos corações. Agradeço a oportunidade desta noite.</p></div>
+          </div>
+          <div class="segmento" data-pct="11">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>1:18</span></span>
+            <div><p contenteditable="true" spellcheck="true">A autoridade que o Cristo nos ensinou não se impõe pela força, mas pelo exemplo silencioso de quem serve. Quantas vezes buscamos ser ouvidos, quando o Evangelho nos pede primeiro que sabemos ouvir.</p></div>
+          </div>
+          <div class="segmento" data-pct="22">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>3:52</span></span>
+            <div><p contenteditable="true" spellcheck="true">Não é a voz mais alta que convence. É a mão estendida no momento em que ninguém a espera. O Mestre lavou os pés dos discípulos antes de lhe falar do Reino.</p></div>
+          </div>
+          <div class="segmento" data-pct="31">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>5:37</span></span>
+            <div><p contenteditable="true" spellcheck="true">Não vos inquieteis com a pequenez dos vossos trabalhos. A semente não pergunta ao lavrador o tamanho do campo; ela apenas cumpre a lei de crescer onde foi lançada, como lembrava Allan Cardec.</p></div>
+          </div>
+          <div class="segmento" data-pct="45">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>8:14</span></span>
+            <div><p contenteditable="true" spellcheck="true">Quem dirige uma casa, uma família ou um grupo de trabalho carrega também o dever de ser o primeiro a servir e o último a exigir. Foi essa a autoridade que Cardec viveu entre os seus, e é essa a que permanece.</p></div>
+          </div>
+          <div class="segmento" data-pct="58">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>10:29</span></span>
+            <div><p contenteditable="true" spellcheck="true">Fiquem com Deus. Até uma próxima oportunidade, se o Pai assim permitir.</p></div>
+          </div>
+          <div class="segmento" data-pct="61">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>11:02</span></span>
+            <div><p contenteditable="true" spellcheck="true">Obrigado, meu irmão. Que Jesus o acompanhe.</p></div>
+          </div>
+        </div>
+        <div class="texto-mensagem" data-quando="localizar" hidden>
+          <div class="segmento" data-pct="2">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>0:00</span></span>
+            <div><p contenteditable="true" spellcheck="true">Boa noite, meu irmão. Seja bem-vindo à nossa reunião. Em que podemos ajudar?</p></div>
+          </div>
+          <div class="segmento" data-pct="6">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>0:41</span></span>
+            <div><p contenteditable="true" spellcheck="true">Meus irmãos, que a paz do Mestre permaneça em vossos corações. Agradeço a oportunidade desta noite.</p></div>
+          </div>
+          <div class="segmento" data-pct="11">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>1:18</span></span>
+            <div><p contenteditable="true" spellcheck="true">A autoridade que o Cristo nos ensinou não se impõe pela força, mas pelo exemplo silencioso de quem serve. Quantas vezes buscamos ser ouvidos, quando o Evangelho nos pede primeiro que sabemos ouvir.</p></div>
+          </div>
+          <div class="segmento" data-pct="22">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>3:52</span></span>
+            <div><p contenteditable="true" spellcheck="true">Não é a voz mais alta que convence. É a mão estendida no momento em que ninguém a espera. O Mestre lavou os pés dos discípulos antes de lhe falar do Reino.</p></div>
+          </div>
+          <div class="segmento" data-pct="31">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>5:37</span></span>
+            <div><p contenteditable="true" spellcheck="true">Não vos inquieteis com a pequenez dos vossos trabalhos. A semente não pergunta ao lavrador o tamanho do campo; ela apenas cumpre a lei de crescer onde foi lançada, como lembrava Allan <mark class="ativo">Cardec</mark>.</p></div>
+          </div>
+          <div class="segmento" data-pct="45">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>8:14</span></span>
+            <div><p contenteditable="true" spellcheck="true">Quem dirige uma casa, uma família ou um grupo de trabalho carrega também o dever de ser o primeiro a servir e o último a exigir. Foi essa a autoridade que <mark>Cardec</mark> viveu entre os seus, e é essa a que permanece.</p></div>
+          </div>
+          <div class="segmento" data-pct="58">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>10:29</span></span>
+            <div><p contenteditable="true" spellcheck="true">Fiquem com Deus. Até uma próxima oportunidade, se o Pai assim permitir.</p></div>
+          </div>
+          <div class="segmento" data-pct="61">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>11:02</span></span>
+            <div><p contenteditable="true" spellcheck="true">Obrigado, meu irmão. Que Jesus o acompanhe.</p></div>
+          </div>
+        </div>
+        <div class="texto-mensagem" data-quando="conflito" hidden>
+          <div class="segmento" data-pct="2">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>0:00</span></span>
+            <div><p contenteditable="true" spellcheck="true">Boa noite, meu irmão. Seja bem-vindo à nossa reunião. Em que podemos ajudar?</p></div>
+          </div>
+          <div class="segmento" data-pct="6">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>0:41</span></span>
+            <div><p contenteditable="true" spellcheck="true">Meus irmãos, que a paz do Mestre permaneça em vossos corações. Agradeço a oportunidade desta noite.</p></div>
+          </div>
+          <div class="segmento nao-salvo" data-pct="11">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>1:18</span></span>
+            <div><span class="nao-salvo-rotulo">Não salvo</span><p contenteditable="true" spellcheck="true">A autoridade que o Cristo nos ensinou não se impõe pela força, mas pelo exemplo silencioso de quem serve. Quantas vezes buscamos ser ouvidos, quando o Evangelho nos pede primeiro que saibamos ouvir.</p></div>
+          </div>
+          <div class="segmento nao-salvo" data-pct="22">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>3:52</span></span>
+            <div><span class="nao-salvo-rotulo">Não salvo</span><p contenteditable="true" spellcheck="true">Não é a voz mais alta que convence. É a mão estendida no momento em que ninguém a espera. O Mestre lavou os pés dos discípulos antes de lhes falar do Reino.</p></div>
+          </div>
+          <div class="segmento" data-pct="31">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>5:37</span></span>
+            <div><p contenteditable="true" spellcheck="true">Não vos inquieteis com a pequenez dos vossos trabalhos. A semente não pergunta ao lavrador o tamanho do campo; ela apenas cumpre a lei de crescer onde foi lançada, como lembrava Allan Cardec.</p></div>
+          </div>
+          <div class="segmento" data-pct="45">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>8:14</span></span>
+            <div><p contenteditable="true" spellcheck="true">Quem dirige uma casa, uma família ou um grupo de trabalho carrega também o dever de ser o primeiro a servir e o último a exigir. Foi essa a autoridade que Cardec viveu entre os seus, e é essa a que permanece.</p></div>
+          </div>
+          <div class="segmento" data-pct="58">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>10:29</span></span>
+            <div><p contenteditable="true" spellcheck="true">Fiquem com Deus. Até uma próxima oportunidade, se o Pai assim permitir.</p></div>
+          </div>
+          <div class="segmento" data-pct="61">
+            <span class="tempo"><button class="ouvir" aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button><span>11:02</span></span>
+            <div><p contenteditable="true" spellcheck="true">Obrigado, meu irmão. Que Jesus o acompanhe.</p></div>
+          </div>
+        </div>
+        <div class="texto-mensagem" data-quando="aprovada voltar outro assumida" hidden>
+          <div class="segmento" data-pct="2">
+            <span class="tempo"><span>0:00</span></span>
+            <div><p>Boa noite, meu irmão. Seja bem-vindo à nossa reunião. Em que podemos ajudar?</p></div>
+          </div>
+          <div class="segmento" data-pct="6">
+            <span class="tempo"><span>0:41</span></span>
+            <div><p>Meus irmãos, que a paz do Mestre permaneça em vossos corações. Agradeço a oportunidade desta noite.</p></div>
+          </div>
+          <div class="segmento" data-pct="11">
+            <span class="tempo"><span>1:18</span></span>
+            <div><p>A autoridade que o Cristo nos ensinou não se impõe pela força, mas pelo exemplo silencioso de quem serve. Quantas vezes buscamos ser ouvidos, quando o Evangelho nos pede primeiro que sabemos ouvir.</p></div>
+          </div>
+          <div class="segmento" data-pct="22">
+            <span class="tempo"><span>3:52</span></span>
+            <div><p>Não é a voz mais alta que convence. É a mão estendida no momento em que ninguém a espera. O Mestre lavou os pés dos discípulos antes de lhe falar do Reino.</p></div>
+          </div>
+          <div class="segmento" data-pct="31">
+            <span class="tempo"><span>5:37</span></span>
+            <div><p>Não vos inquieteis com a pequenez dos vossos trabalhos. A semente não pergunta ao lavrador o tamanho do campo; ela apenas cumpre a lei de crescer onde foi lançada, como lembrava Allan Cardec.</p></div>
+          </div>
+          <div class="segmento" data-pct="45">
+            <span class="tempo"><span>8:14</span></span>
+            <div><p>Quem dirige uma casa, uma família ou um grupo de trabalho carrega também o dever de ser o primeiro a servir e o último a exigir. Foi essa a autoridade que Cardec viveu entre os seus, e é essa a que permanece.</p></div>
+          </div>
+          <div class="segmento" data-pct="58">
+            <span class="tempo"><span>10:29</span></span>
+            <div><p>Fiquem com Deus. Até uma próxima oportunidade, se o Pai assim permitir.</p></div>
+          </div>
+          <div class="segmento" data-pct="61">
+            <span class="tempo"><span>11:02</span></span>
+            <div><p>Obrigado, meu irmão. Que Jesus o acompanhe.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <aside class="ficha" aria-label="Sobre a mensagem">
+        <dl>
+          <div><dt>Reunião</dt><dd>11/11/2026</dd></div>
+          <div><dt>Duração</dt><dd>18 min</dd></div>
+          <div><dt>Texto</dt>
+            <dd data-quando="editando localizar descartar conflito" hidden>Rascunho com alterações desde a versão 2</dd>
+            <dd data-quando="concluida aprovar" hidden>Igual à versão 3, concluída agora por você</dd>
+            <dd data-quando="aprovada voltar" hidden>Versão 3, o texto oficial</dd>
+            <dd data-quando="outro assumida" hidden>Rascunho de Marta S., salvo às 20:29</dd>
+          </div>
+        </dl>
+        <div class="acoes-ficha">
+          <a class="botao botao-discreto" href="versoes.html" data-quando="editando localizar descartar conflito outro assumida" hidden>Ver versões (2)</a>
+          <a class="botao botao-discreto" href="versoes.html" data-quando="concluida aprovar aprovada voltar" hidden>Ver versões (3)</a>
+          <a class="botao botao-discreto" href="leitura.html">Ver como leitura</a>
+          <button class="botao botao-discreto" type="button" data-quando="editando localizar descartar concluida aprovar conflito outro assumida" hidden>Exportar o rascunho</button>
+          <button class="botao botao-discreto" type="button" data-quando="aprovada voltar" hidden>Exportar texto</button>
+          <a class="botao botao-discreto" href="#">Baixar o áudio original</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <div class="player" role="region" aria-label="Áudio da mensagem">
+    <button class="tocar" data-tocar aria-pressed="false" aria-label="Tocar"></button>
+    <div class="barra">
+      <span data-agora>0:00</span>
+      <div class="trilha" aria-hidden="true">
+        <div class="feito" data-feito style="width:0%"></div>
+        <span class="cabeca" data-cabeca style="left:0%"></span>
+      </div>
+      <span>18:07</span>
+    </div>
+    <label class="sr-only" for="velocidade">Velocidade</label>
+    <select id="velocidade"><option>0,75×</option><option selected>1×</option><option>1,25×</option><option>1,5×</option></select>
+    <div class="volume">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 9h3l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/><path d="M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+      <div class="trilha" aria-label="Volume"><div class="feito" style="width:80%"></div></div>
+    </div>
+  </div>
+
+  <script src="demo.js"></script>
+</body>
+</html>
