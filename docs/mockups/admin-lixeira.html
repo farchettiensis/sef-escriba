@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lixeira · Escriba</title>
+  <!-- O CSS publicado, não as cópias dos mock-ups antigos. -->
+  <link rel="stylesheet" href="../../public/css/tokens.css">
+  <link rel="stylesheet" href="../../public/css/app.css">
+  <link rel="stylesheet" href="../../public/css/telas.css">
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    /* Proposta de public/css/telas.css: corrige um defeito do CSS publicado. Os rótulos .sr-only dos selects da
+       tabela são absolutos e escapavam da rolagem da .tabela-responsiva: no celular, a página toda ficava larga. */
+    .tabela-responsiva {
+      position: relative;
+    }
+
+    /* Proposta de public/css/telas.css: a lixeira do admin (Fase 1, C24). Usa a tabela de Pessoas. */
+    .lixeira-mensagem {
+      display: grid;
+      gap: 0.1rem;
+    }
+
+    .lixeira-mensagem strong {
+      font-family: var(--serifa);
+      font-weight: 500;
+    }
+
+    .lixeira-mensagem small {
+      color: var(--tinta-fraca);
+      font-size: var(--t-xs);
+    }
+
+    .admin .aviso {
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .admin .aviso p {
+      flex: 1 1 24rem;
+    }
+
+    /* No celular, cada mensagem vira um bloco empilhado em vez de uma tabela que rola de lado. */
+    @media (max-width: 40rem) {
+      .tabela-lixeira thead {
+        display: none;
+      }
+
+      .tabela-lixeira tr {
+        display: grid;
+        gap: 0.4rem;
+        padding: 0.9rem 1rem;
+        border-bottom: 1px solid var(--linha);
+      }
+
+      .tabela-lixeira td {
+        border: 0;
+        padding: 0;
+      }
+
+      .tabela-lixeira .acoes {
+        justify-content: flex-start;
+      }
+    }
+  </style>
+  <script src="../../public/js/tema.js"></script>
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="acervo.html"><img src="../../public/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
+    <nav class="navegacao" aria-label="Principal">
+      <a href="acervo.html">Acervo</a>
+      <a href="enviar.html">Enviar áudios</a>
+      <a href="admin-convites.html">Convites</a>
+      <a href="admin-usuarios.html">Pessoas</a>
+      <a href="admin-lixeira.html" aria-current="page">Lixeira</a>
+    </nav>
+    <div class="conta">
+      <button class="tema" type="button" data-tema>Tema escuro</button>
+      <a class="nome" href="#">Fernanda B.</a>
+      <span class="avatar" aria-hidden="true">FB</span>
+      <button class="botao botao-discreto botao-pequeno" type="button">Sair</button>
+    </div>
+  </header>
+
+  <div class="demo" aria-label="Estados de demonstração">
+    <strong>Demonstração</strong>
+    <button data-estado="lista">Lista</button>
+    <button data-estado="restaurada">Restaurada</button>
+    <button data-estado="excluir">Confirmar exclusão definitiva</button>
+    <button data-estado="excluida">Excluída de vez</button>
+    <button data-estado="vazia">Lixeira vazia</button>
+  </div>
+
+  <main class="pagina admin">
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Lixeira</h1>
+        <p>Mensagens que os revisores excluíram. Só administradores veem esta página. Restaurar devolve a mensagem ao acervo como estava; excluir de vez apaga o texto, as versões e os áudios.</p>
+      </div>
+    </div>
+
+    <div class="aviso" role="status" data-quando="restaurada" hidden>
+      <p><strong>“A família como escola” voltou ao acervo.</strong> Ela continua como estava antes de ser excluída: em revisão.</p>
+    </div>
+
+    <!-- C24: só o admin exclui de vez. Apaga as linhas numa transação e depois os objetos do S3 com o prefixo da mensagem. -->
+    <div class="aviso aviso-erro" role="alertdialog" data-quando="excluir" hidden>
+      <p><strong>Excluir de vez “Sem título ainda” (reuniao inteira 04-11.m4a)?</strong> Apaga o texto, as versões e os dois arquivos de áudio, o original e o convertido. Não há como desfazer pelo Escriba. Os áudios ainda ficam numa cópia de segurança por 30 dias, e depois somem. O registro de atividades guarda só o título e a data.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="lista">Cancelar</button>
+      <button class="botao botao-perigo botao-pequeno" data-estado="excluida">Excluir de vez</button>
+    </div>
+
+    <div class="aviso" role="status" data-quando="excluida" hidden>
+      <p><strong>“Sem título ainda” (reuniao inteira 04-11.m4a) foi excluída de vez.</strong></p>
+    </div>
+
+    <div class="tabela-responsiva" data-quando="lista restaurada excluir excluida" hidden>
+      <table class="tabela tabela-lixeira">
+        <thead>
+          <tr><th>Mensagem</th><th>Situação antes</th><th>Exclusão</th><th><span class="sr-only">Ações</span></th></tr>
+        </thead>
+        <tbody>
+          <tr data-quando="lista excluir excluida" hidden>
+            <td><div class="lixeira-mensagem"><strong>A família como escola</strong><small>Reunião de 11/11/2026 · 14 min</small></div></td>
+            <td><span class="estado estado-revisao">Em revisão</span></td>
+            <td class="fraco">Excluída por Marta S. em 16/11/2026</td>
+            <td><div class="acoes"><button class="botao botao-discreto botao-pequeno" data-estado="restaurada">Restaurar</button><button class="botao botao-discreto botao-pequeno">Excluir de vez</button></div></td>
+          </tr>
+          <tr data-quando="lista restaurada excluir" hidden>
+            <td><div class="lixeira-mensagem"><strong>Sem título ainda</strong><small>Reunião de 04/11/2026 · reuniao inteira 04-11.m4a</small></div></td>
+            <td><span class="estado estado-falhou">Falhou</span></td>
+            <td class="fraco">Excluída por Fernanda B. em 05/11/2026</td>
+            <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Restaurar</button><button class="botao botao-discreto botao-pequeno" data-estado="excluir">Excluir de vez</button></div></td>
+          </tr>
+          <tr>
+            <td><div class="lixeira-mensagem"><strong>Carta a uma mãe</strong><small>Reunião de 28/10/2026 · enviada duas vezes · 11 min</small></div></td>
+            <td><span class="estado estado-pronta">Pronta para revisão</span></td>
+            <td class="fraco">Excluída por Marta S. em 29/10/2026</td>
+            <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Restaurar</button><button class="botao botao-discreto botao-pequeno">Excluir de vez</button></div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <section class="vazio" data-quando="vazia" hidden>
+      <h2>A lixeira está vazia</h2>
+      <p>Quando um revisor exclui uma mensagem, ela fica aqui até um administrador restaurar ou excluir de vez.</p>
+    </section>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>

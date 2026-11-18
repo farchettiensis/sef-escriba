@@ -181,6 +181,56 @@
       font-size: var(--t-xs);
     }
 
+    /* Proposta de public/css/telas.css: renomear e excluir na ficha (Fase 1, C24). */
+    .ficha .acoes-ficha .botao-excluir {
+      color: var(--vermelho);
+    }
+
+    .renomear {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 11rem;
+      gap: 0.5rem 1rem;
+      align-items: end;
+      margin: 0.5rem 0 0.75rem;
+    }
+
+    .renomear #r-titulo {
+      font-family: var(--serifa);
+      font-size: var(--t-lg);
+    }
+
+    .renomear .ajuda,
+    .renomear .botoes-form {
+      grid-column: 1 / -1;
+    }
+
+    .renomear .ajuda {
+      color: var(--tinta-fraca);
+      font-size: var(--t-xs);
+    }
+
+    .renomear .botoes-form {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 40rem) {
+      .renomear {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .confirmar-exclusao {
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 1.25rem;
+    }
+
+    .confirmar-exclusao p {
+      flex: 1 1 22rem;
+    }
+
     .leitura-cabecalho .arquivo-original {
       color: var(--tinta-fraca);
       font-size: var(--t-sm);
@@ -215,15 +265,27 @@
     <button data-estado="processando">Processando</button>
     <button data-estado="falhou">Falhou, dá para tentar de novo</button>
     <button data-estado="falhou-arquivo">Falhou por causa do arquivo</button>
+    <button data-estado="renomear">Renomear</button>
+    <button data-estado="excluir">Excluir</button>
   </div>
 
   <main class="pagina">
     <div class="leitura">
       <article>
         <header class="leitura-cabecalho">
-          <p class="data" data-quando="revisor leitor exportar compartilhar" hidden><a href="acervo.html">Acervo</a> / Quarta, 11 de novembro de 2026</p>
-          <h1 data-quando="revisor leitor exportar compartilhar" hidden>A autoridade cristã</h1>
-          <p data-quando="revisor leitor exportar compartilhar" hidden><span class="estado estado-aprovada">Aprovada por Marta S. em 13/11/2026</span></p>
+          <p class="data" data-quando="revisor leitor exportar compartilhar renomear excluir" hidden><a href="acervo.html">Acervo</a> / Quarta, 11 de novembro de 2026</p>
+          <h1 data-quando="revisor leitor exportar compartilhar excluir" hidden>A autoridade cristã</h1>
+          <!-- Renomear (C14, C10): revisor e admin; grava auditoria. O título vira campo no próprio lugar. -->
+          <form class="renomear" data-quando="renomear" hidden>
+            <div class="campo"><label for="r-titulo">Título</label><input id="r-titulo" type="text" value="A autoridade cristã"></div>
+            <div class="campo"><label for="r-data">Data da reunião</label><input id="r-data" type="date" value="2026-11-11"></div>
+            <p class="ajuda">Mudar a data leva a mensagem para a reunião daquele dia.</p>
+            <div class="botoes-form">
+              <button class="botao botao-primario botao-pequeno" type="button" data-estado="revisor">Salvar</button>
+              <button class="botao botao-discreto botao-pequeno" type="button" data-estado="revisor">Cancelar</button>
+            </div>
+          </form>
+          <p data-quando="revisor leitor exportar compartilhar renomear excluir" hidden><span class="estado estado-aprovada">Aprovada por Marta S. em 13/11/2026</span></p>
 
           <p class="data" data-quando="processando falhou falhou-arquivo" hidden><a href="acervo.html">Acervo</a> / Quarta, 4 de novembro de 2026</p>
           <h1 data-quando="processando falhou falhou-arquivo" hidden>Sem título ainda</h1>
@@ -282,12 +344,19 @@
           <a class="botao botao-secundario botao-pequeno" href="enviar.html">Enviar outro arquivo</a>
         </div>
 
-        <div class="opcoes-texto" data-quando="revisor leitor exportar compartilhar" hidden>
+        <!-- Excluir (C24): vai para a lixeira; só o admin restaura ou exclui de vez. -->
+        <div class="aviso aviso-erro confirmar-exclusao" role="alertdialog" data-quando="excluir" hidden>
+          <p><strong>Excluir “A autoridade cristã”?</strong> Ela sai do acervo, e os leitores deixam de vê-la. Vai para a lixeira, onde um administrador pode restaurá-la.</p>
+          <button class="botao botao-secundario botao-pequeno" data-estado="revisor">Cancelar</button>
+          <a class="botao botao-perigo botao-pequeno" href="acervo.html#excluida">Excluir</a>
+        </div>
+
+        <div class="opcoes-texto" data-quando="revisor leitor exportar compartilhar renomear excluir" hidden>
           <label><input type="checkbox" checked data-alternar-tempo> Mostrar marcação de tempo</label>
           <span>Toque em um trecho para ouvir daquele ponto.</span>
         </div>
 
-        <div class="texto-mensagem" data-quando="revisor leitor exportar compartilhar" hidden>
+        <div class="texto-mensagem" data-quando="revisor leitor exportar compartilhar renomear excluir" hidden>
         <div class="segmento" data-pct="2">
           <span class="tempo">0:00</span>
           <div><span class="fala">Doutrinador</span><p>Boa noite, meu irmão. Seja bem-vindo à nossa reunião. Em que podemos ajudar?</p></div>
@@ -339,7 +408,7 @@
           <div><dt>Duração</dt><dd>1 h 47 min</dd></div>
           <div><dt>Enviada por</dt><dd>Fernanda B., em 04/11/2026</dd></div>
         </dl>
-        <dl data-quando="revisor leitor exportar compartilhar" hidden>
+        <dl data-quando="revisor leitor exportar compartilhar renomear excluir" hidden>
           <div><dt>Reunião</dt><dd>11/11/2026</dd></div>
           <div><dt>Médium</dt><dd>Irene M.</dd></div>
           <div><dt>Espírito comunicante</dt><dd>Um amigo</dd></div>
@@ -349,11 +418,13 @@
         </dl>
 
         <div class="acoes-ficha">
-          <button class="botao botao-secundario" data-estado="exportar" data-quando="revisor leitor exportar compartilhar" hidden>Exportar texto</button>
+          <button class="botao botao-secundario" data-estado="exportar" data-quando="revisor leitor exportar compartilhar renomear excluir" hidden>Exportar texto</button>
           <a class="botao botao-discreto" href="#">Baixar o áudio original</a>
-          <button class="botao botao-discreto" data-estado="compartilhar" data-quando="revisor exportar compartilhar" hidden>Criar link de compartilhamento</button>
-          <a class="botao botao-discreto" href="versoes.html" data-quando="revisor exportar compartilhar" hidden>Ver versões (3)</a>
-          <a class="botao botao-discreto" href="revisao.html" data-quando="revisor exportar compartilhar" hidden>Voltar para revisão</a>
+          <button class="botao botao-discreto" data-estado="compartilhar" data-quando="revisor exportar compartilhar renomear excluir" hidden>Criar link de compartilhamento</button>
+          <a class="botao botao-discreto" href="versoes.html" data-quando="revisor exportar compartilhar renomear excluir" hidden>Ver versões (3)</a>
+          <a class="botao botao-discreto" href="revisao.html" data-quando="revisor exportar compartilhar renomear excluir" hidden>Voltar para revisão</a>
+          <button class="botao botao-discreto" data-estado="renomear" data-quando="revisor exportar compartilhar renomear excluir processando falhou falhou-arquivo" hidden>Renomear</button>
+          <button class="botao botao-discreto botao-excluir" data-estado="excluir" data-quando="revisor exportar compartilhar renomear excluir processando falhou falhou-arquivo" hidden>Excluir mensagem</button>
         </div>
 
         <form class="menu-exportar" data-quando="exportar" hidden>
@@ -380,7 +451,7 @@
     </div>
   </main>
 
-  <div class="player" role="region" aria-label="Áudio da mensagem" data-quando="revisor leitor exportar compartilhar processando falhou" hidden>
+  <div class="player" role="region" aria-label="Áudio da mensagem" data-quando="revisor leitor exportar compartilhar renomear excluir processando falhou" hidden>
     <button class="tocar" data-tocar aria-pressed="false" aria-label="Tocar"></button>
     <div class="barra">
       <span data-agora>0:00</span>
@@ -388,7 +459,7 @@
         <div class="feito" data-feito style="width:0%"></div>
         <span class="cabeca" data-cabeca style="left:0%"></span>
       </div>
-      <span data-quando="revisor leitor exportar compartilhar" hidden>18:07</span>
+      <span data-quando="revisor leitor exportar compartilhar renomear excluir" hidden>18:07</span>
       <span data-quando="processando" hidden>31:12</span>
       <span data-quando="falhou" hidden>6:03</span>
     </div>

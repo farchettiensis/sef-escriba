@@ -4,13 +4,43 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Pessoas · Escriba</title>
-  <link rel="stylesheet" href="tokens.css">
-  <link rel="stylesheet" href="app.css">
-  <link rel="stylesheet" href="telas.css">
+  <!-- O CSS publicado, não as cópias dos mock-ups antigos. -->
+  <link rel="stylesheet" href="../../public/css/tokens.css">
+  <link rel="stylesheet" href="../../public/css/app.css">
+  <link rel="stylesheet" href="../../public/css/telas.css">
+  <link rel="stylesheet" href="demo.css">
+  <style>
+    /* Proposta de public/css/telas.css: corrige um defeito do CSS publicado. Os rótulos .sr-only dos selects da
+       tabela são absolutos e escapavam da rolagem da .tabela-responsiva: no celular, a página toda ficava larga. */
+    .tabela-responsiva {
+      position: relative;
+    }
+
+    /* Proposta de public/css/telas.css: a pessoa removida (Fase 1, política de privacidade, seção 6). */
+    .pessoa-removida .avatar {
+      background: var(--folha-funda);
+      color: var(--tinta-fraca);
+    }
+
+    .pessoa-removida span:not(.avatar) {
+      color: var(--tinta-suave);
+      font-style: italic;
+    }
+
+    .admin .aviso {
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .admin .aviso p {
+      flex: 1 1 24rem;
+    }
+  </style>
+  <script src="../../public/js/tema.js"></script>
 </head>
 <body>
   <header class="topo">
-    <a class="marca" href="acervo.html">Escriba</a>
+    <a class="marca" href="acervo.html"><img src="../../public/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
     <nav class="navegacao" aria-label="Principal">
       <a href="acervo.html">Acervo</a>
       <a href="enviar.html">Enviar áudios</a>
@@ -18,9 +48,10 @@
       <a href="admin-usuarios.html" aria-current="page">Pessoas</a>
     </nav>
     <div class="conta">
-      <button class="tema" data-tema>Tema escuro</button>
-      <span class="nome">Fernanda B.</span>
+      <button class="tema" type="button" data-tema>Tema escuro</button>
+      <a class="nome" href="#">Fernanda B.</a>
       <span class="avatar" aria-hidden="true">FB</span>
+      <button class="botao botao-discreto botao-pequeno" type="button">Sair</button>
     </div>
   </header>
 
@@ -28,6 +59,9 @@
     <strong>Demonstração</strong>
     <button data-estado="lista">Lista</button>
     <button data-estado="desativar">Confirmar desativação</button>
+    <span class="grupo">Fase 1</span>
+    <button data-estado="remover">Confirmar remoção dos dados</button>
+    <button data-estado="removida">Dados removidos</button>
   </div>
 
   <main class="pagina admin">
@@ -43,6 +77,18 @@
       <p><strong>Desativar Carlos Alves?</strong> A sessão é encerrada agora e o acesso fica bloqueado. As mensagens enviadas e revisadas por essa pessoa continuam no acervo.</p>
       <button class="botao botao-secundario botao-pequeno" data-estado="lista">Cancelar</button>
       <button class="botao botao-perigo botao-pequeno">Desativar</button>
+    </div>
+
+    <!-- Tarefa 13: só para pessoa desativada. Apaga e-mail, nome, foto e o vínculo Google, também dos convites dela;
+         versões e auditoria ficam com o id. Auditoria user.data_removed. -->
+    <div class="aviso aviso-erro" role="alertdialog" data-quando="remover" hidden>
+      <p><strong>Remover os dados de Paulo Ribeiro?</strong> Apagamos o nome, o e-mail, a foto e o vínculo com a conta Google, também nos convites. As versões editadas por essa pessoa continuam no acervo, com a autoria “pessoa removida”. Não há como desfazer: para voltar a entrar, será preciso um novo convite.</p>
+      <button class="botao botao-secundario botao-pequeno" data-estado="lista">Cancelar</button>
+      <button class="botao botao-perigo botao-pequeno" data-estado="removida">Remover dados</button>
+    </div>
+
+    <div class="aviso" role="status" data-quando="removida" hidden>
+      <p><strong>Os dados de Paulo Ribeiro foram removidos.</strong> No acervo e no histórico, a autoria aparece agora como “pessoa removida”.</p>
     </div>
 
     <div class="tabela-responsiva">
@@ -72,12 +118,19 @@
             <td class="fraco">02/11/2026</td>
             <td><div class="acoes"><button class="botao botao-discreto botao-pequeno" data-estado="desativar">Desativar</button></div></td>
           </tr>
-          <tr>
+          <tr data-quando="lista desativar remover" hidden>
             <td><div class="pessoa"><span class="avatar" aria-hidden="true">PR</span><span>Paulo Ribeiro<small>paulo.r@gmail.com</small></span></div></td>
             <td class="fraco">Revisor</td>
             <td><span class="estado estado-desativado">Acesso desativado em 01/11</span></td>
             <td class="fraco">28/10/2026</td>
-            <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Reativar</button></div></td>
+            <td><div class="acoes"><button class="botao botao-discreto botao-pequeno">Reativar</button><button class="botao botao-discreto botao-pequeno" data-estado="remover">Remover dados</button></div></td>
+          </tr>
+          <tr data-quando="removida" hidden>
+            <td><div class="pessoa pessoa-removida"><span class="avatar" aria-hidden="true">?</span><span>pessoa removida</span></div></td>
+            <td class="fraco">Revisor</td>
+            <td><span class="estado estado-desativado">Dados removidos em 17/11</span></td>
+            <td class="fraco">28/10/2026</td>
+            <td class="fraco">Nada a fazer</td>
           </tr>
           <tr>
             <td><div class="pessoa"><span class="avatar" aria-hidden="true">IM</span><span>Irene Moraes<small>irene.moraes@gmail.com</small></span></div></td>

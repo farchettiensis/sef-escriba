@@ -89,6 +89,10 @@
       }
     }
 
+    .acervo-aviso {
+      margin-bottom: 1.5rem;
+    }
+
     .mensagem-temas .onda {
       max-width: 100%;
       overflow: hidden;
@@ -121,19 +125,24 @@
     <button data-estado="vazio">Acervo vazio</button>
     <span class="grupo">Fase 1</span>
     <button data-estado="fase1">Processando e falhou</button>
+    <button data-estado="excluida">Mensagem excluída</button>
   </div>
 
   <main class="pagina">
     <div class="cabecalho-pagina">
       <div>
         <h1>Acervo</h1>
-        <p data-quando="revisor busca fase1" hidden>142 mensagens de 61 reuniões. 3 esperam revisão.</p>
+        <p data-quando="revisor busca fase1 excluida" hidden>142 mensagens de 61 reuniões. 3 esperam revisão.</p>
         <p data-quando="leitor" hidden>139 mensagens aprovadas de 61 reuniões.</p>
       </div>
-      <a class="botao botao-primario" href="enviar.html" data-quando="revisor busca fase1" hidden>Enviar áudios</a>
+      <a class="botao botao-primario" href="enviar.html" data-quando="revisor busca fase1 excluida" hidden>Enviar áudios</a>
     </div>
 
-    <form class="busca" role="search" data-quando="revisor leitor busca fase1" hidden>
+    <div class="aviso acervo-aviso" role="status" data-quando="excluida" hidden>
+      <p><strong>“A autoridade cristã” foi para a lixeira.</strong> Se foi engano, peça a um administrador para restaurá-la.</p>
+    </div>
+
+    <form class="busca" role="search" data-quando="revisor leitor busca fase1 excluida" hidden>
       <div class="busca-campo">
         <label class="sr-only" for="q">Buscar no texto das mensagens</label>
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -157,7 +166,7 @@
         <label class="filtro"><span>Doutrinador</span>
           <select><option>Todos</option><option>Paulo R.</option><option>Marta S.</option></select>
         </label>
-        <label class="filtro" data-quando="revisor busca fase1" hidden><span>Situação</span>
+        <label class="filtro" data-quando="revisor busca fase1 excluida" hidden><span>Situação</span>
           <select><option>Todas</option><option>Pronta para revisão</option><option>Em revisão</option><option>Aprovada</option><option>Falhou</option></select>
         </label>
       </div>
@@ -182,18 +191,18 @@
     </section>
 
     <!-- lista agrupada por reunião -->
-    <div class="reunioes" data-quando="revisor leitor fase1" hidden>
+    <div class="reunioes" data-quando="revisor leitor fase1 excluida" hidden>
       <section class="reuniao">
-        <h2 class="reuniao-data"><time datetime="2026-11-11">Quarta, 11 de novembro de 2026</time><small>3 mensagens</small></h2>
+        <h2 class="reuniao-data"><time datetime="2026-11-11">Quarta, 11 de novembro de 2026</time><small data-quando="revisor leitor fase1" hidden>3 mensagens</small><small data-quando="excluida" hidden>2 mensagens</small></h2>
         <ul class="mensagens">
-          <li class="mensagem">
+          <li class="mensagem" data-quando="revisor leitor fase1" hidden>
             <a href="leitura.html" class="mensagem-titulo">A autoridade cristã</a>
             <span class="mensagem-meta">Médium Irene M. · Um amigo</span>
             <span class="mensagem-temas"><span class="tema-tag">humildade</span> <span class="tema-tag">serviço</span></span>
             <span class="mensagem-duracao">18 min</span>
             <span class="estado estado-aprovada">Aprovada</span>
           </li>
-          <li class="mensagem" data-quando="revisor" hidden>
+          <li class="mensagem" data-quando="revisor excluida" hidden>
             <a href="revisao.html" class="mensagem-titulo">Sem título ainda</a>
             <span class="mensagem-meta">WhatsApp Audio 2026-11-11 at 20.41.07</span>
             <span class="mensagem-temas"></span>
@@ -207,7 +216,7 @@
             <span class="mensagem-duracao">9 min</span>
             <span class="estado estado-processando">Na fila</span>
           </li>
-          <li class="mensagem" data-quando="revisor fase1" hidden>
+          <li class="mensagem" data-quando="revisor fase1 excluida" hidden>
             <a href="revisao.html" class="mensagem-titulo">A família como escola</a>
             <span class="mensagem-meta">Médium Carlos A. · Um irmão</span>
             <span class="mensagem-temas"><span class="tema-tag">família</span></span>
@@ -241,14 +250,14 @@
             <span class="mensagem-duracao">6 min</span>
             <span class="estado estado-falhou">Falhou: áudio sem som</span>
           </li>
-          <li class="mensagem" data-quando="fase1" hidden>
+          <li class="mensagem" data-quando="fase1 excluida" hidden>
             <a href="leitura.html#processando" class="mensagem-titulo">Sem título ainda</a>
             <span class="mensagem-meta">gravacao-04-11.m4a</span>
             <span class="mensagem-temas"><span class="onda" aria-hidden="true"><i class="som" style="--h:0.35;--i:0"></i><i class="som" style="--h:0.6;--i:1"></i><i class="som" style="--h:0.9;--i:2"></i><i class="som" style="--h:0.55;--i:3"></i><i class="som" style="--h:1;--i:4"></i><i class="som" style="--h:0.7;--i:5"></i><i class="som" style="--h:0.45;--i:6"></i><i class="som" style="--h:0.3;--i:7"></i><i class="som" style="--h:0.18;--i:8"></i><i class="letra" style="--w:10px;--i:9"></i><i class="letra" style="--w:6px;--i:10"></i><i class="letra" style="--w:16px;--i:11"></i><i class="letra" style="--w:9px;--i:12"></i><i class="letra" style="--w:5px;--i:13"></i><i class="letra" style="--w:12px;--i:14"></i></span></span>
             <span class="mensagem-duracao">31 min</span>
             <span class="estado estado-processando">Transcrevendo</span>
           </li>
-          <li class="mensagem" data-quando="fase1" hidden>
+          <li class="mensagem" data-quando="fase1 excluida" hidden>
             <a href="leitura.html#falhou" class="mensagem-titulo">Sem título ainda</a>
             <span class="mensagem-meta">reuniao 04-11 parte 2.ogg</span>
             <span class="mensagem-temas"><button class="botao botao-discreto botao-pequeno">Tentar de novo</button></span>
