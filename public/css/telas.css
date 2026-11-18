@@ -768,6 +768,7 @@
 
 .admin {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
 }
 
@@ -828,6 +829,11 @@
 
 .tabela .fraco {
   color: var(--tinta-fraca);
+}
+
+/* Os .sr-only da tabela são absolutos: sem isto, escapam da rolagem e alargam a página no celular. */
+.tabela-responsiva {
+  position: relative;
 }
 
 /* ---------- celular ---------- */
