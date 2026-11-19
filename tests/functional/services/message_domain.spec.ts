@@ -90,6 +90,7 @@ test.group('domínio das mensagens', () => {
       position: 2,
       draftRevision: 3,
       attemptsToday: 4,
+      attemptsOn: DateTime.fromISO('2026-11-18'),
     })
     assert.equal(record.status, 'falhou')
     assert.equal(record.position, 2)
@@ -100,6 +101,7 @@ test.group('domínio das mensagens', () => {
     assert.equal(record.position, 2)
     assert.equal(record.draftRevision, 3)
     assert.equal(record.attemptsToday, 4)
+    assert.equal(record.attemptsOn?.toISODate(), '2026-11-18')
   })
 
   test('transição preserva alterações pendentes sem salvá-las implicitamente', async ({
@@ -131,23 +133,27 @@ test.group('domínio das mensagens', () => {
       deleted.deletedAt = DateTime.now()
       deleted.deletedBy = user.id
       await deleted.save()
-      const expected =
-        role === 'admin'
-          ? [draft, official, reopened, deleted]
-          : role === 'revisor'
-            ? [draft, official, reopened]
-            : [official]
-      const visible = await visibleMessages(user)
-      assert.sameMembers(
-        visible.map((row) => row.id),
-        expected.map((row) => row.id)
-      )
-      for (const record of [draft, official, reopened, deleted]) {
-        if (expected.includes(record)) {
-          const found = await findVisibleOrFail(user, record.id)
-          assert.equal(found.id, record.id)
-        } else {
-          await assert.rejects(() => findVisibleOrFail(user, record.id), 'Mensagem não encontrada')
+      const expected = role === 'leitor' ? [official, reopened] : [draft, official, reopened]
+      const trash = role === 'admin' ? [deleted] : []
+      for (const [options, ids] of [
+        [{}, expected],
+        [{ trash: true }, trash],
+      ] as const) {
+        const visible = await visibleMessages(user, options)
+        assert.sameMembers(
+          visible.map((row) => row.id),
+          ids.map((row) => row.id)
+        )
+        for (const record of [draft, official, reopened, deleted]) {
+          if ((ids as Message[]).includes(record)) {
+            const found = await findVisibleOrFail(user, record.id, options)
+            assert.equal(found.id, record.id)
+          } else {
+            await assert.rejects(
+              () => findVisibleOrFail(user, record.id, options),
+              'Mensagem não encontrada'
+            )
+          }
         }
       }
       for (const id of ['inválido', randomUUID()]) {
@@ -160,6 +166,7 @@ test.group('domínio das mensagens', () => {
       }
       user.disabledAt = DateTime.now()
       assert.isEmpty(await visibleMessages(user))
+      assert.isEmpty(await visibleMessages(user, { trash: true }))
       await assert.rejects(() => findVisibleOrFail(user, official.id))
     })
   }
@@ -262,6 +269,13 @@ test.group('domínio das mensagens', () => {
       db.from('messages').where('id', other.id).update({ status: 'desconhecido' })
     )
     await assert.rejects(() => Message.query().where('id', other.id).update({ draftRevision: -1 }))
+    await assert.rejects(
+      () => Message.query().where('id', other.id).update({ attemptsToday: 1 }),
+      /messages_attempts_check/
+    )
+    await Message.query()
+      .where('id', other.id)
+      .update({ attemptsToday: 1, attemptsOn: DateTime.fromISO('2026-11-18').toISODate() })
     const payload = { messageId: record.id, engine: 'groq-whisper-large-v3' as const, payload: {} }
     await EngineTranscript.create(payload)
     await assert.rejects(() => EngineTranscript.create(payload))
@@ -277,6 +291,23 @@ test.group('domínio das mensagens', () => {
     await assert.rejects(() => Segment.create(segment))
     await assert.rejects(() => Segment.create({ ...segment, position: 1, startMs: 2 }))
     await assert.rejects(() => Segment.create({ ...segment, position: 1, confidence: 1.1 }))
+  })
+
+  test('versões só saem junto com a mensagem (C19)', async ({ assert }) => {
+    const { message, version } = await fixture()
+    const record = await message({ status: 'em_revisao' })
+    const first = await version(record, 1)
+    const second = await version(record, 2)
+    record.approvedVersionId = second.id
+    await record.save()
+    for (const snapshot of [first, second]) {
+      await assert.rejects(() => snapshot.delete(), /Versão só sai com a mensagem/)
+      await assert.rejects(
+        () => db.from('versions').where('id', snapshot.id).delete(),
+        /Versão só sai com a mensagem/
+      )
+    }
+    assert.lengthOf(await db.from('versions').where('message_id', record.id), 2)
   })
 
   test('exclusão definitiva remove dependências, inclusive com versão aprovada', async ({

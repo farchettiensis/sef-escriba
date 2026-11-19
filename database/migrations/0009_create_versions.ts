@@ -26,10 +26,21 @@ export default class extends BaseSchema {
       BEGIN RAISE EXCEPTION 'Versão é imutável'; END; $$`)
     this.schema.raw(`CREATE TRIGGER versions_immutable BEFORE UPDATE ON versions
       FOR EACH ROW EXECUTE FUNCTION reject_version_update()`)
+    // Histórico só sai junto com a mensagem: a cascata roda depois de a mensagem sumir.
+    this.schema.raw(`CREATE FUNCTION reject_version_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF EXISTS (SELECT 1 FROM messages WHERE id = OLD.message_id) THEN
+          RAISE EXCEPTION 'Versão só sai com a mensagem';
+        END IF;
+        RETURN OLD;
+      END; $$`)
+    this.schema.raw(`CREATE TRIGGER versions_delete_with_message BEFORE DELETE ON versions
+      FOR EACH ROW EXECUTE FUNCTION reject_version_delete()`)
   }
   async down() {
     this.schema.raw('ALTER TABLE messages DROP CONSTRAINT messages_approved_version_fk')
     this.schema.dropTable('versions')
     this.schema.raw('DROP FUNCTION reject_version_update()')
+    this.schema.raw('DROP FUNCTION reject_version_delete()')
   }
 }

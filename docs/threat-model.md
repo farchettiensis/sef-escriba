@@ -488,8 +488,9 @@ está em vigor.
 
 - **C13 · Uma só consulta decide o que cada papel vê, e o que não vê é 404.** *Em vigor no domínio; Fase 1 integra as rotas.*
 
-  `visibleMessages(user)` (`app/services/message_visibility.ts`) devolve a query: revisor vê todas as não
-  excluídas; admin vê também a lixeira; leitor só vê não excluídas com status `aprovada` e versão aprovada.
+  `visibleMessages(user)` (`app/services/message_visibility.ts`) devolve a query: revisor e admin veem todas as
+  não excluídas; leitor, as não excluídas com versão aprovada, inclusive as que voltaram para revisão, e só a
+  versão aprovada. A lixeira só aparece com `{ trash: true }`, e só para admin.
   Desativados não veem nenhuma. `findVisibleOrFail` confere UUID antes da consulta e responde 404 para id
   inválido, inexistente ou fora desse escopo. Testes funcionais cobrem cada papel, lixeira e volta para revisão.
 
@@ -595,7 +596,8 @@ está em vigor.
 - **C19 · Versões são imutáveis, e salvar confere que ninguém salvou antes.** *Em vigor o esquema; Fase 1 integra o salvamento.*
 
   `versions` guarda instantâneos JSON de segmentos, com autor, data e número único por mensagem. O modelo
-  (`app/models/version.ts`) recusa `save` após criação e um trigger recusa UPDATE, inclusive por SQL direto.
+  (`app/models/version.ts`) recusa `save` após criação; triggers recusam UPDATE, inclusive por SQL direto, e
+  DELETE enquanto a mensagem existe.
   A FK composta garante que `messages.approved_version_id` pertence à própria mensagem; status `aprovada`
   exige esse vínculo. Voltar para revisão preserva o vínculo e o histórico. Testes funcionais conferem essas
   garantias e a remoção em cascata na exclusão definitiva.

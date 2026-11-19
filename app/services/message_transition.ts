@@ -1,7 +1,6 @@
 import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
-import type Message from '#models/message'
-import MessageModel from '#models/message'
+import Message from '#models/message'
 import { canTransition, type MessageStatus } from '#domain/message_status'
 
 export class MessageTransitionConflict extends Exception {
@@ -26,7 +25,7 @@ export async function transition(
     })
   }
   const updatedAt = DateTime.now()
-  const rows = await MessageModel.query({ client: message.$trx })
+  const rows = await Message.query({ client: message.$trx })
     .where('id', message.id)
     .where('status', from)
     .whereNull('deleted_at')

@@ -3,22 +3,33 @@ import Message from '#models/message'
 import type User from '#models/user'
 import { UUID } from '#domain/ids'
 
-/** Único escopo para consultas do acervo. Admin também alcança a lixeira. */
-export function visibleMessages(user: User) {
+export type VisibilityOptions = { trash?: boolean }
+
+/**
+ * Único escopo para consultas do acervo. Sem `trash`, ninguém vê excluídas; com `trash`, só admin vê a
+ * lixeira, e só ela. Leitor vê o que tem versão aprovada, inclusive o que voltou para revisão.
+ */
+export function visibleMessages(user: User, { trash = false }: VisibilityOptions = {}) {
   const query = Message.query()
   if (user.isDisabled) return query.whereRaw('false')
-  if (user.role === 'admin') return query
-  query.whereNull('messages.deleted_at')
-  if (user.role === 'revisor') return query
-  if (user.role === 'leitor') {
-    return query.where('messages.status', 'aprovada').whereNotNull('messages.approved_version_id')
+  if (trash) {
+    return user.role === 'admin'
+      ? query.whereNotNull('messages.deleted_at')
+      : query.whereRaw('false')
   }
+  query.whereNull('messages.deleted_at')
+  if (user.role === 'admin' || user.role === 'revisor') return query
+  if (user.role === 'leitor') return query.whereNotNull('messages.approved_version_id')
   return query.whereRaw('false')
 }
 
-export async function findVisibleOrFail(user: User, id: string): Promise<Message> {
+export async function findVisibleOrFail(
+  user: User,
+  id: string,
+  options: VisibilityOptions = {}
+): Promise<Message> {
   if (UUID.test(id)) {
-    const message = await visibleMessages(user).where('messages.id', id).first()
+    const message = await visibleMessages(user, options).where('messages.id', id).first()
     if (message) return message
   }
   throw new Exception('Mensagem não encontrada', { status: 404, code: 'E_MESSAGE_NOT_FOUND' })

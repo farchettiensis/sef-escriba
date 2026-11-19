@@ -58,6 +58,9 @@ export default class Message extends BaseModel {
   @column()
   declare attemptsToday: number
 
+  @column.date()
+  declare attemptsOn: DateTime | null
+
   @column.dateTime()
   declare editingSince: DateTime | null
 

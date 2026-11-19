@@ -24,13 +24,16 @@ export default class extends BaseSchema {
       table.timestamp('deleted_at', { useTz: true }).nullable().index()
       table.uuid('deleted_by').nullable().references('id').inTable('users')
       table.integer('attempts_today').notNullable().defaultTo(0)
+      // Dia (America/Sao_Paulo) a que attempts_today se refere; outro dia zera a contagem (C22).
+      table.date('attempts_on').nullable()
       table.timestamp('created_at', { useTz: true }).notNullable()
       table.timestamp('updated_at', { useTz: true }).notNullable()
     })
     this.schema.raw(`ALTER TABLE messages
       ADD CONSTRAINT messages_status_check CHECK (status IN ('enviando', 'enviada', 'processando', 'pronta', 'em_revisao', 'aprovada', 'falhou')),
       ADD CONSTRAINT messages_counters_check CHECK (size_bytes >= 0 AND duration_ms >= 0 AND position >= 0 AND draft_revision >= 0 AND attempts_today >= 0),
-      ADD CONSTRAINT messages_approval_check CHECK (status <> 'aprovada' OR approved_version_id IS NOT NULL)`)
+      ADD CONSTRAINT messages_approval_check CHECK (status <> 'aprovada' OR approved_version_id IS NOT NULL),
+      ADD CONSTRAINT messages_attempts_check CHECK (attempts_today = 0 OR attempts_on IS NOT NULL)`)
   }
   async down() {
     this.schema.dropTable('messages')
