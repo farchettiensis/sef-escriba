@@ -1,0 +1,77 @@
+import { randomUUID } from 'node:crypto'
+import { DateTime } from 'luxon'
+import { BaseModel, beforeCreate, column } from '@adonisjs/lucid/orm'
+import type { MessageStatus } from '#domain/message_status'
+
+export default class Message extends BaseModel {
+  @column({ isPrimary: true })
+  declare id: string
+
+  @column()
+  declare meetingId: string
+
+  @column()
+  declare title: string
+
+  @column()
+  declare status: MessageStatus
+
+  @column()
+  declare failureReason: string | null
+
+  @column()
+  declare originalKey: string
+
+  @column()
+  declare originalFilename: string
+
+  @column()
+  declare contentType: string
+
+  @column()
+  declare sizeBytes: number
+
+  @column()
+  declare durationMs: number | null
+
+  @column()
+  declare convertedKey: string | null
+
+  @column()
+  declare position: number
+
+  @column()
+  declare uploadedBy: string
+
+  @column()
+  declare approvedVersionId: string | null
+
+  @column()
+  declare draftRevision: number
+
+  @column()
+  declare editingBy: string | null
+
+  @column()
+  declare deletedBy: string | null
+
+  @column()
+  declare attemptsToday: number
+
+  @column.dateTime()
+  declare editingSince: DateTime | null
+
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+
+  @beforeCreate()
+  static assignId(record: Message) {
+    record.id ??= randomUUID()
+  }
+}

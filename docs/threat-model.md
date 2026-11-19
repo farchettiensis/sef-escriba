@@ -486,23 +486,28 @@ está em vigor.
 
 ## Acervo e papéis
 
-- **C13 · Uma só consulta decide o que cada papel vê, e o que não vê é 404.** *Fase 1.*
+- **C13 · Uma só consulta decide o que cada papel vê, e o que não vê é 404.** *Em vigor no domínio; Fase 1 integra as rotas.*
 
-  Uma função de domínio dá as mensagens visíveis a um usuário: revisor e admin veem todas as não excluídas; leitor,
-  só as que têm versão aprovada, e só a versão aprovada. Lista, leitura, URL do áudio, exportação, download e (na
-  Fase 4) busca passam por ela. Um id fora dela responde 404, não 403, para não confirmar que existe. Os ids são
-  UUID, conferidos antes da consulta.
+  `visibleMessages(user)` (`app/services/message_visibility.ts`) devolve a query: revisor vê todas as não
+  excluídas; admin vê também a lixeira; leitor só vê não excluídas com status `aprovada` e versão aprovada.
+  Desativados não veem nenhuma. `findVisibleOrFail` confere UUID antes da consulta e responde 404 para id
+  inválido, inexistente ou fora desse escopo. Testes funcionais cobrem cada papel, lixeira e volta para revisão.
 
-  Testes por papel em cada rota: um leitor pede o rascunho, o áudio do rascunho e a exportação do rascunho e recebe
-  404.
+  **Fase 1:** lista, leitura, URL do áudio, exportação e download usam esse escopo; leitura e exportação para
+  leitor usam exclusivamente os segmentos da versão aprovada, nunca o rascunho. Testes HTTP por papel entram
+  com essas rotas. Na Fase 4, a busca também passa pelo escopo.
 
   **Impede:** T1, T5.
 
-- **C14 · Cada ação exige o papel dela, no servidor.** *Fase 1.*
+- **C14 · Cada ação exige o papel dela, no servidor.** *Em vigor no domínio; Fase 1 integra as rotas.*
 
-  Enviar, editar, concluir edição, aprovar, renomear, excluir e reprocessar exigem revisor ou admin; excluir de vez
-  e restaurar exigem admin. Conferido em cada rota (`middleware.role`), não só escondido na tela. Testes com a
-  matriz papel por ação.
+  `canPerformMessageAction` (`app/domain/permissions.ts`) centraliza a matriz papel × ação: enviar, editar,
+  concluir edição, aprovar, exportar rascunho, renomear, excluir e reprocessar exigem revisor ou admin; excluir
+  de vez e restaurar exigem admin. Baixar áudio admite os três papéis, sempre depois de C13. Desativados não
+  podem agir. Testes unitários cobrem a matriz inteira.
+
+  **Fase 1:** as rotas conferem essa regra no servidor, além de `middleware.role`, e ganham testes HTTP.
+  Esconder botões na tela não autoriza nem protege uma ação.
 
   **Impede:** T5, T8.
 
@@ -562,7 +567,15 @@ está em vigor.
 
   **Impede:** T1, T5, T7, T16.
 
-- **C18 · O processamento é uma máquina de estados com transições condicionais.** *Fase 1.*
+- **C18 · O processamento é uma máquina de estados com transições condicionais.** *Em vigor a base do domínio; Fase 1 integra o worker.*
+
+  `app/domain/message_status.ts` define o grafo de transições. `transition(message, from, to)`
+  (`app/services/message_transition.ts`) faz `UPDATE` por id, estado esperado e `deleted_at IS NULL`, na
+  transação da instância quando houver. Transição inválida ou nenhuma linha alterada é conflito 409.
+  Testes cobrem o grafo, instância obsoleta, rollback, lixeira e `aprovada → em_revisao`. O banco limita os status.
+  Transcrições brutas têm unicidade por mensagem/motor e recusam UPDATE no banco e `save` após criação no modelo.
+
+  **Fase 1, com o worker:**
 
   - O job carrega só o id da mensagem; o worker relê tudo do banco.
   - Cada etapa começa com uma atualização condicional (`UPDATE … WHERE status = 'esperado'`) e só segue se ela pegou
@@ -579,14 +592,18 @@ está em vigor.
 
   **Impede:** T2, T12, T14, T18.
 
-- **C19 · Versões são imutáveis, e salvar confere que ninguém salvou antes.** *Fase 1.*
+- **C19 · Versões são imutáveis, e salvar confere que ninguém salvou antes.** *Em vigor o esquema; Fase 1 integra o salvamento.*
 
-  "Concluir edição" grava uma versão nova, com autor e data; nenhuma versão é alterada depois de gravada. Aprovar
-  marca uma versão como a aprovada; voltar para revisão não a apaga. O texto oficial é sempre uma versão inteira,
-  nunca os segmentos em edição.
+  `versions` guarda instantâneos JSON de segmentos, com autor, data e número único por mensagem. O modelo
+  (`app/models/version.ts`) recusa `save` após criação e um trigger recusa UPDATE, inclusive por SQL direto.
+  A FK composta garante que `messages.approved_version_id` pertence à própria mensagem; status `aprovada`
+  exige esse vínculo. Voltar para revisão preserva o vínculo e o histórico. Testes funcionais conferem essas
+  garantias e a remoção em cascata na exclusão definitiva.
 
-  O salvamento leva o número da revisão que o editor abriu; se outra pessoa salvou nesse meio-tempo, o servidor recusa
-  e a tela avisa, em vez de sobrescrever.
+  O esquema já tem `draft_revision` inteiro não negativo. **Fase 1, com o editor:** "Concluir edição" grava
+  uma nova versão e incrementa essa revisão na mesma transação; o salvamento confere a revisão que o editor
+  abriu, recusa conflito e a tela avisa. O texto oficial vem sempre da versão inteira, nunca dos segmentos em
+  edição. O campo sozinho ainda não implementa o salvamento concorrente.
 
   Para a aprovação alterada no lugar e a edição perdida sem aviso.
 
