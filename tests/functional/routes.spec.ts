@@ -11,6 +11,7 @@ import type { Role } from '#models/user'
 const PUBLIC: Record<string, string> = {
   'GET /up': 'saúde para o Railway, sem sessão nem banco',
   'GET /privacidade': 'a política de privacidade é pública (LGPD)',
+  'GET /sobre': 'descreve o app; é a página inicial da marca no Google',
   'GET /entrar': 'a porta de entrada',
   'GET /convite/:token': 'quem recebe um convite ainda não tem conta',
   'GET /auth/google/redirect': 'início do login com Google',

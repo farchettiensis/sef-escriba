@@ -55,19 +55,10 @@ test.group('/entrar', () => {
     assert.notInclude(response.text(), 'A autoridade cristã')
   })
 
-  test('/entrar descreve o Escriba e liga à política de privacidade (#7)', async ({
-    client,
-    assert,
-  }) => {
+  test('/entrar liga à página Sobre e à política de privacidade', async ({ client }) => {
     const response = await client.get('/entrar')
-    response.assertStatus(200)
-    const sobre = response.text().match(/<section class="entrada-sobre"[\s\S]*?<\/section>/)?.[0]
-    assert.exists(sobre, 'a página de entrada não pode ser só o login')
-    assert.include(sobre!, 'O que é o Escriba')
-    assert.include(sobre!, 'transcreve')
-    assert.include(sobre!, 'revisa')
-    assert.include(sobre!, 'convidados')
-    assert.include(sobre!, 'href="/privacidade"')
+    response.assertTextIncludes('<a href="/sobre">Sobre</a>')
+    response.assertTextIncludes('<a href="/privacidade">Privacidade</a>')
   })
 
   test('páginas trazem o favicon da SEF', async ({ client }) => {
@@ -80,6 +71,20 @@ test.group('/entrar', () => {
     const user = await makeUser({ email: 'maria@gmail.com', googleId: 'g-maria' })
     const response = await client.get('/entrar').loginAs(user).redirects(0)
     response.assertHeader('location', '/')
+  })
+})
+
+test.group('/sobre', () => {
+  test('sem sessão descreve o Escriba e liga à entrada e à privacidade (#7)', async ({
+    client,
+  }) => {
+    const response = await client.get('/sobre').redirects(0)
+    response.assertStatus(200)
+    response.assertTextIncludes('Transcrição e revisão')
+    response.assertTextIncludes('O Escriba transcreve as mensagens')
+    response.assertTextIncludes('só entram revisores e leitores convidados pela SEF')
+    response.assertTextIncludes('<a href="/privacidade">política de privacidade</a>')
+    response.assertTextIncludes('href="/entrar">Entrar</a>')
   })
 })
 

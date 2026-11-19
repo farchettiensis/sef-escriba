@@ -29,6 +29,9 @@ router.get('/privacidade', async ({ auth, view }) =>
   view.render('pages/privacidade', { signedIn: await auth.check() })
 )
 
+/* O que é o Escriba: pública; é a página inicial cadastrada no Google (#7). */
+router.get('/sobre', ({ view }) => view.render('pages/sobre'))
+
 /*
  * O papel do S3 com o disco local: só fora da produção, sem sessão, pela
  * assinatura (ADR 0010, C15). Com S3, ou em produção, não existem.
