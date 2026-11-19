@@ -41,4 +41,5 @@ Nenhuma tarefa está pronta sem o passo 2 verde.
 - Deploy no Railway, configuração em `.railway/railway.ts`: [docs/engenharia/deploy.md](docs/engenharia/deploy.md)
 - S3 na conta AWS `sef-escriba`: [docs/engenharia/aws.md](docs/engenharia/aws.md)
 - Login com Google: [docs/engenharia/google.md](docs/engenharia/google.md)
+- Domínio, DNS no Cloudflare e o e-mail `privacidade@`: [docs/engenharia/dns.md](docs/engenharia/dns.md)
 - Decisões: `docs/adr/`
