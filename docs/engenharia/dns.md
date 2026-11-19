@@ -20,12 +20,16 @@
 | raiz | MX | `route1`, `route2`, `route3.mx.cloudflare.net` | e-mail recebido |
 | raiz | TXT | `v=spf1 include:_spf.mx.cloudflare.net ~all` | SPF do Email Routing |
 | `cf2024-1._domainkey` | TXT | `v=DKIM1; …` | DKIM do Email Routing |
+| raiz | TXT | `google-site-verification=RoQ2bjpN…` | prova do domínio no Google Search Console, para a marca do login ([google.md](./google.md#marca-verificada)) |
 
 - **`escriba` fica em DNS only** (nuvem cinza). Com o proxy do Cloudflare (nuvem laranja), o certificado do Railway
   quebra. Os ajustes de bots, IA e SSL/TLS do Cloudflare valem só para registro com proxy: não se aplicam ao app
 - **Um SPF só na raiz.** Serviço novo que peça SPF na raiz (o Resend costuma pedir num subdomínio, `send`) entra na
   mesma linha, como mais um `include:`. Dois registros `v=spf1` invalidam os dois
 - MX, SPF e DKIM do Email Routing são travados pelo Cloudflare: mudam por lá, em Email Routing
+- **O TXT do Google não sai.** O Google confere de tempos em tempos; sem ele, o domínio deixa de estar comprovado e a
+  marca do login pode cair. Ele mora na raiz ao lado do SPF, em linha própria: são registros diferentes. Entrou pelo
+  Domain Connect (o Search Console pediu, o Cloudflare autorizou uma vez), não pelo painel
 
 ## E-mail `privacidade@`
 

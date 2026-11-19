@@ -91,8 +91,8 @@ repo"); o bucket e o usuário IAM ([aws.md](./aws.md)); o cliente OAuth
    - `railway ssh --service web -- node build/ace.js storage:check`: `armazenamento ok`
 8. **Primeiro admin**: `railway ssh --service web`, depois `node build/ace.js admin <seu e-mail Google>`. O
    primeiro login com Google nesse e-mail vincula a conta
-9. **Segunda pessoa**: como admin, criar um convite em `/admin/convites`, adicionar o e-mail aos Test users do
-   Google, mandar o link. A pessoa entra e completa o perfil
+9. **Segunda pessoa**: como admin, criar um convite em `/admin/convites` e mandar o link. A pessoa entra e completa
+   o perfil. Com o app publicado no Google, não há lista de teste a manter ([google.md](./google.md))
 
 ## Operação
 

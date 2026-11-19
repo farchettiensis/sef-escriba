@@ -1,6 +1,6 @@
 # Google (login)
 
-**Leia antes de** mexer no cliente OAuth, na tela de consentimento ou na lista de usuários de teste.
+**Leia antes de** mexer no cliente OAuth, na tela de consentimento ou na marca (Branding).
 
 O Escriba entra **só com Google** ([ADR 0004](../adr/0004-acesso-por-convite-com-google.md)). O cliente OAuth fica num projeto Google Cloud do autor. Quem
 pode entrar é decidido pelo Escriba (convite aceito ou admin pré-autorizado); o Google só prova de quem é a conta.
@@ -16,23 +16,21 @@ pode entrar é decidido pelo Escriba (convite aceito ou admin pré-autorizado); 
 
 APIs & Services, **OAuth consent screen** (Google Auth Platform):
 
-- **Branding**: nome do app `Escriba`, e-mail de suporte do autor, logo nenhum. Domínios autorizados: nenhum
-  enquanto o app estiver em `*.up.railway.app`; depois, `sefpatobranco.com.br`
-- **Audience**: tipo **External**, status **Testing**. Em teste, só os e-mails da lista de **Test users** entram
-  (até 100), e nenhuma verificação do Google é exigida. Basta para a SEF
+- **Branding**: nome do app `Escriba`, e-mail de suporte do autor, logo nenhum. Página inicial
+  `https://escriba.sefpatobranco.com.br/sobre`, política de privacidade `https://escriba.sefpatobranco.com.br/privacidade`,
+  termos de serviço nenhum. Domínio autorizado só `sefpatobranco.com.br`. Marca verificada (ver
+  [Marca verificada](#marca-verificada))
+- **Audience**: tipo **External**, status **In production** desde 19/11/2026. Qualquer conta Google chega ao
+  callback; quem entra continua sendo decidido pelo convite do Escriba
 - **Data access**: escopos `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`. Nenhum escopo
   sensível
 
-**Test users**: cada pessoa convidada precisa estar aqui **e** ter um convite no Escriba. Fluxo: o admin cria o
-convite no Escriba e adiciona o e-mail aqui. Sem a lista, o Google mostra "Access blocked" antes de chegar ao
-Escriba.
+**Test users**: não valem mais com o app publicado. A lista ficou com um e-mail; só voltaria a importar se o app
+voltasse para **Testing**, e aí cada pessoa convidada precisaria estar nela **e** ter convite no Escriba.
 
-> Publicar o app (status **In production**) dispensa a lista de teste. Com escopos básicos, a publicação não pede
-> verificação.
-
-> **Por que o Google mostra o domínio e não "Escriba".** Enquanto a marca (Branding) não é verificada, a tela do
-> Google diz "Fazer login no serviço <domínio>". O nome e o logo só aparecem depois da verificação da marca, que
-> pede domínio autorizado comprovado no Search Console, página inicial e política de privacidade no mesmo domínio.
+> Com escopos básicos, sem logo e com até 10 domínios, publicar o app não pede a verificação do app pelo Google. A
+> verificação da **marca** é outra coisa, e só existe com o app publicado: em **Testing** o Google diz que a
+> verificação "não é necessária" e a tela de login mostra o domínio no lugar do nome.
 
 ### 3. Cliente OAuth
 
@@ -55,18 +53,27 @@ ser exatamente a origem cadastrada aqui**, senão o Google responde `redirect_ur
 ### 4. Conferir
 
 1. Abrir `https://<app>/entrar`, **Entrar com Google**
-2. Uma conta que não está na lista de teste: o Google bloqueia
-3. Uma conta na lista, sem convite: volta para `/entrar` com "Seu acesso ainda não foi liberado"
+2. A tela do Google mostra o nome **Escriba** (não o domínio) e liga a política de privacidade
+3. Uma conta sem convite: volta para `/entrar` com "Seu acesso ainda não foi liberado"
 4. O admin (pré-autorizado por `node build/ace.js admin <email>`): entra
 
-## Quando o domínio chegar
+## Marca verificada
 
-O domínio é `escriba.sefpatobranco.com.br`, registrado no Registro.br, com o DNS no Cloudflare
-([dns.md](./dns.md)).
+Feito em 19/11/2026 (#7). A tela do Google mostra "Escriba" no lugar do domínio.
 
-1. Feito: redirect `https://escriba.sefpatobranco.com.br/auth/google/callback` e origem
-   `https://escriba.sefpatobranco.com.br` no cliente
-2. Feito: `APP_URL` no Railway aponta para o domínio, e o cliente só tem o URI do domínio
-3. Branding: domínio autorizado `sefpatobranco.com.br`, comprovado no Google Search Console (um registro TXT no
-   Cloudflare); página inicial e política de privacidade no domínio; **verificar a marca**
-4. Audience: **Publish app**
+- **Domínio comprovado** no [Google Search Console](https://search.google.com/search-console), propriedade do tipo
+  **Domínio** `sefpatobranco.com.br` (cobre todos os subdomínios), pela conta do autor que é dona do projeto
+  `sef-escriba`. A prova é o TXT `google-site-verification` na raiz ([dns.md](./dns.md)): **apagar o registro
+  desfaz a verificação**. O Google exige que quem comprova o domínio seja Owner ou Editor do projeto
+- **Página inicial é `/sobre`**, não `/` nem `/entrar`: o Google recusa página inicial que seja só login, e `/`
+  leva ao login. `/sobre` é pública, descreve o app e liga a política de privacidade. Mudar o texto dela pede
+  cuidado: precisa continuar dizendo o que o Escriba faz e para quem
+- **Todo domínio autorizado precisa estar comprovado.** O antigo `*.up.railway.app` saiu da lista: não há como
+  comprová-lo
+- **Mudar a marca** (nome, logo, página inicial, política) pede nova verificação. A primeira avaliação leva minutos;
+  o resultado aprovado vale 7 dias, e só aparece para as pessoas depois de **Publish branding**. Durante a
+  verificação, o Branding não pode ser editado
+- **Logo**: nenhum. Se um dia entrar, quadrado de 120×120 px, até 1 MB, e passa por nova verificação
+
+Requisitos do Google: [Brand verification requirements](https://support.google.com/cloud/answer/13464321) e
+[Manage app verification](https://support.google.com/cloud/answer/15549049).
