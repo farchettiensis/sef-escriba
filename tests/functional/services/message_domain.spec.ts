@@ -50,6 +50,10 @@ test.group('domínio das mensagens', () => {
   test('persiste os modelos e os valores iniciais', async ({ assert }) => {
     const { author, meeting, message } = await fixture()
     const record = await message()
+    assert.equal(record.status, 'enviando')
+    assert.equal(record.draftRevision, 0)
+    assert.equal(record.position, 0)
+    assert.equal(record.attemptsToday, 0)
     await record.refresh()
     assert.match(record.id, /^[0-9a-f-]{36}$/)
     assert.equal(meeting.heldOn.toISODate(), '2026-11-11')
@@ -77,6 +81,42 @@ test.group('domínio das mensagens', () => {
     assert.equal(segment.confidence, 0.75)
     assert.deepEqual(transcript.payload, { segments: [{ text: 'Texto' }] })
     assert.equal(record.uploadedBy, author.id)
+  })
+
+  test('criação preserva status e contadores explícitos', async ({ assert }) => {
+    const { message } = await fixture()
+    const record = await message({
+      status: 'falhou',
+      position: 2,
+      draftRevision: 3,
+      attemptsToday: 4,
+    })
+    assert.equal(record.status, 'falhou')
+    assert.equal(record.position, 2)
+    assert.equal(record.draftRevision, 3)
+    assert.equal(record.attemptsToday, 4)
+    await record.refresh()
+    assert.equal(record.status, 'falhou')
+    assert.equal(record.position, 2)
+    assert.equal(record.draftRevision, 3)
+    assert.equal(record.attemptsToday, 4)
+  })
+
+  test('transição preserva alterações pendentes sem salvá-las implicitamente', async ({
+    assert,
+  }) => {
+    const { message } = await fixture()
+    const record = await message()
+    record.title = 'Título pendente'
+    await transition(record, 'enviando', 'enviada')
+    const persisted = await Message.findOrFail(record.id)
+    assert.equal(persisted.title, 'Mensagem')
+    assert.equal(record.$dirty.title, 'Título pendente')
+    assert.notProperty(record.$dirty, 'status')
+    await record.save()
+    await record.refresh()
+    assert.equal(record.title, 'Título pendente')
+    assert.equal(record.status, 'enviada')
   })
 
   for (const role of ROLES) {

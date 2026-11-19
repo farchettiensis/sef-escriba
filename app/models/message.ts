@@ -71,7 +71,12 @@ export default class Message extends BaseModel {
   declare updatedAt: DateTime
 
   @beforeCreate()
-  static assignId(record: Message) {
+  static initialize(record: Message) {
     record.id ??= randomUUID()
+    // INSERT do Lucid devolve só o id; defaults SQL não hidratam esta instância.
+    record.status ??= 'enviando'
+    record.position ??= 0
+    record.draftRevision ??= 0
+    record.attemptsToday ??= 0
   }
 }
