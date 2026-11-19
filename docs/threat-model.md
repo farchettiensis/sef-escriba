@@ -441,9 +441,9 @@ está em vigor.
 
   No banco, compartilhado entre processos (`config/limiter.ts`, `start/limiter.ts`): retorno do Google, 20 por
   minuto por IP; convites criados ou reemitidos, 20 por hora por admin. O IP é o do cliente, confiando num salto de
-  proxy (`config/app.ts` `trustOneProxyHop`).
+  proxy (`config/app.ts` `trustOneProxyHop`). Envios aceitos, 15 por dia por pessoa (C22).
 
-  **Fase 1:** limites de envio e de reprocessamento (C22).
+  **Fase 1:** limite de reprocessamento (C22).
 
   Para força bruta e enxurradas. Não para, por desenho, trabalho espalhado entre muitos IPs.
 
@@ -453,9 +453,9 @@ está em vigor.
 
   `audit()` recebe a transação de quem chama (`app/services/audit.ts`), e a mudança e o registro entram juntos.
   Hoje: convites criados, revogados, reemitidos e aceitos; papéis; desativar e reativar; entradas; perfil; admin
-  concedido e revogado pelo comando, sem ator.
+  concedido e revogado pelo comando, sem ator. Envio confirmado (`message_uploaded`), sem o nome do arquivo.
 
-  **Fase 1:** envio, renomear, concluir edição (nova versão), aprovar, voltar para revisão, excluir, restaurar,
+  **Fase 1:** renomear, concluir edição (nova versão), aprovar, voltar para revisão, excluir, restaurar,
   excluir de vez, reprocessar. O registro guarda ids e o que mudou de estado, nunca o texto da mensagem.
 
   Ajuda a reconstruir o que uma sessão fez. Não identifica a pessoa por trás de uma sessão roubada, e quem escreve no
@@ -514,9 +514,10 @@ está em vigor.
 
 ## Envio, áudio e processamento
 
-- **C15 · O servidor escolhe onde e o quê se grava, e confere depois.** *Fase 1.*
+- **C15 · O servidor escolhe onde e o quê se grava, e confere depois.** *Em vigor no envio (`app/services/uploads.ts`); a limpeza periódica entra com o worker (#20).*
 
-  - O pedido de envio informa nome, tamanho e tipo. O servidor recusa extensão fora da lista (mp3, m4a, ogg, opus,
+  - O pedido de envio informa nome, tamanho e data da reunião; o tipo sai da extensão, pela tabela do servidor
+    (`app/domain/audio_formats.ts`), nunca do navegador. O servidor recusa extensão fora da lista (mp3, m4a, ogg, opus,
     wav, aac, mp4) e tamanho acima de 100 MB, cria a mensagem em `enviando` e devolve uma URL de PUT assinada para
     uma chave que ele mesmo monta a partir do id: `mensagens/<uuid>/original.<ext>`. O nome original do arquivo é
     só metadado; nunca entra numa chave.
@@ -640,7 +641,8 @@ está em vigor.
 
 - **C22 · Limites de gasto.** *Fase 1.*
 
-  - Envios: 30 arquivos por pessoa por dia (C9). O acervo antigo entra em lotes.
+  - Envios: 15 arquivos por pessoa por dia (C9), contados quando o pedido passa na validação, numa janela de 24 h
+    (`start/limiter.ts`). Uma reunião rende uns 8 áudios; o acervo antigo entra em lotes.
   - Duração por arquivo: 90 minutos (C16). Tamanho: 100 MB (C15).
   - "Tentar de novo" e "reprocessar": 5 por mensagem por dia.
   - Worker com concorrência 1 e tentativas limitadas (C18).

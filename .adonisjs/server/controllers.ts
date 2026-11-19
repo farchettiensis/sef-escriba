@@ -11,4 +11,5 @@ export const controllers = {
   Auth: () => import('#controllers/auth_controller'),
   LocalFiles: () => import('#controllers/local_files_controller'),
   Profile: () => import('#controllers/profile_controller'),
+  Uploads: () => import('#controllers/uploads_controller'),
 }

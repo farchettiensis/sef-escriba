@@ -3,6 +3,9 @@
     <a class="marca" href="/"><img src="/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
     <nav class="navegacao" aria-label="Principal">
       <a href="/" {{ html.attrs({ 'aria-current': current === 'acervo' ? 'page' : undefined }) }}>Acervo</a>
+      @if(auth.user.role === 'admin' || auth.user.role === 'revisor')
+        <a href="/enviar" {{ html.attrs({ 'aria-current': current === 'enviar' ? 'page' : undefined }) }}>Enviar áudios</a>
+      @end
       @if(auth.user.role === 'admin')
         <a href="/admin/convites" {{ html.attrs({ 'aria-current': current === 'convites' ? 'page' : undefined }) }}>Convites</a>
         <a href="/admin/usuarios" {{ html.attrs({ 'aria-current': current === 'usuarios' ? 'page' : undefined }) }}>Pessoas</a>

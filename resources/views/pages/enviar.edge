@@ -1,0 +1,78 @@
+@layout.app({ title: 'Enviar áudios', current: 'enviar' })
+  <div class="cabecalho-pagina">
+    <div>
+      <h1>Enviar áudios</h1>
+      <p>Cada arquivo vira uma mensagem. Confira a data da reunião antes de enviar.</p>
+    </div>
+  </div>
+
+  @if(!enabled)
+    {{-- Produção sem S3 (C15, ADR 0010): a página diz por quê e não deixa escolher arquivos. --}}
+    <div class="aviso aviso-atencao envio-aviso" role="status">
+      <p><strong>O envio está desligado por enquanto.</strong> O lugar onde o Escriba guarda os áudios ainda não está pronto. Sem ele, um arquivo enviado agora se perderia na próxima atualização do sistema. O acervo continua aberto para leitura; avisaremos quando o envio voltar.</p>
+    </div>
+    <div class="soltar" aria-disabled="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <strong>Envio desligado</strong>
+      <p>{{ formats }}, até 100 MB e 90 minutos cada.</p>
+      <span class="botao botao-secundario" aria-disabled="true">Escolher arquivos</span>
+    </div>
+  @else
+    <div
+      id="envio"
+      data-extensoes="{{ extensions }}"
+      data-formatos="{{ formats }}"
+      data-max-bytes="{{ maxBytes }}"
+      data-hoje="{{ today }}"
+      data-por-dia="{{ perDay }}"
+    >
+      <div class="aviso aviso-erro envio-aviso" role="alert" data-aviso-falhas hidden>
+        <p><strong data-falhas-titulo></strong> Os outros seguiram normalmente. Use “Tentar de novo” em cada um; se fechar esta página antes, será preciso escolher esses arquivos outra vez.</p>
+      </div>
+
+      <label class="soltar" for="arquivos" data-soltar>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        <strong>Arraste os áudios para cá</strong>
+        <p>ou toque para escolher no celular ou no computador. {{ formats }}, até 100 MB e 90 minutos cada. Até {{ perDay }} áudios por pessoa por dia.</p>
+        <span class="botao botao-secundario">Escolher arquivos</span>
+        <input id="arquivos" class="sr-only" type="file" multiple accept="audio/*,video/mp4,.opus,.m4a">
+      </label>
+
+      <ul class="arquivos" data-lista hidden></ul>
+
+      <div class="envio-rodape" data-rodape hidden>
+        <p data-resumo></p>
+        <button class="botao botao-primario" type="button" data-enviar>Enviar</button>
+      </div>
+
+      <div class="aviso" role="status" data-concluido hidden>
+        <p><strong data-concluido-titulo></strong> Esta lista mostra só os arquivos deste envio. Tudo o que já foi enviado fica no acervo: lá elas aparecem como “Processando” e passam a “Pronta para revisão” quando a transcrição terminar. A data da reunião ainda pode ser corrigida na revisão.</p>
+      </div>
+    </div>
+
+    <template id="modelo-arquivo">
+      <li class="arquivo">
+        <span class="arquivo-nome"><span data-nome></span><small data-meta></small></span>
+        <div class="campo" data-campo-data>
+          <label>Data da reunião</label>
+          <input type="date" data-data required>
+        </div>
+        <div class="data-fixa" data-data-fixa hidden><span class="rotulo">Reunião</span><span data-data-texto></span></div>
+        <span class="arquivo-motivo" data-motivo hidden><span data-motivo-titulo></span><span data-motivo-detalhe></span></span>
+        <div class="progresso" data-progresso>
+          <span data-progresso-texto>Aguardando</span>
+          <div class="trilha"><div class="feito" data-progresso-barra></div></div>
+        </div>
+        <span class="estado estado-processando" data-enviada hidden>Processando</span>
+        <div class="acoes-arquivo">
+          <button class="botao botao-secundario botao-pequeno" type="button" data-tentar hidden>Tentar de novo</button>
+          <button class="botao botao-discreto botao-pequeno" type="button" data-remover>Remover</button>
+          <a class="botao botao-discreto botao-pequeno" href="/" data-ver hidden>Ver no acervo</a>
+        </div>
+      </li>
+    </template>
+
+    <script src="/js/csrf.js" defer></script>
+    <script src="/js/enviar.js" defer></script>
+  @end
+@end

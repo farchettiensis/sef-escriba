@@ -131,7 +131,7 @@
     <label class="soltar" for="arquivos" data-quando="vazio arquivos enviado recusado limite interrompido" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <strong>Arraste os áudios para cá</strong>
-      <p>ou toque para escolher no celular ou no computador. MP3, M4A, OGG, OPUS, WAV, AAC ou MP4, até 100 MB e 60 minutos cada.</p>
+      <p>ou toque para escolher no celular ou no computador. MP3, M4A, OGG, OPUS, WAV, AAC ou MP4, até 100 MB e 90 minutos cada.</p>
       <span class="botao botao-secundario">Escolher arquivos</span>
       <input id="arquivos" class="sr-only" type="file" multiple accept="audio/*,video/mp4">
     </label>
@@ -139,7 +139,7 @@
     <div class="soltar" aria-disabled="true" data-quando="desligado" hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
       <strong>Envio desligado</strong>
-      <p>MP3, M4A, OGG, OPUS, WAV, AAC ou MP4, até 100 MB e 60 minutos cada.</p>
+      <p>MP3, M4A, OGG, OPUS, WAV, AAC ou MP4, até 100 MB e 90 minutos cada.</p>
       <span class="botao botao-secundario" aria-disabled="true">Escolher arquivos</span>
     </div>
 
@@ -245,7 +245,7 @@
       <!-- Limite de envios por pessoa por dia (C9, C22). -->
       <li class="arquivo arquivo-recusado" data-quando="limite" hidden>
         <span class="arquivo-nome">gravacao.m4a<small>27 min · 25,8 MB</small></span>
-        <span class="arquivo-motivo">Limite do dia atingido<span>Cada pessoa envia até 30 áudios por dia. Este pode ser enviado amanhã.</span></span>
+        <span class="arquivo-motivo">Limite do dia atingido<span>Cada pessoa envia até 15 áudios por dia. Tente de novo em 6 horas.</span></span>
         <div class="acoes-arquivo"><button class="botao botao-discreto botao-pequeno">Remover</button></div>
       </li>
     </ul>
@@ -261,7 +261,7 @@
     </div>
 
     <div class="envio-rodape" data-quando="limite" hidden>
-      <p>2 arquivos, 27 minutos. Hoje você já enviou 28 áudios; o terceiro fica para amanhã.</p>
+      <p>2 arquivos, 27 minutos. O terceiro passou do limite do dia.</p>
       <button class="botao botao-primario">Enviar 2 mensagens</button>
     </div>
 

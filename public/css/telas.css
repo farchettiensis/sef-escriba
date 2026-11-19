@@ -277,6 +277,63 @@
   font-size: var(--t-sm);
 }
 
+/* Arquivo recusado ou que não chegou: o nome continua, o motivo ocupa o lugar da data e do progresso. */
+.arquivo-recusado {
+  border-left: 4px solid var(--vermelho);
+}
+
+.arquivo-motivo {
+  grid-column: span 2;
+  display: grid;
+  gap: 0.15rem;
+  font-size: var(--t-sm);
+  color: var(--vermelho);
+}
+
+.arquivo-motivo span:last-child {
+  color: var(--tinta-suave);
+}
+
+.arquivo .acoes-arquivo {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: flex-end;
+}
+
+/* Progresso parado: a trilha mostra até onde foi, em vermelho. */
+.progresso-parado {
+  grid-column: span 2;
+  color: var(--vermelho);
+  font-size: var(--t-sm);
+}
+
+.progresso-parado .trilha .feito {
+  background: var(--vermelho);
+}
+
+/* Envio desligado (produção sem S3): a área de soltar continua visível, apagada e sem ação. */
+.soltar[aria-disabled='true'] {
+  border-style: solid;
+  border-color: var(--linha);
+  background: var(--papel);
+  color: var(--tinta-fraca);
+  cursor: not-allowed;
+}
+
+.soltar[aria-disabled='true'] svg,
+.soltar[aria-disabled='true'] strong {
+  color: var(--tinta-fraca);
+}
+
+.soltar[aria-disabled='true'] .botao {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.envio-aviso {
+  margin-bottom: 1.5rem;
+}
+
 /* ---------- leitura ---------- */
 
 .leitura {
@@ -921,6 +978,15 @@
 
   .arquivo {
     grid-template-columns: 1fr;
+  }
+
+  .arquivo-motivo,
+  .progresso-parado {
+    grid-column: auto;
+  }
+
+  .arquivo .acoes-arquivo {
+    justify-content: center;
   }
 
   .form-convite {

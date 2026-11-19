@@ -4,6 +4,8 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
+    'local_files.upload': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'local_files.read': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'auth.show_sign_in': { paramsTuple?: []; params?: {} }
     'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.redirect': { paramsTuple?: []; params?: {} }
@@ -11,6 +13,9 @@ export type ScannedRoutes = {
     'auth.sign_out': { paramsTuple?: []; params?: {} }
     'profile.show': { paramsTuple?: []; params?: {} }
     'profile.update': { paramsTuple?: []; params?: {} }
+    'uploads.show': { paramsTuple?: []; params?: {} }
+    'uploads.store': { paramsTuple?: []; params?: {} }
+    'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_invitations.store': { paramsTuple?: []; params?: {} }
     'admin_invitations.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -21,26 +26,35 @@ export type ScannedRoutes = {
     'admin_users.enable': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
+    'local_files.read': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'auth.show_sign_in': { paramsTuple?: []; params?: {} }
     'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.redirect': { paramsTuple?: []; params?: {} }
     'auth.callback': { paramsTuple?: []; params?: {} }
     'profile.show': { paramsTuple?: []; params?: {} }
+    'uploads.show': { paramsTuple?: []; params?: {} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_users.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
+    'local_files.read': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'auth.show_sign_in': { paramsTuple?: []; params?: {} }
     'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.redirect': { paramsTuple?: []; params?: {} }
     'auth.callback': { paramsTuple?: []; params?: {} }
     'profile.show': { paramsTuple?: []; params?: {} }
+    'uploads.show': { paramsTuple?: []; params?: {} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_users.index': { paramsTuple?: []; params?: {} }
+  }
+  PUT: {
+    'local_files.upload': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   POST: {
     'auth.sign_out': { paramsTuple?: []; params?: {} }
     'profile.update': { paramsTuple?: []; params?: {} }
+    'uploads.store': { paramsTuple?: []; params?: {} }
+    'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.store': { paramsTuple?: []; params?: {} }
     'admin_invitations.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.reissue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
