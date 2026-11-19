@@ -1,0 +1,177 @@
+import { test } from '@japa/runner'
+import {
+  GROQ_MODEL,
+  GROQ_URL,
+  GroqClient,
+  GroqError,
+  MAX_RESPONSE_BYTES,
+  parseTranscript,
+} from '#services/groq_client'
+import { fakeGroq, groqFixture, groqReplying } from '#tests/groq_fake'
+
+/* B7, C21: o cliente da Groq contra respostas gravadas. */
+
+const AUDIO = new Uint8Array([79, 103, 103, 83])
+
+async function kindOf(promise: Promise<unknown>) {
+  const error = await failure(promise)
+  return error.kind
+}
+
+async function failure(promise: Promise<unknown>) {
+  try {
+    await promise
+  } catch (error) {
+    if (error instanceof GroqError) return error
+    throw error
+  }
+  throw new Error('expected a GroqError')
+}
+
+test.group('cliente da Groq (C21)', () => {
+  test('manda só o áudio e os parâmetros fixos, ao endereço fixo', async ({ assert }) => {
+    const { client, calls } = await groqReplying('sucesso')
+    await client.transcribe(AUDIO)
+
+    assert.lengthOf(calls, 1)
+    const [{ url, init, form }] = calls
+    assert.equal(url, GROQ_URL)
+    assert.equal(new URL(url).host, 'api.groq.com')
+    assert.equal(init.method, 'POST')
+    assert.equal(init.redirect, 'error')
+    assert.instanceOf(init.signal, AbortSignal)
+    assert.equal((init.headers as Record<string, string>).authorization, 'Bearer gsk_teste')
+
+    assert.sameMembers(
+      [...form.keys()],
+      ['file', 'model', 'response_format', 'language', 'timestamp_granularities[]', 'temperature']
+    )
+    assert.equal(form.get('model'), GROQ_MODEL)
+    assert.equal(form.get('response_format'), 'verbose_json')
+    assert.equal(form.get('language'), 'pt')
+    assert.equal(form.get('timestamp_granularities[]'), 'segment')
+    const file = form.get('file') as File
+    assert.equal(file.name, 'audio.ogg')
+    assert.deepEqual(new Uint8Array(await file.arrayBuffer()), AUDIO)
+  })
+
+  test('devolve a resposta conferida, sem os campos que não usa', async ({ assert }) => {
+    const { client } = await groqReplying('sucesso')
+    const transcript = await client.transcribe(AUDIO)
+
+    assert.equal(transcript.duration, 12.5)
+    assert.lengthOf(transcript.segments, 3)
+    assert.deepEqual(transcript.segments[0], {
+      start: 0,
+      end: 4.2,
+      text: ' Boa noite, meus irmãos.',
+      avg_logprob: -0.10536051565782628,
+      no_speech_prob: 0.01,
+    })
+    assert.notProperty(transcript, 'x_groq')
+  })
+
+  test('429 e 5xx são passageiros; a fila tenta de novo', async ({ assert }) => {
+    const limited = await groqReplying('erro_429', 429)
+    const error = await failure(limited.client.transcribe(AUDIO))
+    assert.equal(error.kind, 'retry')
+    assert.equal(error.status, 429)
+
+    const down = fakeGroq(() => new Response('<html>bad gateway</html>', { status: 502 }))
+    assert.equal(await kindOf(down.client.transcribe(AUDIO)), 'retry')
+  })
+
+  test('400 é recusa; 401 é acesso; nenhum traz o corpo da resposta', async ({ assert }) => {
+    const refused = await groqReplying('erro_400', 400)
+    const error = await failure(refused.client.transcribe(AUDIO))
+    assert.equal(error.kind, 'refused')
+    assert.notInclude(error.message, 'segredo')
+    assert.notInclude(error.message, 'valid media')
+
+    const denied = fakeGroq(() => new Response('{}', { status: 401 }))
+    assert.equal(await kindOf(denied.client.transcribe(AUDIO)), 'unauthorized')
+  })
+
+  test('resposta malformada, não JSON ou grande demais é falha da etapa', async ({ assert }) => {
+    const malformed = await groqReplying('malformada')
+    assert.equal(await kindOf(malformed.client.transcribe(AUDIO)), 'malformed')
+
+    const html = fakeGroq(() => new Response('<html></html>', { status: 200 }))
+    assert.equal(await kindOf(html.client.transcribe(AUDIO)), 'malformed')
+
+    const huge = fakeGroq(() => new Response(new Uint8Array(MAX_RESPONSE_BYTES + 1)))
+    assert.equal(await kindOf(huge.client.transcribe(AUDIO)), 'malformed')
+
+    /* Sem Content-Length, o limite vale na leitura. */
+    const chunk = new Uint8Array(1024 * 1024)
+    let sent = 0
+    const stream = new ReadableStream({
+      pull(controller) {
+        if (sent > MAX_RESPONSE_BYTES) return controller.close()
+        sent += chunk.byteLength
+        controller.enqueue(chunk)
+      },
+    })
+    const endless = fakeGroq(() => new Response(stream))
+    assert.equal(await kindOf(endless.client.transcribe(AUDIO)), 'malformed')
+    assert.isAtMost(sent, MAX_RESPONSE_BYTES + 2 * chunk.byteLength)
+  })
+
+  test('rede fora, ou tempo esgotado, é passageiro', async ({ assert }) => {
+    const offline = fakeGroq(() => {
+      throw new TypeError('fetch failed')
+    })
+    assert.equal(await kindOf(offline.client.transcribe(AUDIO)), 'retry')
+
+    const slow = new GroqClient({
+      apiKey: () => 'gsk_teste',
+      timeoutMs: 20,
+      fetch: (_url, init) =>
+        new Promise((_resolve, reject) =>
+          init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason))
+        ),
+    })
+    assert.equal(await kindOf(slow.transcribe(AUDIO)), 'retry')
+  })
+
+  test('sem chave, nem chama', async ({ assert }) => {
+    const { client, calls } = fakeGroq(() => new Response('{}'), { apiKey: undefined })
+    assert.equal(await kindOf(client.transcribe(AUDIO)), 'unconfigured')
+    assert.lengthOf(calls, 0)
+  })
+})
+
+test.group('esquema da resposta (C21)', () => {
+  const valid = async () => JSON.parse(await groqFixture('sucesso'))
+
+  test('aceita a resposta gravada', async ({ assert }) => {
+    const transcript = await parseTranscript(await valid())
+    assert.lengthOf(transcript.segments, 3)
+  })
+
+  test('recusa fim antes do início, fora de ordem e depois da duração', async ({ assert }) => {
+    const cases: Array<(body: any) => void> = [
+      (body) => (body.segments[0].end = -1),
+      (body) => (body.segments[2].end = 4),
+      (body) => (body.segments[2].start = 1),
+      (body) => (body.segments[2].end = 15),
+      (body) => (body.segments[0].avg_logprob = 0.5),
+      (body) => (body.segments[0].start = '0'),
+      (body) => delete body.segments,
+      (body) => (body.text = 42),
+    ]
+    for (const change of cases) {
+      const body = await valid()
+      change(body)
+      await assert.rejects(() => parseTranscript(body), GroqError)
+    }
+    await assert.rejects(() => parseTranscript(null), GroqError)
+  })
+
+  test('aceita um fim até 2 s depois da duração', async ({ assert }) => {
+    const body = await valid()
+    body.segments[2].end = 14
+    const transcript = await parseTranscript(body)
+    assert.lengthOf(transcript.segments, 3)
+  })
+})

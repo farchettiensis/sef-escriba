@@ -21,6 +21,7 @@ const ProfileController = () => import('#controllers/profile_controller')
 const AdminInvitationsController = () => import('#controllers/admin/invitations_controller')
 const AdminUsersController = () => import('#controllers/admin/users_controller')
 const UploadsController = () => import('#controllers/uploads_controller')
+const MessagesController = () => import('#controllers/messages_controller')
 
 /* Saúde para o Railway: sem auth, sem banco. */
 router.get('/up', ({ response }) => response.type('text/plain').send('ok'))
@@ -53,12 +54,15 @@ router
     router.get('/perfil', [ProfileController, 'show'])
     router.post('/perfil', [ProfileController, 'update'])
 
-    /* Envio (C14, C15): revisor e admin; o controlador confere a ação de novo. */
+    /* Envio e reprocessamento (C14, C15): revisor e admin; o controlador confere a ação de novo. */
     router
       .group(() => {
         router.get('/enviar', [UploadsController, 'show'])
         router.post('/enviar/arquivos', [UploadsController, 'store'])
         router.post('/enviar/arquivos/:id/confirmar', [UploadsController, 'confirm'])
+
+        /* "Tentar de novo" (C22): 5 por mensagem por dia. */
+        router.post('/mensagens/:id/tentar-de-novo', [MessagesController, 'retry'])
       })
       .where('id', { match: UUID })
       .use(middleware.role(['admin', 'revisor']))

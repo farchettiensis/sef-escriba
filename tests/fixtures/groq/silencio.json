@@ -1,0 +1,8 @@
+{
+  "task": "transcribe",
+  "language": "Portuguese",
+  "duration": 3.0,
+  "text": "",
+  "segments": [],
+  "x_groq": { "id": "req_01silencio" }
+}

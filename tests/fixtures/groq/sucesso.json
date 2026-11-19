@@ -1,0 +1,45 @@
+{
+  "task": "transcribe",
+  "language": "Portuguese",
+  "duration": 12.5,
+  "text": " Boa noite, meus irmãos. Que a paz do Senhor esteja convosco.",
+  "segments": [
+    {
+      "id": 0,
+      "seek": 0,
+      "start": 0,
+      "end": 4.2,
+      "text": " Boa noite, meus irmãos.",
+      "tokens": [50365, 22164, 15799, 11, 13361, 41391, 13, 50575],
+      "temperature": 0,
+      "avg_logprob": -0.10536051565782628,
+      "compression_ratio": 1.1,
+      "no_speech_prob": 0.01
+    },
+    {
+      "id": 1,
+      "seek": 0,
+      "start": 4.2,
+      "end": 5.0,
+      "text": "   ",
+      "tokens": [50575, 50615],
+      "temperature": 0,
+      "avg_logprob": -1.2,
+      "compression_ratio": 1,
+      "no_speech_prob": 0.9
+    },
+    {
+      "id": 2,
+      "seek": 0,
+      "start": 5.0,
+      "end": 12.5,
+      "text": " Que a paz do Senhor esteja convosco.",
+      "tokens": [50615, 4410, 257, 31957, 360, 29696, 33358, 3754, 4598, 13, 51040],
+      "temperature": 0,
+      "avg_logprob": -0.6931471805599453,
+      "compression_ratio": 1.2,
+      "no_speech_prob": 0.02
+    }
+  ],
+  "x_groq": { "id": "req_01fixture" }
+}

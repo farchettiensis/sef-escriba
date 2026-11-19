@@ -1,0 +1,7 @@
+{
+  "error": {
+    "message": "Rate limit reached for model `whisper-large-v3` in organization `org_fixture` on seconds of audio per hour (ASPH): Limit 7200, Used 7100, Requested 750. Please try again in 7m.",
+    "type": "tokens",
+    "code": "rate_limit_exceeded"
+  }
+}

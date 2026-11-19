@@ -1,5 +1,6 @@
 import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Message from '#models/message'
 import { canTransition, type MessageStatus } from '#domain/message_status'
 
@@ -41,24 +42,26 @@ export async function transition(
 type JobChanges = Partial<{
   status: MessageStatus
   failureReason: string | null
-  convertedKey: string
-  durationMs: number
+  convertedKey: string | null
+  durationMs: number | null
 }>
 
 /**
  * A escrita de um job (C18): só se a mensagem ainda estiver em `status` e
  * fora da lixeira. Devolve se pegou a linha; zero linhas não é erro aqui:
- * quem chega atrasado (job velho, varredura) só não escreve.
+ * quem chega atrasado (job velho, varredura) só não escreve. Com `trx`, a
+ * escrita entra na transação de quem chama.
  */
 export async function updateIfStatus(
   messageId: string,
   status: MessageStatus,
-  changes: JobChanges
+  changes: JobChanges,
+  trx?: TransactionClientContract
 ): Promise<boolean> {
   if (changes.status !== undefined && !canTransition(status, changes.status)) {
     throw new Error(`cannot move a message from ${status} to ${changes.status}`)
   }
-  const rows = await Message.query()
+  const rows = await Message.query({ client: trx })
     .where('id', messageId)
     .where('status', status)
     .whereNull('deleted_at')

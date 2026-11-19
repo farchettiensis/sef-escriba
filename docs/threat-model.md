@@ -445,7 +445,7 @@ está em vigor.
   minuto por IP; convites criados ou reemitidos, 20 por hora por admin. O IP é o do cliente, confiando num salto de
   proxy (`config/app.ts` `trustOneProxyHop`). Envios aceitos, 15 por dia por pessoa (C22).
 
-  **Fase 1:** limite de reprocessamento (C22).
+  O limite de reprocessamento (C22) não passa por aqui: é por mensagem, na própria linha (`app/services/retry.ts`).
 
   Para força bruta e enxurradas. Não para, por desenho, trabalho espalhado entre muitos IPs.
 
@@ -581,7 +581,7 @@ está em vigor.
 
   **Impede:** T1, T5, T7, T16.
 
-- **C18 · O processamento é uma máquina de estados com transições condicionais.** *Em vigor a base do domínio e o worker (`app/jobs/`, #20); a transcrição entra com a #21.*
+- **C18 · O processamento é uma máquina de estados com transições condicionais.** *Em vigor (`app/jobs/`, `app/services/audio_preparation.ts`, `app/services/transcription.ts`).*
 
   `app/domain/message_status.ts` define o grafo de transições. `transition(message, from, to)`
   (`app/services/message_transition.ts`) faz `UPDATE` por id, estado esperado e `deleted_at IS NULL`, na
@@ -597,8 +597,9 @@ está em vigor.
     a linha. Uma etapa grava segmentos só enquanto a mensagem está em `processando`: depois que alguém abriu a
     revisão, nenhum job escreve no texto.
   - O resultado bruto do motor é gravado uma vez, imutável, antes de virar segmentos; repetir a etapa reaproveita o
-    bruto em vez de chamar a Groq de novo.
-  - Tentativas limitadas (3, com espera crescente); erro 4xx do fornecedor não se repete.
+    bruto em vez de chamar a Groq de novo. A transcrição entra na fila na mesma transação que grava o convertido.
+  - Tentativas limitadas (3, com espera crescente); erro 4xx do fornecedor não se repete (o 429 se repete, com espera).
+    Resposta fora do esquema também não: a etapa vai para `falhou`.
   - Uma mensagem em `processando` sem progresso por 2 horas vai para `falhou` com o motivo, e "tentar de novo"
     reaparece. Uma em `enviada` parada há 10 minutos volta para a fila; a deduplicação impede um segundo job.
   - Concorrência do worker: 1.
@@ -639,8 +640,8 @@ está em vigor.
 
   **Impede:** T9, T13.
 
-- **C21 · Chamadas aos fornecedores: endereço fixo, tempo máximo, resposta conferida.** *Fase 1 (Groq); Fase 3
-  (Anthropic).*
+- **C21 · Chamadas aos fornecedores: endereço fixo, tempo máximo, resposta conferida.** *Em vigor para a Groq
+  (`app/services/groq_client.ts`); Fase 3 (Anthropic).*
 
   Endereço HTTPS fixo no código; tempo máximo por chamada; resposta validada por esquema (texto, segmentos com início
   e fim em ordem e dentro da duração, confiança entre 0 e 1) e com tamanho limitado; resposta fora do esquema é
@@ -648,16 +649,21 @@ está em vigor.
   a chave. O motor recebe o áudio convertido e o glossário, nunca metadados nem e-mails
   ([ADR 0001](adr/0001-fornecedores-e-dados.md)).
 
+  Na Groq: `https://api.groq.com`, sem seguir redirecionamento; 5 minutos por chamada; resposta até 10 MB e 5000
+  segmentos, conferida por esquema Vine. O arquivo vai com nome fixo (`audio.ogg`). O log leva só o status e o id do
+  pedido; o motivo guardado é um texto fixo por tipo de falha. Ainda sem glossário: ele chega com a Fase 3.
+
   Para a resposta enorme ou malformada, o worker preso, e a chave num erro.
 
   **Impede:** T12, T13.
 
-- **C22 · Limites de gasto.** *Fase 1.*
+- **C22 · Limites de gasto.** *Em vigor, menos o limite no painel da Groq, que espera a chave.*
 
   - Envios: 15 arquivos por pessoa por dia (C9), contados quando o pedido passa na validação, numa janela de 24 h
     (`start/limiter.ts`). Uma reunião rende uns 8 áudios; o acervo antigo entra em lotes.
   - Duração por arquivo: 90 minutos (C16). Tamanho: 100 MB (C15).
-  - "Tentar de novo" e "reprocessar": 5 por mensagem por dia.
+  - "Tentar de novo" e "reprocessar": 5 por mensagem por dia, contados em `attempts_today` com o dia de
+    `America/Sao_Paulo` em `attempts_on`, num único UPDATE condicional (`app/services/retry.ts`).
   - Worker com concorrência 1 e tentativas limitadas (C18).
   - Orçamentos com alerta: AWS (US$ 5, em vigor, `docs/engenharia/aws.md`); limite de gasto no painel da Groq, quando
     a chave existir.

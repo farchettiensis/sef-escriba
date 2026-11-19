@@ -166,6 +166,13 @@ export class AudioStorage {
     await this.disk().copyFromFs(source, key, { contentType: contentTypeOfKey(key) })
   }
 
+  /** O convertido inteiro em memória (até uns 15 MB), para mandar à transcrição. */
+  async readConverted(key: string): Promise<Uint8Array<ArrayBuffer>> {
+    messageKey(key)
+    /* Uma cópia num ArrayBuffer próprio, como o `Blob` do fetch pede. */
+    return new Uint8Array(await this.disk().getBytes(key))
+  }
+
   async #assertEtag(key: string, etag: string): Promise<void> {
     const inspection = await this.inspect(key)
     if (!inspection.exists) throw new OriginalUnavailable('missing')

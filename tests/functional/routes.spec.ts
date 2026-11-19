@@ -29,6 +29,7 @@ const SIGNED_IN: Record<string, 'todos' | Role[]> = {
   'GET /enviar': ['admin', 'revisor'],
   'POST /enviar/arquivos': ['admin', 'revisor'],
   'POST /enviar/arquivos/:id/confirmar': ['admin', 'revisor'],
+  'POST /mensagens/:id/tentar-de-novo': ['admin', 'revisor'],
   'GET /admin': ['admin'],
   'GET /admin/convites': ['admin'],
   'POST /admin/convites': ['admin'],

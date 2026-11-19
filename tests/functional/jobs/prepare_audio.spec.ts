@@ -61,6 +61,14 @@ async function put(url: string, body: Buffer, type: string) {
   if (response.status !== 200) throw new Error(`PUT ${response.status}`)
 }
 
+async function transcribeJobs() {
+  const jobs = await db.from('queue_jobs')
+  return jobs
+    .map((job) => JSON.parse(job.data))
+    .filter((data) => data.name === 'transcribe')
+    .map((data) => data.payload.messageId)
+}
+
 async function leftovers() {
   const names = await readdir(tmpdir())
   return names.filter((name) => name.startsWith(TEMP_PREFIX))
@@ -131,6 +139,9 @@ test.group('preparo do áudio (C16)', (group) => {
     /* O original não muda; o convertido é outro objeto. */
     assert.deepEqual(await drive.use().getBytes(message.originalKey), original)
     assert.deepEqual(await leftovers(), before)
+
+    /* A transcrição entrou na fila junto com o convertido. */
+    assert.deepEqual(await transcribeJobs(), [message.id])
   }).skip(NO_FFMPEG, 'sem ffmpeg')
 
   test('arquivo que não é áudio vira falhou com motivo legível, sem convertido', async ({
@@ -240,6 +251,7 @@ test.group('preparo do áudio (C16)', (group) => {
     assert.equal(message.status, 'falhou')
     assert.isNull(message.convertedKey)
     assert.isNull(message.durationMs)
+    assert.deepEqual(await transcribeJobs(), [])
   }).skip(NO_FFMPEG, 'sem ffmpeg')
 })
 

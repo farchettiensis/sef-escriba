@@ -2,7 +2,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import logger from '@adonisjs/core/services/logger'
+import db from '@adonisjs/lucid/services/db'
 import Message from '#models/message'
+import Transcribe from '#jobs/transcribe'
 import { convertedKey } from '#domain/audio_formats'
 import audioStorage, { OriginalUnavailable, type AudioStorage } from '#services/audio_storage'
 import { AudioRejected, convert, probe, probeConverted } from '#services/ffmpeg'
@@ -98,10 +100,20 @@ export async function prepareAudio(messageId: string, options: Options = {}): Pr
     const key = convertedKey(message.id)
     await storage.saveConverted(key, converted)
 
-    /* Só enquanto ainda está em `processando`: a varredura ou a lixeira podem ter chegado antes. */
-    const written = await updateIfStatus(message.id, 'processando', {
-      convertedKey: key,
-      durationMs,
+    /*
+     * Só enquanto ainda está em `processando`: a varredura ou a lixeira podem
+     * ter chegado antes. A transcrição entra na fila na mesma transação: sem
+     * convertido gravado, não há job; com ele, há.
+     */
+    const written = await db.transaction(async (trx) => {
+      const updated = await updateIfStatus(
+        message.id,
+        'processando',
+        { convertedKey: key, durationMs },
+        trx
+      )
+      if (updated) await Transcribe.enqueue(message.id, trx)
+      return updated
     })
     return written ? 'prepared' : 'skipped'
   } catch (error) {
