@@ -44,7 +44,7 @@ export class OriginalUnavailable extends Error {
  * Lê o objeto só se o ETag ainda for este, numa operação só. Lança
  * `OriginalUnavailable` quando ele sumiu ou mudou.
  */
-export type ConditionalRead = (key: string, etag: string) => Promise<Readable>
+export type ConditionalRead = (key: string, etag: string, signal?: AbortSignal) => Promise<Readable>
 
 type S3Send = Pick<S3Client, 'send'>
 
@@ -53,11 +53,12 @@ type S3Send = Pick<S3Client, 'send'>
  * mesma resposta, sem janela entre conferir e ler. O flydrive não repassa
  * `IfMatch`, então a leitura sai daqui, com o cliente do próprio SDK.
  */
-export function s3ConditionalRead(client: S3Send, bucket: string): ConditionalRead {
-  return async (key, etag) => {
+export function s3ConditionalRead(client: () => S3Send, bucket: string): ConditionalRead {
+  return async (key, etag, signal) => {
     try {
-      const response = await client.send(
-        new GetObjectCommand({ Bucket: bucket, Key: key, IfMatch: etag })
+      const response = await client().send(
+        new GetObjectCommand({ Bucket: bucket, Key: key, IfMatch: etag }),
+        { abortSignal: signal }
       )
       return response.Body as Readable
     } catch (error) {
@@ -141,15 +142,21 @@ export class AudioStorage {
    * que a confirmação conferiu (C15): uma URL de PUT ainda válida pode ter
    * regravado o objeto depois. Lança `OriginalUnavailable` se ele sumiu ou mudou.
    */
-  async downloadOriginal(key: string, etag: string, destination: string): Promise<void> {
+  async downloadOriginal(
+    key: string,
+    etag: string,
+    destination: string,
+    signal?: AbortSignal
+  ): Promise<void> {
     messageKey(key)
     if (this.conditionalRead) {
-      await pipeline(await this.conditionalRead(key, etag), createWriteStream(destination))
+      const body = await this.conditionalRead(key, etag, signal)
+      await pipeline(body, createWriteStream(destination), { signal })
       return
     }
 
     await this.#assertEtag(key, etag)
-    await pipeline(await this.disk().getStream(key), createWriteStream(destination))
+    await pipeline(await this.disk().getStream(key), createWriteStream(destination), { signal })
     await this.#assertEtag(key, etag)
   }
 
@@ -166,8 +173,12 @@ export class AudioStorage {
   }
 }
 
-const audioStorage = new AudioStorage(
-  () => drive.use(),
-  s3Options ? s3ConditionalRead(s3ClientFor(s3Options), s3Options.bucket) : undefined
-)
+/* O cliente do S3 só nasce na primeira leitura condicional, que só o worker faz. */
+function conditionalReadFor(options: S3DriverOptions | undefined) {
+  if (!options) return undefined
+  let client: S3Client | undefined
+  return s3ConditionalRead(() => (client ??= s3ClientFor(options)), options.bucket)
+}
+
+const audioStorage = new AudioStorage(() => drive.use(), conditionalReadFor(s3Options))
 export default audioStorage

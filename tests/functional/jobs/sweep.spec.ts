@@ -70,13 +70,29 @@ test.group('varredura', (group) => {
     await message('processando', 60)
 
     const enqueued: string[] = []
-    assert.equal(
+    assert.deepEqual(
       await requeueWaiting(async (id) => {
         enqueued.push(id)
       }),
-      1
+      { requeued: 1, failed: 0 }
     )
     assert.deepEqual(enqueued, [waiting.id])
+  })
+
+  test('uma falha ao enfileirar não para a varredura', async ({ assert }) => {
+    const message = await messages()
+    const broken = await message('enviada', 30)
+    const fine = await message('enviada', 20)
+    const stale = await message('enviando', 25 * 60)
+
+    const enqueued: string[] = []
+    const result = await sweep(async (id) => {
+      if (id === broken.id) throw new Error('fila fora do ar')
+      enqueued.push(id)
+    })
+    assert.containSubset(result, { requeued: 1, requeueFailed: 1, discarded: 1 })
+    assert.deepEqual(enqueued, [fine.id])
+    assert.isNull(await Message.find(stale.id))
   })
 
   test('com a fila de verdade, a mensagem que ainda tem job não ganha outro', async ({
@@ -88,7 +104,13 @@ test.group('varredura', (group) => {
     await PrepareAudio.enqueue(queued.id)
 
     const result = await sweep((id) => PrepareAudio.enqueue(id))
-    assert.deepEqual(result, { timedOut: 0, requeued: 2, discarded: 0, discardFailed: 0 })
+    assert.deepEqual(result, {
+      timedOut: 0,
+      requeued: 2,
+      requeueFailed: 0,
+      discarded: 0,
+      discardFailed: 0,
+    })
 
     const jobs = await db.from('queue_jobs').orderBy('dedup_id')
     assert.sameMembers(

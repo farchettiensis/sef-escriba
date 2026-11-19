@@ -32,20 +32,37 @@ export async function failStuck(now = DateTime.now()): Promise<number> {
   return Number(rows[0] ?? 0)
 }
 
-export async function requeueWaiting(enqueue: Enqueue, now = DateTime.now()): Promise<number> {
+/** Uma falha numa mensagem não para as outras; ela fica para a próxima hora. */
+export async function requeueWaiting(
+  enqueue: Enqueue,
+  now = DateTime.now()
+): Promise<{ requeued: number; failed: number }> {
   const waiting = await Message.query()
     .select('id')
     .where('status', 'enviada')
     .whereNull('deleted_at')
     .where('updated_at', '<', now.minus(REQUEUE_AFTER).toJSDate())
     .orderBy('updated_at')
-  for (const message of waiting) await enqueue(message.id)
-  return waiting.length
+  let failed = 0
+  for (const message of waiting) {
+    try {
+      await enqueue(message.id)
+    } catch {
+      failed++
+    }
+  }
+  return { requeued: waiting.length - failed, failed }
 }
 
 export async function sweep(enqueue: Enqueue, now = DateTime.now()) {
   const timedOut = await failStuck(now)
-  const requeued = await requeueWaiting(enqueue, now)
+  const queue = await requeueWaiting(enqueue, now)
   const uploads = await discardStaleUploads(now)
-  return { timedOut, requeued, discarded: uploads.discarded, discardFailed: uploads.failed }
+  return {
+    timedOut,
+    requeued: queue.requeued,
+    requeueFailed: queue.failed,
+    discarded: uploads.discarded,
+    discardFailed: uploads.failed,
+  }
 }

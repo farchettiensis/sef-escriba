@@ -188,19 +188,22 @@ test.group('preparo do áudio (C16)', (group) => {
     assert.equal(message.failureReason, UNAVAILABLE.unverified)
   })
 
-  test('só pega mensagem em enviada; outra tentativa aceita a que já pegou (C18)', async ({
+  test('pega enviada, ou a própria em processando sem convertido; o resto não (C18)', async ({
     assert,
   }) => {
     const { message } = await confirmed(Buffer.from('qualquer coisa'))
-    await db.from('messages').where('id', message.id).update({ status: 'processando' })
+    const set = (changes: Record<string, unknown>) =>
+      db.from('messages').where('id', message.id).update(changes)
 
+    /* Nova tentativa, ou job recuperado depois de o worker cair: segue e recusa o arquivo. */
+    await set({ status: 'processando' })
+    assert.equal(await prepareAudio(message.id), 'failed')
+
+    await set({ status: 'processando', converted_key: convertedKey(message.id) })
     assert.equal(await prepareAudio(message.id), 'skipped')
-    assert.equal(await prepareAudio(message.id, { retry: true }), 'failed')
-
-    await db
-      .from('messages')
-      .where('id', message.id)
-      .update({ status: 'enviada', deleted_at: new Date() })
+    await set({ status: 'pronta' })
+    assert.equal(await prepareAudio(message.id), 'skipped')
+    await set({ status: 'enviada', converted_key: null, deleted_at: new Date() })
     assert.equal(await prepareAudio(message.id), 'skipped')
     assert.equal(await prepareAudio('00000000-0000-4000-8000-000000000000'), 'skipped')
   }).skip(NO_FFMPEG, 'sem ffmpeg')
@@ -232,7 +235,7 @@ test.group('preparo do áudio (C16)', (group) => {
       await db.from('messages').where('id', message.id).update({ status: 'falhou' })
     }
 
-    assert.equal(await prepareAudio(message.id, { storage: late }), 'prepared')
+    assert.equal(await prepareAudio(message.id, { storage: late }), 'skipped')
     await message.refresh()
     assert.equal(message.status, 'falhou')
     assert.isNull(message.convertedKey)

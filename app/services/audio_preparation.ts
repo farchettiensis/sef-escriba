@@ -1,13 +1,17 @@
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import Message from '#models/message'
 import { convertedKey } from '#domain/audio_formats'
 import audioStorage, { OriginalUnavailable, type AudioStorage } from '#services/audio_storage'
-import { AudioRejected, convert, probe } from '#services/ffmpeg'
-import { failMessage, transition } from '#services/message_transition'
+import { AudioRejected, convert, probe, probeConverted } from '#services/ffmpeg'
+import {
+  MessageTransitionConflict,
+  failMessage,
+  transition,
+  updateIfStatus,
+} from '#services/message_transition'
 
 /*
 |--------------------------------------------------------------------------
@@ -37,35 +41,38 @@ export const TEMP_PREFIX = 'escriba-preparo-'
 export type Preparation = 'prepared' | 'failed' | 'skipped'
 
 type Options = {
-  /** Outra tentativa do mesmo job: a mensagem já pode estar em `processando`. */
-  retry?: boolean
   signal?: AbortSignal
   storage?: AudioStorage
 }
 
 /**
  * Pega a mensagem para este job: `enviada → processando` por atualização
- * condicional. Numa nova tentativa, aceita a que o próprio job já pegou e
- * ainda não tem convertido. Fora disso, outro job ou alguém já cuidou dela.
+ * condicional. Também aceita a que já está em `processando` sem convertido:
+ * é este mesmo job, numa nova tentativa ou recuperado depois de o worker cair.
+ * A fila deduplica pelo id da mensagem, e a varredura só enfileira de novo
+ * `enviada`, então não há outro job para a mesma mensagem. Fora disso, alguém
+ * já cuidou dela.
  */
-async function claim(messageId: string, retry: boolean): Promise<Message | null> {
+async function claim(messageId: string): Promise<Message | null> {
   const message = await Message.query().where('id', messageId).whereNull('deleted_at').first()
   if (!message) return null
   if (message.status === 'enviada') {
     try {
       await transition(message, 'enviada', 'processando')
-    } catch {
-      return null
+    } catch (error) {
+      /* Outro chegou antes; erro do banco sobe, para a fila tentar de novo. */
+      if (error instanceof MessageTransitionConflict) return null
+      throw error
     }
     return message
   }
-  if (retry && message.status === 'processando' && message.convertedKey === null) return message
+  if (message.status === 'processando' && message.convertedKey === null) return message
   return null
 }
 
 export async function prepareAudio(messageId: string, options: Options = {}): Promise<Preparation> {
   const storage = options.storage ?? audioStorage
-  const message = await claim(messageId, options.retry ?? false)
+  const message = await claim(messageId)
   if (!message) return 'skipped'
 
   const directory = await mkdtemp(join(tmpdir(), TEMP_PREFIX))
@@ -74,20 +81,29 @@ export async function prepareAudio(messageId: string, options: Options = {}): Pr
     const original = join(directory, 'original')
     const converted = join(directory, 'convertido.ogg')
 
-    await storage.downloadOriginal(message.originalKey, message.originalEtag, original)
-    const { demuxer, durationMs } = await probe(original, options.signal)
+    await storage.downloadOriginal(
+      message.originalKey,
+      message.originalEtag,
+      original,
+      options.signal
+    )
+    const { demuxer } = await probe(original, options.signal)
     await convert(original, converted, demuxer, options.signal)
+    /*
+     * A duração que vale é a do convertido, um arquivo nosso: o cabeçalho do
+     * original pode mentir, e a conversão corta um pouco depois do limite.
+     */
+    const { durationMs } = await probeConverted(converted, options.signal)
 
     const key = convertedKey(message.id)
     await storage.saveConverted(key, converted)
 
     /* Só enquanto ainda está em `processando`: a varredura ou a lixeira podem ter chegado antes. */
-    await Message.query()
-      .where('id', message.id)
-      .where('status', 'processando')
-      .whereNull('deleted_at')
-      .update({ convertedKey: key, durationMs, updatedAt: DateTime.now() })
-    return 'prepared'
+    const written = await updateIfStatus(message.id, 'processando', {
+      convertedKey: key,
+      durationMs,
+    })
+    return written ? 'prepared' : 'skipped'
   } catch (error) {
     const reason =
       error instanceof AudioRejected

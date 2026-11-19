@@ -42,10 +42,7 @@ export default class PrepareAudio extends Job<PrepareAudioPayload> {
       logger.error('prepare_audio sem id de mensagem válido')
       return
     }
-    const result = await prepareAudio(messageId, {
-      retry: this.context.attempt > 1,
-      signal: this.signal,
-    })
+    const result = await prepareAudio(messageId, { signal: this.signal })
     logger.info({ messageId, result }, 'prepare_audio')
   }
 

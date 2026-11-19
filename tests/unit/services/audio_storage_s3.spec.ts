@@ -92,15 +92,13 @@ test.group('leitura condicional do original no S3 (C15)', () => {
   test('GetObject com IfMatch no ETag da confirmação', async ({ assert }) => {
     const sent: unknown[] = []
     const body = Readable.from([Buffer.from('áudio')])
-    const read = s3ConditionalRead(
-      {
-        send: async (command: unknown) => {
-          sent.push((command as GetObjectCommand).input)
-          return { Body: body }
-        },
-      } as never,
-      'sef-escriba-teste'
-    )
+    const client = {
+      send: async (command: unknown) => {
+        sent.push((command as GetObjectCommand).input)
+        return { Body: body }
+      },
+    }
+    const read = s3ConditionalRead(() => client as never, 'sef-escriba-teste')
     assert.strictEqual(await read(key, '"abc"'), body)
     assert.deepEqual(sent, [{ Bucket: 'sef-escriba-teste', Key: key, IfMatch: '"abc"' }])
   })
@@ -110,7 +108,7 @@ test.group('leitura condicional do original no S3 (C15)', () => {
   }) => {
     const reason = async (status: number) => {
       try {
-        await s3ConditionalRead(failing(status) as never, 'b')(key, '"abc"')
+        await s3ConditionalRead(() => failing(status) as never, 'b')(key, '"abc"')
       } catch (error) {
         return error instanceof OriginalUnavailable ? error.reason : 'outro'
       }

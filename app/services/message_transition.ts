@@ -38,21 +38,35 @@ export async function transition(
   message.$original.updatedAt = updatedAt
 }
 
+type JobChanges = Partial<{
+  status: MessageStatus
+  failureReason: string | null
+  convertedKey: string
+  durationMs: number
+}>
+
 /**
- * Leva a mensagem a `falhou` com o motivo, só se ela ainda estiver em `from`
- * (C18). Devolve se pegou a linha; zero linhas não é erro aqui: quem chega
- * atrasado (job velho, varredura) só não escreve.
+ * A escrita de um job (C18): só se a mensagem ainda estiver em `status` e
+ * fora da lixeira. Devolve se pegou a linha; zero linhas não é erro aqui:
+ * quem chega atrasado (job velho, varredura) só não escreve.
  */
-export async function failMessage(
+export async function updateIfStatus(
   messageId: string,
-  from: MessageStatus,
-  reason: string
+  status: MessageStatus,
+  changes: JobChanges
 ): Promise<boolean> {
-  if (!canTransition(from, 'falhou')) throw new Error(`cannot fail a message in ${from}`)
+  if (changes.status !== undefined && !canTransition(status, changes.status)) {
+    throw new Error(`cannot move a message from ${status} to ${changes.status}`)
+  }
   const rows = await Message.query()
     .where('id', messageId)
-    .where('status', from)
+    .where('status', status)
     .whereNull('deleted_at')
-    .update({ status: 'falhou', failureReason: reason, updatedAt: DateTime.now() })
-  return rows[0] === 1
+    .update({ ...changes, updatedAt: DateTime.now() })
+  return Number(rows[0]) === 1
+}
+
+/** Leva a mensagem a `falhou` com o motivo, só se ela ainda estiver em `from`. */
+export function failMessage(messageId: string, from: MessageStatus, reason: string) {
+  return updateIfStatus(messageId, from, { status: 'falhou', failureReason: reason })
 }

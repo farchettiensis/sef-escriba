@@ -67,6 +67,14 @@ test.group('judgeProbe', () => {
       MAX_DURATION_MS
     )
   })
+
+  test('o convertido tem o próprio limite, um pouco acima, para pegar o original que mentiu', ({
+    assert,
+  }) => {
+    const limit = MAX_DURATION_MS + 500
+    assert.equal(judgeProbe(probe('ogg', '5400.02'), limit).durationMs, 5400020)
+    assert.throws(() => judgeProbe(probe('ogg', '5401'), limit), REJECTIONS.tooLong)
+  })
 })
 
 test.group('argumentos', () => {
@@ -91,7 +99,8 @@ test.group('argumentos', () => {
     assert.equal(pairs.get('-ac'), '1')
     assert.equal(pairs.get('-ar'), '16000')
     assert.equal(pairs.get('-b:a'), '24k')
-    assert.equal(pairs.get('-t'), '5400')
+    /* Corta 1 s além do limite: o original mais longo que o cabeçalho aparece no convertido. */
+    assert.equal(pairs.get('-t'), '5401')
     assert.isDefined(pairs.get('-fs'))
     assert.equal(args.at(-1), 'file:/tmp/x/convertido.ogg')
   })

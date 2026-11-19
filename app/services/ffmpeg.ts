@@ -19,6 +19,14 @@ export const MAX_DURATION_MS = 90 * 60 * 1000
 /** Saída: Opus mono 16 kHz a 24 kbps, uns 11 MB por hora. Folga para o cabeçalho. */
 const MAX_OUTPUT_BYTES = 20 * 1024 * 1024
 
+/*
+ * A conversão corta 1 s depois do limite; o convertido com mais de meio
+ * segundo além dele veio de um original que mentiu a duração. A folga cobre o
+ * enchimento do Opus num áudio de exatos 90 minutos.
+ */
+const CONVERT_CAP_MS = MAX_DURATION_MS + 1000
+const CONVERTED_LIMIT_MS = MAX_DURATION_MS + 500
+
 const PROBE_TIMEOUT_MS = 30_000
 const CONVERT_TIMEOUT_MS = 10 * 60_000
 
@@ -57,7 +65,7 @@ export type Probe = { demuxer: string; durationMs: number }
  * Decide, pela saída JSON do ffprobe, se o arquivo segue: formato da lista,
  * um stream de áudio, duração conhecida e até 90 minutos.
  */
-export function judgeProbe(output: unknown): Probe {
+export function judgeProbe(output: unknown, limitMs = MAX_DURATION_MS): Probe {
   const data = (output ?? {}) as {
     format?: { format_name?: unknown; duration?: unknown }
     streams?: Array<{ codec_type?: unknown }>
@@ -72,7 +80,7 @@ export function judgeProbe(output: unknown): Probe {
     throw new AudioRejected(REJECTIONS.unknownDuration)
   }
   const durationMs = Math.round(seconds * 1000)
-  if (durationMs > MAX_DURATION_MS) throw new AudioRejected(REJECTIONS.tooLong)
+  if (durationMs > limitMs) throw new AudioRejected(REJECTIONS.tooLong)
   return { demuxer, durationMs }
 }
 
@@ -125,8 +133,9 @@ export function convertArgs(input: string, output: string, demuxer: string): str
     '24k',
     '-application',
     'voip',
+    /* Um pouco além do limite: um original mais longo que o cabeçalho diz aparece no convertido. */
     '-t',
-    String(MAX_DURATION_MS / 1000),
+    String(CONVERT_CAP_MS / 1000),
     '-fs',
     String(MAX_OUTPUT_BYTES),
     '-f',
@@ -157,13 +166,21 @@ function run(command: string, args: string[], timeout: number, signal?: AbortSig
         if (signal?.aborted || (typeof code === 'string' && SYSTEM_ERRORS.has(code))) {
           return reject(error)
         }
-        resolve({ failed: true, timedOut: (error as { killed?: boolean }).killed === true })
+        /* Saída demais também mata o processo; só o tempo máximo é "tempo esgotado". */
+        const timedOut =
+          (error as { killed?: boolean }).killed === true &&
+          code !== 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER'
+        resolve({ failed: true, timedOut })
       }
     )
   })
 }
 
-export async function probe(input: string, signal?: AbortSignal): Promise<Probe> {
+export async function probe(
+  input: string,
+  signal?: AbortSignal,
+  limitMs = MAX_DURATION_MS
+): Promise<Probe> {
   const result = await run('ffprobe', probeArgs(input), PROBE_TIMEOUT_MS, signal)
   if (result.failed) throw new AudioRejected(REJECTIONS.notAudio)
   let output: unknown
@@ -172,7 +189,12 @@ export async function probe(input: string, signal?: AbortSignal): Promise<Probe>
   } catch {
     throw new AudioRejected(REJECTIONS.notAudio)
   }
-  return judgeProbe(output)
+  return judgeProbe(output, limitMs)
+}
+
+/** A duração real, lida do convertido; passou do limite, o original mentiu a duração. */
+export function probeConverted(output: string, signal?: AbortSignal): Promise<Probe> {
+  return probe(output, signal, CONVERTED_LIMIT_MS)
 }
 
 export async function convert(
