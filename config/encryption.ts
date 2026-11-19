@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto'
 import env from '#start/env'
 import { defineConfig, drivers } from '@adonisjs/core/encryption'
 
@@ -26,8 +27,13 @@ const encryptionConfig = defineConfig({
        * Encryption keys used for encrypting and decrypting data.
        * Multiple keys can be provided for key rotation.
        * The first key is used for encryption, all keys are tried for decryption.
+       *
+       * O `web` exige a APP_KEY no boot (start/process_env.ts). O `worker` não a
+       * tem (C16, C29) e não cifra nem assina nada que saia dele; o framework,
+       * porém, monta a cifra na subida. Ganha uma chave aleatória a cada
+       * processo, que não abre nada do `web`.
        */
-      keys: [env.get('APP_KEY')],
+      keys: [env.get('APP_KEY') ?? randomBytes(32).toString('base64url')],
 
       /**
        * Unique identifier for this encryption driver.

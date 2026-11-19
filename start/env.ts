@@ -9,8 +9,9 @@
 */
 
 import { Env } from '@adonisjs/core/env'
+import { assertProcessEnv, currentProcessRole } from '#start/process_env'
 
-export default await Env.create(new URL('../', import.meta.url), {
+const env = await Env.create(new URL('../', import.meta.url), {
   // Node
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   PORT: Env.schema.number(),
@@ -18,7 +19,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   LOG_LEVEL: Env.schema.string(),
 
   // App
-  APP_KEY: Env.schema.secret(),
+  /* Obrigatória no `web`; o `worker` não a tem (C16, C29, start/process_env.ts). */
+  APP_KEY: Env.schema.secret.optional(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
 
   // Banco
@@ -27,9 +29,15 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Sessão
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),
 
-  // Login com Google (docs/engenharia/google.md)
-  GOOGLE_CLIENT_ID: Env.schema.string(),
-  GOOGLE_CLIENT_SECRET: Env.schema.secret(),
+  /*
+  | Login com Google (docs/engenharia/google.md). Obrigatórias no `web`; o
+  | `worker` não tem o segredo (C29, start/process_env.ts).
+  */
+  GOOGLE_CLIENT_ID: Env.schema.string.optional(),
+  GOOGLE_CLIENT_SECRET: Env.schema.secret.optional(),
+
+  /* Transcrição (ADR 0001). Só no `worker`; em produção, o `web` recusa (C29). */
+  GROQ_API_KEY: Env.schema.secret.optional(),
 
   /*
   | Armazenamento (docs/engenharia/aws.md). Sem S3_BUCKET, disco local em
@@ -48,3 +56,15 @@ export default await Env.create(new URL('../', import.meta.url), {
   MAIL_FROM_ADDRESS: Env.schema.string.optional(),
   MAIL_FROM_NAME: Env.schema.string.optional(),
 })
+
+/* O que cada processo exige ou não pode ter (C29). */
+assertProcessEnv(currentProcessRole(), {
+  NODE_ENV: env.get('NODE_ENV'),
+  APP_KEY: env.get('APP_KEY'),
+  GOOGLE_CLIENT_ID: env.get('GOOGLE_CLIENT_ID'),
+  GOOGLE_CLIENT_SECRET: env.get('GOOGLE_CLIENT_SECRET'),
+  GROQ_API_KEY: env.get('GROQ_API_KEY'),
+  S3_BUCKET: env.get('S3_BUCKET'),
+})
+
+export default env

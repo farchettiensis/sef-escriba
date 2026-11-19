@@ -25,6 +25,10 @@ export default class Message extends BaseModel {
   @column()
   declare originalFilename: string
 
+  /** O ETag do original na confirmação; o worker só baixa esse (C15). */
+  @column()
+  declare originalEtag: string | null
+
   @column()
   declare contentType: string
 

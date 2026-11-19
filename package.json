@@ -34,7 +34,8 @@
     "#start/*": "./start/*.js",
     "#config/*": "./config/*.js",
     "#domain/*": "./app/domain/*.js",
-    "#mail/*": "./app/mail/*.js"
+    "#mail/*": "./app/mail/*.js",
+    "#jobs/*": "./app/jobs/*.js"
   },
   "devDependencies": {
     "@adonisjs/assembler": "^8.5.2",
@@ -67,6 +68,7 @@
     "@adonisjs/limiter": "^3.0.1",
     "@adonisjs/lucid": "^22.4.2",
     "@adonisjs/mail": "^10.4.0",
+    "@adonisjs/queue": "^0.7.0",
     "@adonisjs/session": "^8.1.0",
     "@adonisjs/shield": "^9.0.0",
     "@adonisjs/static": "^2.0.1",

@@ -76,6 +76,14 @@ test.group('envio (C15)', (group) => {
 
     await message.refresh()
     assert.equal(message.status, 'enviada')
+    assert.isString(message.originalEtag)
+
+    /* O preparo entrou na fila junto com a confirmação, levando só o id (C18). */
+    const jobs = await db.from('queue_jobs')
+    assert.lengthOf(jobs, 1)
+    assert.equal(jobs[0].dedup_id, `prepare_audio::${id}`)
+    assert.deepEqual(JSON.parse(jobs[0].data).payload, { messageId: id })
+
     const event = await db.from('audit_events').where('action', 'message_uploaded').firstOrFail()
     assert.equal(event.actor_id, revisor.id)
     assert.equal(event.subject_id, id)
@@ -89,6 +97,7 @@ test.group('envio (C15)', (group) => {
     again.assertStatus(200)
     again.assertBodyContains({ id, status: 'enviada' })
     assert.lengthOf(await db.from('audit_events').where('action', 'message_uploaded'), 1)
+    assert.lengthOf(await db.from('queue_jobs'), 1)
   })
 
   test('confirmação depois do prazo não vale; a limpeza leva o envio', async ({
@@ -153,6 +162,7 @@ test.group('envio (C15)', (group) => {
     response.assertBodyContains({ erro: 'Chegou incompleto e foi descartado.' })
     assert.isNull(await Message.find(id))
     assert.isNull(await db.from('audit_events').where('action', 'message_uploaded').first())
+    assert.lengthOf(await db.from('queue_jobs'), 0)
   })
 
   test('confirmar com tamanho diferente apaga o objeto e a mensagem', async ({
@@ -389,7 +399,7 @@ test.group('uploads:cleanup (C15)', (group) => {
     assert.deepEqual(await audioStorage.inspect(stale.originalKey), { exists: false })
     assert.isNotNull(await Message.find(fresh.id))
     assert.isNotNull(await Message.find(sent.id))
-    assert.deepEqual(await audioStorage.inspect(sent.originalKey), {
+    assert.containSubset(await audioStorage.inspect(sent.originalKey), {
       exists: true,
       size: AUDIO.length,
     })

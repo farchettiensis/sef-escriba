@@ -113,6 +113,11 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
+      # Os testes do preparo do áudio rodam o ffmpeg de verdade; no CI, sem ele, falham (#20).
+      - name: ffmpeg
+        if: steps.escopo.outputs.rodar == 'true'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
       - id: install
         if: steps.escopo.outputs.rodar == 'true'
         run: npm ci

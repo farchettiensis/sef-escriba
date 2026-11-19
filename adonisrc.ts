@@ -28,6 +28,7 @@ export default defineConfig({
     () => import('@adonisjs/lucid/commands'),
     () => import('@adonisjs/session/commands'),
     () => import('@adonisjs/mail/commands'),
+    () => import('@adonisjs/queue/commands'),
   ],
 
   /*
@@ -57,6 +58,7 @@ export default defineConfig({
     () => import('@adonisjs/auth/auth_provider'),
     () => import('@adonisjs/ally/ally_provider'),
     () => import('@adonisjs/limiter/limiter_provider'),
+    () => import('@adonisjs/queue/queue_provider'),
   ],
 
   /*
@@ -73,6 +75,7 @@ export default defineConfig({
     () => import('#start/validator'),
     () => import('#start/limiter'),
     () => import('#start/view'),
+    () => import('#start/scheduler'),
   ],
 
   /*

@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto'
+import { Readable } from 'node:stream'
+import type { GetObjectCommand } from '@aws-sdk/client-s3'
 import { test } from '@japa/runner'
 import { Disk } from '@adonisjs/drive'
 import { S3Driver } from '@adonisjs/drive/drivers/s3'
-import { AudioStorage } from '#services/audio_storage'
+import { AudioStorage, OriginalUnavailable, s3ConditionalRead } from '#services/audio_storage'
 import { originalKey } from '#domain/audio_formats'
 import { buildDriveDisk } from '#config/drive'
 
@@ -73,5 +75,49 @@ test.group('AudioStorage com S3', () => {
     await assert.rejects(() =>
       storage.uploadUrl({ ...message(), sizeBytes: 100 * 1024 * 1024 + 1 })
     )
+  })
+})
+
+test.group('leitura condicional do original no S3 (C15)', () => {
+  const key = originalKey(randomUUID(), 'm4a')
+
+  function failing(status: number) {
+    return {
+      send: async () => {
+        throw Object.assign(new Error('falha'), { $metadata: { httpStatusCode: status } })
+      },
+    }
+  }
+
+  test('GetObject com IfMatch no ETag da confirmação', async ({ assert }) => {
+    const sent: unknown[] = []
+    const body = Readable.from([Buffer.from('áudio')])
+    const read = s3ConditionalRead(
+      {
+        send: async (command: unknown) => {
+          sent.push((command as GetObjectCommand).input)
+          return { Body: body }
+        },
+      } as never,
+      'sef-escriba-teste'
+    )
+    assert.strictEqual(await read(key, '"abc"'), body)
+    assert.deepEqual(sent, [{ Bucket: 'sef-escriba-teste', Key: key, IfMatch: '"abc"' }])
+  })
+
+  test('412 é objeto trocado; 404 é objeto sumido; o resto sobe para a fila tentar de novo', async ({
+    assert,
+  }) => {
+    const reason = async (status: number) => {
+      try {
+        await s3ConditionalRead(failing(status) as never, 'b')(key, '"abc"')
+      } catch (error) {
+        return error instanceof OriginalUnavailable ? error.reason : 'outro'
+      }
+      return 'nenhum'
+    }
+    assert.equal(await reason(412), 'changed')
+    assert.equal(await reason(404), 'missing')
+    assert.equal(await reason(503), 'outro')
   })
 })

@@ -12,6 +12,13 @@
 */
 
 await import('reflect-metadata')
+
+/*
+ * Web ou worker (C29, start/process_env.ts), lido antes de o `handle` abaixo
+ * tirar os argumentos do `process.argv`.
+ */
+const { processRole, setProcessRole } = await import('#start/process_env')
+setProcessRole(processRole(process.argv))
 const { Ignitor, prettyPrintError } = await import('@adonisjs/core/ignitor')
 
 /**

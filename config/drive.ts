@@ -86,6 +86,9 @@ const disk = buildDriveDisk(
 /** Qual disco está por trás do `main`: decide se as rotas locais existem. */
 export const storageKind = disk.kind
 
+/** As opções do S3, quando é ele: o worker baixa o original com `IfMatch` (C15). */
+export const s3Options = disk.kind === 's3' ? disk.options : undefined
+
 const driveConfig = defineConfig({
   default: 'main',
   services: { main: disk.service },

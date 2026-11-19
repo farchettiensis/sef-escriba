@@ -44,6 +44,12 @@ export function originalKey(messageId: string, extension: AudioExtension): strin
   return `mensagens/${messageId.toLowerCase()}/original.${extension}`
 }
 
+/** A chave do áudio convertido pelo worker (C16): outro objeto, o original fica intacto. */
+export function convertedKey(messageId: string): string {
+  if (!UUID.test(messageId)) throw new Error('message id is not a UUID')
+  return `mensagens/${messageId.toLowerCase()}/convertido.ogg`
+}
+
 const KEY = new RegExp(`^mensagens/${UUID.source.slice(1, -1)}/[a-z]+\\.(${EXTENSIONS.join('|')})$`)
 
 /** `mensagens/<uuid>/<nome>.<extensão da lista>`, em minúsculas, e nada mais. */

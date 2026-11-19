@@ -47,7 +47,7 @@ test.group('rotas locais (ADR 0010)', (group) => {
     const message = stored()
     await upload(message)
 
-    assert.deepEqual(await audioStorage.inspect(message.originalKey), {
+    assert.containSubset(await audioStorage.inspect(message.originalKey), {
       exists: true,
       size: AUDIO.length,
     })

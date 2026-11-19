@@ -37,3 +37,22 @@ export async function transition(
   message.$original.status = to
   message.$original.updatedAt = updatedAt
 }
+
+/**
+ * Leva a mensagem a `falhou` com o motivo, só se ela ainda estiver em `from`
+ * (C18). Devolve se pegou a linha; zero linhas não é erro aqui: quem chega
+ * atrasado (job velho, varredura) só não escreve.
+ */
+export async function failMessage(
+  messageId: string,
+  from: MessageStatus,
+  reason: string
+): Promise<boolean> {
+  if (!canTransition(from, 'falhou')) throw new Error(`cannot fail a message in ${from}`)
+  const rows = await Message.query()
+    .where('id', messageId)
+    .where('status', from)
+    .whereNull('deleted_at')
+    .update({ status: 'falhou', failureReason: reason, updatedAt: DateTime.now() })
+  return rows[0] === 1
+}

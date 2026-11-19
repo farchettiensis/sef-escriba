@@ -16,6 +16,7 @@ import {
 import audioStorage from '#services/audio_storage'
 import { audit } from '#services/audit'
 import { transition } from '#services/message_transition'
+import PrepareAudio from '#jobs/prepare_audio'
 
 /*
 |--------------------------------------------------------------------------
@@ -142,8 +143,9 @@ export function ownUpload(user: User, id: string) {
 }
 
 /**
- * Confere o objeto: existe e tem o tamanho assinado. Então `enviada` e a
- * auditoria, juntas. Senão apaga o objeto e a mensagem.
+ * Confere o objeto: existe e tem o tamanho assinado. Então `enviada`, o ETag,
+ * a auditoria e o job de preparo, juntos: se a transação não confirma, não há
+ * job; se confirma, há. Senão apaga o objeto e a mensagem.
  */
 export async function confirmUpload(user: User, message: Message): Promise<boolean> {
   const inspection = await audioStorage.inspect(message.originalKey)
@@ -155,6 +157,9 @@ export async function confirmUpload(user: User, message: Message): Promise<boole
   await db.transaction(async (trx) => {
     message.useTransaction(trx)
     await transition(message, 'enviando', 'enviada')
+    /* O worker só baixa este objeto: regravado depois daqui, a mensagem falha (C15). */
+    message.originalEtag = inspection.etag
+    await message.save()
     await audit(
       {
         action: 'message_uploaded',
@@ -169,6 +174,7 @@ export async function confirmUpload(user: User, message: Message): Promise<boole
       },
       trx
     )
+    await PrepareAudio.enqueue(message.id, trx)
   })
   return true
 }
