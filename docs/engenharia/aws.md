@@ -16,15 +16,45 @@ banco e o worker ficam no Railway ([`deploy.md`](./deploy.md)). Por que assim: [
 
 ## Roteiro de criação
 
-Cada passo diz onde fazer e como conferir. Os comandos rodam no **CloudShell** da conta `sef-escriba` (o terminal
-no rodapé do console). Conta nova: o CloudShell só abre depois que a AWS conclui a verificação da conta (até dois
-dias). O CloudShell abre em outra região: todo comando no bucket leva `--region sa-east-1`.
+Cada passo diz onde fazer e como conferir. Os comandos rodam em um de dois lugares:
+
+- **A AWS CLI no seu computador**, com o perfil `sef-escriba` (passo 1). Funciona mesmo antes de a AWS concluir a
+  verificação de uma conta nova. Foi assim que o bucket e o usuário foram criados
+- **O CloudShell** da conta `sef-escriba` (o terminal no rodapé do console). Conta nova: só abre depois que a AWS
+  conclui a verificação da conta (até dois dias)
+
+Nos dois, todo comando no bucket leva `--region sa-east-1`.
 
 ### 1. Entrar na conta `sef-escriba`
 
-Na Management Account: menu da conta, **Switch role**. Conta `<id-da-conta-aws>`, papel
+**No console.** Na Management Account: menu da conta, **Switch role**. Conta `<id-da-conta-aws>`, papel
 `OrganizationAccountAccessRole`, nome de exibição `sef-escriba`. Conferir: o canto superior direito mostra
 `sef-escriba` e o ID `<id-da-conta-aws>`.
+
+**Na CLI local** (AWS CLI 2.32 ou mais nova, por causa do `aws login`). Dois perfis no `~/.aws/config`: `<perfil-da-conta-de-gestao>`
+é o seu login na Management Account; `sef-escriba` usa esse login para assumir o papel na conta do Escriba.
+
+```ini
+[profile <perfil-da-conta-de-gestao>]
+region = sa-east-1
+
+[profile sef-escriba]
+role_arn = arn:aws:iam::<id-da-conta-aws>:role/OrganizationAccountAccessRole
+source_profile = <perfil-da-conta-de-gestao>
+role_session_name = escriba-cli
+region = sa-east-1
+```
+
+```bash
+aws login --profile <perfil-da-conta-de-gestao>          # abre o navegador: o mesmo login do console, escolha a Management Account
+aws sts get-caller-identity --profile sef-escriba
+export AWS_PROFILE=sef-escriba        # os comandos dos passos seguintes passam a valer na conta do Escriba
+```
+
+Conferir: o `get-caller-identity` mostra `"Account": "<id-da-conta-aws>"` e
+`assumed-role/OrganizationAccountAccessRole/escriba-cli`. O `aws login` guarda só credenciais temporárias, que ele
+mesmo renova; nenhuma chave de acesso fica no disco. O usuário root não assume papel: o login na Management
+Account precisa ser o que abre o **Switch role** no console. No CloudShell, nada disso: ele já roda na conta aberta.
 
 > Pendência: atribuir acesso ao seu usuário no IAM Identity Center para esta conta. Enquanto
 > isso, o Switch role resolve.
@@ -50,14 +80,18 @@ aws s3api put-bucket-lifecycle-configuration --bucket $B --region $R --lifecycle
   '{"Rules":[{"ID":"envios-incompletos","Status":"Enabled","Filter":{},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}}]}'
 ```
 
-CORS: só `PUT`, só da origem do app, expondo o `ETag`. Troque `ORIGEM` pelo endereço do app (o
-`*.up.railway.app` do serviço `web` até haver domínio; depois `https://escriba.sefpatobranco.com.br`):
+CORS: só `PUT`, só da origem do app, expondo o `ETag`. A origem é o `APP_URL` do serviço `web`,
+`https://escriba.sefpatobranco.com.br`. O `*.up.railway.app` do `web` fica de fora: o login com Google volta para o
+`APP_URL`, então ninguém envia áudio de lá. Se o `APP_URL` mudar, este CORS muda junto:
 
 ```bash
 aws s3api put-bucket-cors --bucket $B --region $R --cors-configuration '{"CORSRules":[{
-  "AllowedOrigins":["ORIGEM"],"AllowedMethods":["PUT"],"AllowedHeaders":["content-type"],
+  "AllowedOrigins":["https://escriba.sefpatobranco.com.br"],
+  "AllowedMethods":["PUT"],"AllowedHeaders":["content-type"],
   "ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
 ```
+
+Bucket criado em 18/11/2026.
 
 | O quê | Como fica |
 | --- | --- |
@@ -86,7 +120,9 @@ aws iam create-access-key --user-name <usuario-iam-do-app>
 - **`PutObject`** envia (inclusive em partes), **`GetObject`** lê e assina a leitura, **`DeleteObject`** é a
   exclusão definitiva do admin (spec, seção 10). Com o versionamento, um `DeleteObject` deixa só um marcador, e a
   versão anterior continua recuperável por quem administra a conta
-- **A chave aparece uma vez.** Guarde no gerenciador de senhas e ponha nas variáveis do `web` no Railway
+- **A chave aparece uma vez, e o segredo sai na tela.** Rode o `create-access-key` num terminal só seu, nunca numa
+  sessão de agente de IA, gravação de tela ou log de CI. Guarde no gerenciador de senhas e ponha nas variáveis do
+  `web` no Railway
   (`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET=sef-escriba-media`, `S3_REGION=sa-east-1`)
 - **Trocar a chave**: criar a nova, pôr no Railway, publicar, e só então desativar e apagar a antiga
 
@@ -106,10 +142,22 @@ aws s3api get-bucket-encryption --bucket $B --region $R
 aws s3api get-bucket-lifecycle-configuration --bucket $B --region $R
 aws s3api get-bucket-cors --bucket $B --region $R
 aws iam get-user-policy --user-name <usuario-iam-do-app> --policy-name midia-do-escriba
+aws iam list-access-keys --user-name <usuario-iam-do-app>
+aws s3api get-bucket-policy --bucket $B --region $R
+aws iam get-login-profile --user-name <usuario-iam-do-app>
 ```
 
-E, com as variáveis já no Railway: `railway ssh --service web` e `node build/ace.js storage:check`. Esperado:
-`armazenamento ok`.
+Esperado: a tabela do passo 3, a política do passo 4 e uma chave só, `Active`. `get-bucket-policy` responde
+`NoSuchBucketPolicy` e `get-login-profile` responde `NoSuchEntity`: sem política no bucket e sem console para o
+usuário, de propósito.
+
+E, com as variáveis já no Railway:
+
+```bash
+railway ssh --service web -- node build/ace.js storage:check
+```
+
+Esperado: `armazenamento ok`. O comando grava, lê e apaga um arquivo em `healthcheck/`.
 
 ## Como o app usa o bucket
 

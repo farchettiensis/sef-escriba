@@ -170,6 +170,7 @@ As fases 5 e 6 terão desenho próprio quando chegarem.
 
 - Domínio `sefpatobranco.com.br`, do autor, no Registro.br: o app está em `escriba.sefpatobranco.com.br`. Para o
   e-mail de convite faltam os registros do Resend
-- AWS: verificação da conta `sef-escriba` (o CloudShell ainda não abre); acesso pelo IAM Identity Center
+- AWS: verificação da conta `sef-escriba` (só o CloudShell depende dela; a CLI local já cria e confere tudo); acesso
+  pelo IAM Identity Center
 - 4 ou 5 gravações antigas com a versão corrigida, para o teste dos motores
 - Chaves de API: Groq, motor secundário, Anthropic
