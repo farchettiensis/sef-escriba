@@ -10,7 +10,7 @@ import { uploadValidator } from '#validators/upload'
 import {
   checkUpload,
   confirmUpload,
-  pendingUpload,
+  ownUpload,
   startUpload,
   today,
   uploadsEnabled,
@@ -33,13 +33,19 @@ const FORMATS = Object.keys(AUDIO_FORMATS)
   .join(', ')
   .replace(/, ([^,]+)$/, ' ou $1')
 
-const REFUSALS: Record<UploadRefusal, { erro: string; detalhe: string }> = {
-  formato: { erro: 'Formato não aceito', detalhe: `Envie um áudio em ${FORMATS}.` },
+/* Os mesmos textos vão para a página, que recusa antes de pedir (enviar.js). */
+const REFUSALS: Record<UploadRefusal, { motivo: UploadRefusal; erro: string; detalhe: string }> = {
+  formato: {
+    motivo: 'formato',
+    erro: 'Formato não aceito',
+    detalhe: `Envie um áudio em ${FORMATS}.`,
+  },
   tamanho: {
+    motivo: 'tamanho',
     erro: 'Maior que 100 MB',
     detalhe: 'Converta para M4A ou MP3, ou envie pelo WhatsApp, que já reduz o tamanho.',
   },
-  data: { erro: 'Data inválida', detalhe: 'Escolha a data da reunião, até hoje.' },
+  data: { motivo: 'data', erro: 'Data inválida', detalhe: 'Escolha a data da reunião, até hoje.' },
 }
 
 const DISABLED = {
@@ -66,6 +72,7 @@ export default class UploadsController {
       maxBytes: MAX_AUDIO_BYTES,
       today: today(),
       perDay: UPLOADS_PER_DAY,
+      refusals: JSON.stringify(REFUSALS),
     })
   }
 
@@ -105,7 +112,15 @@ export default class UploadsController {
       throw error
     }
 
-    const { message, url } = await startUpload(user, { ...declared, extension: check.extension })
+    let started
+    try {
+      started = await startUpload(user, { ...declared, extension: check.extension })
+    } catch (error) {
+      /* Sem mensagem criada, o envio não conta para o limite. */
+      await uploadLimiter().decrement(uploadLimiterKey(user.id))
+      throw error
+    }
+    const { message, url } = started
     return response.created({ id: message.id, url, contentType: message.contentType })
   }
 
@@ -116,8 +131,11 @@ export default class UploadsController {
       return response.forbidden({ erro: 'Sem permissão' })
     if (!enabled()) return response.serviceUnavailable(DISABLED)
 
-    const message = await pendingUpload(user, String(params.id))
+    const message = await ownUpload(user, String(params.id))
     if (!message) return response.notFound({ erro: 'Envio não encontrado' })
+    /* Já confirmada: a resposta anterior se perdeu no caminho; confirmar de novo não muda nada. */
+    if (message.status !== 'enviando')
+      return response.ok({ id: message.id, status: message.status })
 
     if (!(await confirmUpload(user, message))) {
       return response.unprocessableEntity({

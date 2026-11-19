@@ -81,11 +81,40 @@ test.group('envio (C15)', (group) => {
     assert.equal(event.subject_id, id)
     assert.notInclude(JSON.stringify(event.data), 'WhatsApp')
 
+    /* A resposta se perdeu e a página confirma de novo: nada muda, nem a auditoria. */
     const again = await client
       .post(`/enviar/arquivos/${id}/confirmar`)
       .loginAs(revisor)
       .withCsrfToken()
-    again.assertStatus(404)
+    again.assertStatus(200)
+    again.assertBodyContains({ id, status: 'enviada' })
+    assert.lengthOf(await db.from('audit_events').where('action', 'message_uploaded'), 1)
+  })
+
+  test('confirmação depois do prazo não vale; a limpeza leva o envio', async ({
+    client,
+    assert,
+  }) => {
+    const revisor = await makeRevisor()
+    const created = await client
+      .post('/enviar/arquivos')
+      .json(request())
+      .loginAs(revisor)
+      .withCsrfToken()
+    const { id, url, contentType } = created.body()
+    await put(url, AUDIO, contentType)
+    await db
+      .from('messages')
+      .where('id', id)
+      .update({ created_at: DateTime.now().minus({ hours: 2 }).toJSDate() })
+
+    const response = await client
+      .post(`/enviar/arquivos/${id}/confirmar`)
+      .loginAs(revisor)
+      .withCsrfToken()
+    response.assertStatus(404)
+    const message = await Message.findOrFail(id)
+    assert.equal(message.status, 'enviando')
   })
 
   test('envios da mesma data vão para a mesma reunião, em ordem', async ({ client, assert }) => {
@@ -296,6 +325,13 @@ test.group('envio: papéis (C14)', () => {
     const page = await client.get('/enviar').loginAs(revisor)
     page.assertStatus(200)
     page.assertTextIncludes('Arraste os áudios para cá')
+    /* Os textos de recusa chegam à página como JSON legível pelo navegador. */
+    const attribute = /data-recusas="([^"]*)"/.exec(page.text())![1]
+    const decoded = attribute
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&amp;', '&')
+    assert.equal(JSON.parse(decoded).tamanho.erro, 'Maior que 100 MB')
     page.assertTextIncludes('href="/enviar"')
 
     const leitor = await makeUser({ role: 'leitor', googleId: 'g-leitor' })
@@ -357,6 +393,28 @@ test.group('uploads:cleanup (C15)', (group) => {
       exists: true,
       size: AUDIO.length,
     })
+  })
+
+  test('uma falha ao apagar não para os outros descartes', async ({ assert }) => {
+    const revisor = await makeRevisor()
+    const broken = await upload(revisor, 50)
+    const stale = await upload(revisor, 30)
+    const disk = drive.use()
+    const original = disk.delete.bind(disk)
+    disk.delete = async (key: string) => {
+      if (key === broken.originalKey) throw new Error('falha simulada')
+      return original(key)
+    }
+    try {
+      const command = await ace.create(UploadsCleanup, [])
+      await command.exec()
+      command.assertFailed()
+      command.assertLogMatches(/envios descartados: 1/)
+    } finally {
+      disk.delete = original
+    }
+    assert.isNotNull(await Message.find(broken.id))
+    assert.isNull(await Message.find(stale.id))
   })
 
   test('sem o objeto, descarta a mensagem do mesmo jeito', async ({ assert }) => {

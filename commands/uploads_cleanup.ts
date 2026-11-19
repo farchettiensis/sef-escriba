@@ -16,8 +16,12 @@ export default class UploadsCleanup extends BaseCommand {
   override async run() {
     const { discardStaleUploads } = await import('#services/uploads')
     try {
-      const count = await discardStaleUploads()
-      this.logger.success(`envios descartados: ${count}`)
+      const { discarded, failed } = await discardStaleUploads()
+      this.logger.success(`envios descartados: ${discarded}`)
+      if (failed > 0) {
+        this.logger.error(`envios que falharam ao descartar: ${failed}`)
+        this.exitCode = 1
+      }
     } catch (error) {
       this.logger.error(`falha na limpeza: ${(error as Error).message}`)
       this.exitCode = 1

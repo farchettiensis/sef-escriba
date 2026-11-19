@@ -9,7 +9,8 @@
   if (!root) return
 
   var EXTENSIONS = root.dataset.extensoes.split(',')
-  var FORMATS = root.dataset.formatos
+  /* Os mesmos textos de recusa do servidor (uploads_controller.ts). */
+  var REFUSALS = JSON.parse(root.dataset.recusas)
   var MAX_BYTES = Number(root.dataset.maxBytes)
   var TODAY = root.dataset.hoje
   /* A URL assinada vale 15 minutos; depois disso, pede outra. */
@@ -39,6 +40,12 @@
     if (bytes < 1024 * 1024) return Math.max(1, Math.round(bytes / 1024)) + ' KB'
     var value = bytes / (1024 * 1024)
     return value.toLocaleString('pt-BR', { maximumFractionDigits: value < 10 ? 1 : 0 }) + ' MB'
+  }
+
+  /* AAAA-MM-DD que existe no calendário (31/02 não). */
+  function validDate(iso) {
+    var date = new Date(iso + 'T12:00:00Z')
+    return !isNaN(date) && date.toISOString().slice(0, 10) === iso
   }
 
   function brDate(iso) {
@@ -128,12 +135,13 @@
     var id = 'data-' + ++counter
     var item = { file: file, el: el, status: 'pronto', date: TODAY, upload: null, percent: 0 }
     var match = WHATSAPP.exec(file.name)
-    if (match && match[1] <= TODAY) item.date = match[1]
+    var fromName = match && validDate(match[1]) && match[1] <= TODAY
+    if (fromName) item.date = match[1]
 
     find(item, 'nome').textContent = file.name
     find(item, 'meta').textContent =
       megabytes(file.size) +
-      (match ? ' · data lida do nome do arquivo' : ' · sem data no nome; usamos a data de hoje')
+      (fromName ? ' · data lida do nome do arquivo' : ' · sem data no nome; usamos a data de hoje')
     var label = find(item, 'campo-data').querySelector('label')
     var date = find(item, 'data')
     label.htmlFor = id
@@ -161,13 +169,9 @@
     render(item)
 
     if (EXTENSIONS.indexOf(extensionOf(file.name)) === -1) {
-      refuse(item, 'Formato não aceito', 'Envie um áudio em ' + FORMATS + '.')
+      refuse(item, REFUSALS.formato.erro, REFUSALS.formato.detalhe)
     } else if (file.size > MAX_BYTES) {
-      refuse(
-        item,
-        'Maior que 100 MB',
-        'Converta para M4A ou MP3, ou envie pelo WhatsApp, que já reduz o tamanho.'
-      )
+      refuse(item, REFUSALS.tamanho.erro, REFUSALS.tamanho.detalhe)
     } else if (file.size === 0) {
       refuse(item, 'Arquivo vazio', 'Escolha o arquivo de novo.')
     }
@@ -207,11 +211,23 @@
             }
             return true
           }
-          refuse(
-            item,
-            body.erro || 'Não foi possível enviar',
-            body.detalhe || 'Recarregue a página e tente de novo.'
-          )
+          if (body.motivo === 'formato' || body.motivo === 'tamanho') {
+            refuse(item, body.erro, body.detalhe)
+          } else if (body.motivo === 'data') {
+            /* A data pode ser corrigida aqui mesmo. */
+            item.status = 'pronto'
+            render(item)
+            setReason(item, body.erro, body.detalhe)
+          } else {
+            /* Limite do dia, envio desligado, sessão vencida, erro do servidor: dá para tentar de novo. */
+            interrupt(
+              item,
+              (body.erro || 'Não foi possível enviar') +
+                '. ' +
+                (body.detalhe || 'Recarregue a página e tente de novo.'),
+              0
+            )
+          }
           return false
         })
       })
@@ -232,7 +248,11 @@
         setProgress(item, 'Enviando, ' + item.percent + '%', item.percent)
       }
       xhr.onload = function () {
-        if (xhr.status >= 200 && xhr.status < 300) return resolve(true)
+        if (xhr.status >= 200 && xhr.status < 300) {
+          /* Chegou: uma nova tentativa só confirma, sem mandar de novo. */
+          item.upload.sent = true
+          return resolve(true)
+        }
         /* Assinatura vencida ou recusada: a próxima tentativa pede outra URL. */
         item.upload = null
         interrupt(item, 'O armazenamento recusou o arquivo.', item.percent)
@@ -257,8 +277,8 @@
             render(item)
             return
           }
-          /* Descartado no servidor: a próxima tentativa começa do zero. */
-          item.upload = null
+          /* Descartado ou vencido: a próxima tentativa começa do zero. Outro erro: só confirma de novo. */
+          if (response.status === 422 || response.status === 404) item.upload = null
           interrupt(item, body.erro || 'Não foi possível confirmar o envio.', 100)
         })
       })
@@ -272,6 +292,10 @@
     item.percent = 0
     render(item)
     setProgress(item, 'Enviando, 0%', 0)
+    if (item.upload && item.upload.sent) {
+      setProgress(item, 'Confirmando', 100)
+      return confirm(item)
+    }
     return requestUrl(item)
       .then(function (ok) {
         return ok && put(item)
@@ -316,7 +340,7 @@
       return item.status === 'pronto'
     })
     var invalid = ready.filter(function (item) {
-      return !item.date || item.date > TODAY
+      return !item.date || !validDate(item.date) || item.date > TODAY
     })
     if (invalid.length) {
       invalid[0].el.querySelector('[data-data]').reportValidity()

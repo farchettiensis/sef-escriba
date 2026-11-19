@@ -34,6 +34,12 @@ export const ZONE = 'America/Sao_Paulo'
 /** Uma mensagem em `enviando` mais velha que isto é descartada. */
 export const STALE_AFTER = { days: 1 }
 
+/*
+ * Depois disto, a confirmação não vale mais: a URL de envio venceu há muito, e
+ * a limpeza (um dia) nunca corre junto com uma confirmação.
+ */
+export const CONFIRM_WITHIN = { hours: 1 }
+
 const MAX_TITLE = 120
 
 /** Em produção, sem S3, o envio fica desligado: o disco do container some (C15). */
@@ -118,13 +124,20 @@ export async function startUpload(
   return { message, url: await audioStorage.uploadUrl(message) }
 }
 
-/** A mensagem em `enviando` de quem enviou; de outra pessoa, ou em outro estado, não existe. */
-export function pendingUpload(user: User, id: string) {
+/**
+ * Um envio de quem pede: em `enviando` dentro do prazo da confirmação, ou já
+ * confirmado. De outra pessoa, ou vencido, não existe.
+ */
+export function ownUpload(user: User, id: string) {
   return Message.query()
     .where('id', id)
     .where('uploaded_by', user.id)
-    .where('status', 'enviando')
     .whereNull('deleted_at')
+    .where((query) =>
+      query
+        .whereNot('status', 'enviando')
+        .orWhere('created_at', '>', DateTime.now().minus(CONFIRM_WITHIN).toJSDate())
+    )
     .first()
 }
 
@@ -173,13 +186,25 @@ async function discard(message: Message): Promise<void> {
     .delete()
 }
 
-/** `uploads:cleanup`: descarta o que ficou em `enviando` por mais de um dia. */
-export async function discardStaleUploads(now = DateTime.now()): Promise<number> {
+/**
+ * `uploads:cleanup`: descarta o que ficou em `enviando` por mais de um dia.
+ * Uma falha num envio não para os outros; ele fica para a próxima limpeza.
+ */
+export async function discardStaleUploads(
+  now = DateTime.now()
+): Promise<{ discarded: number; failed: number }> {
   const stale = await Message.query()
     .where('status', 'enviando')
     .whereNull('deleted_at')
     .where('created_at', '<', now.minus(STALE_AFTER).toJSDate())
     .orderBy('created_at')
-  for (const message of stale) await discard(message)
-  return stale.length
+  let failed = 0
+  for (const message of stale) {
+    try {
+      await discard(message)
+    } catch {
+      failed++
+    }
+  }
+  return { discarded: stale.length - failed, failed }
 }

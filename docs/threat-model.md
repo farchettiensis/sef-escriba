@@ -531,7 +531,9 @@ está em vigor.
     fora da produção, e um teste garante isso ([ADR 0010](adr/0010-envio-local-sem-s3.md)).
 
   Para gravar sobre o arquivo de outra mensagem, gravar num caminho escolhido de fora, e arquivo grande demais
-  ficar no bucket. O tipo declarado não prova o conteúdo: C16 confere.
+  ficar no bucket. O tipo declarado não prova o conteúdo: C16 confere. Uma URL de PUT não se revoga: até vencer
+  (15 minutos), quem enviou ainda pode regravar o original com o mesmo tipo e tamanho, depois da confirmação; o worker
+  abre o que estiver lá, com as mesmas contenções (C16).
 
   **Impede:** T6, T7.
 
