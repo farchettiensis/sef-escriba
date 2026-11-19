@@ -26,7 +26,8 @@ node ace migration:run
 npm run dev
 ```
 
-O app abre em http://localhost:3333.
+O app abre em http://localhost:3333. O preparo e a transcrição dos áudios rodam no
+worker, num segundo terminal: `node ace queue:work` (precisa do `ffmpeg` no PATH).
 
 ## Como testar
 

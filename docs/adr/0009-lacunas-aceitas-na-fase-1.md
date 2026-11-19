@@ -23,6 +23,10 @@ Ficam aceitas, com o limite de cada uma:
   não correntes no S3, por 30 dias; e, na auditoria, os ids de quem agiu e o e-mail dos convites
 - **A cópia do banco mora na mesma conta AWS que os originais** (T14, C30), e entre uma cópia e outra se perde até
   um dia de trabalho. Uma cópia fora da AWS fica para quando o acervo justificar o custo
+- **O original regravado depois do preparo** (T7, C15). Até a URL de PUT vencer, no máximo 15 minutos depois de
+  pedida, quem enviou pode regravar o original com o mesmo tipo e tamanho. Antes do preparo, o worker recusa o objeto
+  trocado (ETag); depois, o convertido e a transcrição ficam com o áudio conferido, e só o download entrega o
+  regravado. Esperar a URL vencer para preparar fecharia a janela ao custo de 15 minutos em todo envio
 - **Uma falha do próprio decodificador do ffmpeg num formato da lista** (T6, C16). O worker abre só formatos de
   áudio da lista, sem rede e sem outros arquivos, e não tem o segredo do Google nem a `APP_KEY`; mas tem as chaves
   do S3, da Groq e do banco

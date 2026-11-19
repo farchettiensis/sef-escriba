@@ -224,6 +224,8 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
   envia, ou gravar um arquivo de gigabytes.
 - Um arquivo que não é áudio, servido de volta, lido pelo navegador como HTML.
 - **Impedida por:** C15, C17, C27.
+- **Lacuna por desenho:** até a URL de PUT vencer (15 minutos), quem enviou pode regravar o original depois do
+  preparo; o download passa a entregar o regravado ([ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md)).
 
 ## T8 · Uma sessão de admin roubada apaga ou abre o acervo
 
@@ -514,7 +516,7 @@ está em vigor.
 
 ## Envio, áudio e processamento
 
-- **C15 · O servidor escolhe onde e o quê se grava, e confere depois.** *Em vigor no envio (`app/services/uploads.ts`); a limpeza periódica entra com o worker (#20).*
+- **C15 · O servidor escolhe onde e o quê se grava, e confere depois.** *Em vigor (`app/services/uploads.ts`, `app/services/audio_preparation.ts`, `app/services/sweep.ts`).*
 
   - O pedido de envio informa nome, tamanho e data da reunião; o tipo sai da extensão, pela tabela do servidor
     (`app/domain/audio_formats.ts`), nunca do navegador. O servidor recusa extensão fora da lista (mp3, m4a, ogg, opus,
@@ -522,30 +524,38 @@ está em vigor.
     uma chave que ele mesmo monta a partir do id: `mensagens/<uuid>/original.<ext>`. O nome original do arquivo é
     só metadado; nunca entra numa chave.
   - A URL vale 15 minutos, para uma chave só, e assina o `Content-Type` da lista e o `Content-Length` declarado.
-  - A confirmação do envio faz um `HEAD` no objeto: existe, tem até 100 MB. Só então a mensagem vai para `enviada` e
-    o job entra na fila. Fora disso o objeto é apagado e a mensagem, descartada.
-  - Uma mensagem em `enviando` há mais de um dia é descartada, com o objeto, por uma limpeza periódica.
+  - A confirmação do envio faz um `HEAD` no objeto: existe, tem até 100 MB. Só então a mensagem vai para `enviada`,
+    guarda o ETag do objeto (`messages.original_etag`) e o job entra na fila, na mesma transação. Fora disso o objeto é
+    apagado e a mensagem, descartada.
+  - O worker só baixa o original com aquele ETag: `GetObject` com `IfMatch` no S3, numa operação só; no disco local,
+    conferido antes e depois da cópia (ADR 0010). Um objeto regravado depois da confirmação leva a mensagem a
+    `falhou`, com o motivo, sem chegar ao ffmpeg.
+  - Uma mensagem em `enviando` há mais de um dia é descartada, com o objeto, pela varredura de hora em hora do worker
+    (`uploads:cleanup` faz o mesmo à mão).
   - **Em produção, sem S3 configurado, o envio fica desligado** e a página diz por quê: o disco do container some a
     cada deploy. Em produção, nenhuma rota do app recebe nem serve áudio (`serveFiles: false`, `config/drive.ts`).
   - Em desenvolvimento e nos testes, com o disco local, duas rotas assinadas fazem o papel do S3. Elas só existem
     fora da produção, e um teste garante isso ([ADR 0010](adr/0010-envio-local-sem-s3.md)).
 
   Para gravar sobre o arquivo de outra mensagem, gravar num caminho escolhido de fora, e arquivo grande demais
-  ficar no bucket. O tipo declarado não prova o conteúdo: C16 confere. Uma URL de PUT não se revoga: até vencer
-  (15 minutos), quem enviou ainda pode regravar o original com o mesmo tipo e tamanho, depois da confirmação; o worker
-  abre o que estiver lá, com as mesmas contenções (C16).
+  ficar no bucket, e o original trocado entre a confirmação e o preparo. O tipo declarado não prova o conteúdo: C16
+  confere. Não para, por desenho, quem enviou regravar o original depois que o worker já o preparou, enquanto a URL
+  de PUT vale (no máximo 15 minutos depois de pedida): o convertido e a transcrição ficam com o áudio conferido, mas o
+  download passa a entregar o regravado. Só quem enviou tem a URL, e o versionamento do bucket guarda o anterior
+  ([ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md)).
 
   **Impede:** T6, T7.
 
-- **C16 · O worker abre o arquivo com o mínimo de poder.** *Fase 1.*
+- **C16 · O worker abre o arquivo com o mínimo de poder.** *Em vigor (`app/services/ffmpeg.ts`, `app/services/audio_preparation.ts`).*
 
   - ffprobe e ffmpeg rodam por `execFile` com uma lista de argumentos e caminhos escolhidos pelo servidor; nunca por
     shell, nunca com o nome original do arquivo.
-  - Os dois rodam com `-protocol_whitelist file` e sobre um arquivo local numa pasta temporária do job: nenhum demuxer
-    abre a rede ou outro arquivo.
+  - Os dois rodam com `-protocol_whitelist file` e `-format_whitelist` (só os demuxers da lista, já na detecção) e
+    sobre um arquivo local numa pasta temporária do job: nenhum demuxer abre a rede ou outro arquivo.
   - O ffprobe vem antes de tudo: o formato precisa estar numa lista (mp3, mov/mp4/m4a, ogg, wav, aac), ter um stream
     de áudio e durar até 90 minutos. Fora disso a mensagem vai para `falhou` com o motivo, sem chamar a Groq.
-  - A conversão força o formato que o ffprobe detectou (`-f`), tem tempo máximo e tamanho de saída limitado.
+  - A conversão força o formato que o ffprobe detectou (`-f`), tem tempo máximo (10 minutos) e saída limitada em
+    duração e tamanho, sem os metadados do original.
   - A pasta temporária é apagada ao fim do job, com sucesso ou falha. O original nunca é alterado; o convertido é
     outro objeto (`mensagens/<uuid>/convertido.ogg`).
 
@@ -571,7 +581,7 @@ está em vigor.
 
   **Impede:** T1, T5, T7, T16.
 
-- **C18 · O processamento é uma máquina de estados com transições condicionais.** *Em vigor a base do domínio; Fase 1 integra o worker.*
+- **C18 · O processamento é uma máquina de estados com transições condicionais.** *Em vigor a base do domínio e o worker (`app/jobs/`, #20); a transcrição entra com a #21.*
 
   `app/domain/message_status.ts` define o grafo de transições. `transition(message, from, to)`
   (`app/services/message_transition.ts`) faz `UPDATE` por id, estado esperado e `deleted_at IS NULL`, na
@@ -581,7 +591,8 @@ está em vigor.
 
   **Fase 1, com o worker:**
 
-  - O job carrega só o id da mensagem; o worker relê tudo do banco.
+  - O job carrega só o id da mensagem; o worker relê tudo do banco. O preparo entra na fila na transação da
+    confirmação, deduplicado pelo id da mensagem.
   - Cada etapa começa com uma atualização condicional (`UPDATE … WHERE status = 'esperado'`) e só segue se ela pegou
     a linha. Uma etapa grava segmentos só enquanto a mensagem está em `processando`: depois que alguém abriu a
     revisão, nenhum job escreve no texto.
@@ -589,7 +600,7 @@ está em vigor.
     bruto em vez de chamar a Groq de novo.
   - Tentativas limitadas (3, com espera crescente); erro 4xx do fornecedor não se repete.
   - Uma mensagem em `processando` sem progresso por 2 horas vai para `falhou` com o motivo, e "tentar de novo"
-    reaparece.
+    reaparece. Uma em `enviada` parada há 10 minutos volta para a fila; a deduplicação impede um segundo job.
   - Concorrência do worker: 1.
 
   Para o job duplicado que paga ou grava duas vezes, o job que grava por cima da edição, e a mensagem presa.
@@ -725,11 +736,12 @@ está em vigor.
 
   **Impede:** T4, T14, T15.
 
-- **C29 · Cada serviço só tem os segredos de que precisa.** *Fase 1.*
+- **C29 · Cada serviço só tem os segredos de que precisa.** *Em vigor no código (`start/process_env.ts`); as variáveis do serviço `worker` no Railway entram com a #27.*
 
   O `worker` recebe `DATABASE_URL`, as variáveis do S3 e `GROQ_API_KEY` (e, na Fase 3, `ANTHROPIC_API_KEY`); não
-  recebe `GOOGLE_CLIENT_SECRET`. O `web` não recebe `GROQ_API_KEY` nem `ANTHROPIC_API_KEY`. `start/env.ts` exige
-  cada chave só no processo que a usa.
+  recebe `GOOGLE_CLIENT_SECRET` nem a `APP_KEY`. O `web` não recebe `GROQ_API_KEY` nem `ANTHROPIC_API_KEY`. `start/env.ts` exige
+  cada chave só no processo que a usa e, em produção, recusa subir com a chave do outro processo. O processo é o
+  `worker` quando o comando é `queue:work`; qualquer outro é o `web`.
 
   Para que um processo comprometido (C16) leve segredos de outro.
 

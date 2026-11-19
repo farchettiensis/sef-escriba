@@ -21,7 +21,7 @@ Nenhuma tarefa está pronta sem o passo 2 verde.
 - Node `26.12.1` em `.nvmrc`, `mise.toml` e `.tool-versions`; `engines.node >=26.0.0`.
 - ESM, TypeScript estrito, imports por alias `#models/*`, `#services/*`,
   `#controllers/*`, `#middleware/*`, `#validators/*`, `#domain/*`, `#start/*`,
-  `#config/*`, `#tests/*`.
+  `#config/*`, `#jobs/*`, `#tests/*`.
 - Interface só em pt-BR. Rotas públicas em português (`/entrar`,
   `/convite/:token`, `/sair`, `/admin/convites`, `/admin/usuarios`).
 - Papéis exatamente `'admin' | 'revisor' | 'leitor'`. Convite só cria
