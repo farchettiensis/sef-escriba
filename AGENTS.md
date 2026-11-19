@@ -33,6 +33,8 @@ Nenhuma tarefa está pronta sem o passo 2 verde.
 - Nenhum segredo no repositório. `.env.example` com nomes e valores vazios.
 - Bucket S3 privado; nenhuma rota serve arquivos do disco (`serveFiles: false`).
 - Commits curtos `tipo(escopo): assunto`, sem linhas de autoria, sem travessão.
+- Mudança só de documentação (`docs/**`, `*.md`) vai direto na `main`, sem PR: o CI não
+  verifica documentação ([ADR 0008](docs/adr/0008-ci-por-escopo-e-push-direto.md)). Código passa por PR.
 
 ## Infraestrutura
 
