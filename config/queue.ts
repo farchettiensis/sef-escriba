@@ -1,3 +1,4 @@
+import app from '@adonisjs/core/services/app'
 import { defineConfig, drivers } from '@adonisjs/queue'
 
 /*
@@ -27,5 +28,10 @@ export default defineConfig({
     idleDelay: '5s',
   },
 
-  locations: ['./app/jobs/**/*.{ts,js}'],
+  /*
+   * Absoluto: o glob resolve pelo cwd, e o Railway roda `node build/ace.js` da
+   * raiz do repositório. Relativo, acharia os fontes `.ts` em vez do build e o
+   * worker subiria sem nenhum job.
+   */
+  locations: [app.makePath('app/jobs/**/*.{ts,js}')],
 })
