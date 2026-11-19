@@ -1,6 +1,7 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/shield'
 import env from '#start/env'
+import { LOCAL_FILES_PATTERN } from '#services/local_files'
 
 /**
  * Origem do bucket de mídia, para as URLs assinadas (docs/engenharia/aws.md).
@@ -64,8 +65,11 @@ const shieldConfig = defineConfig({
     /**
      * Routes that should be excluded from CSRF protection.
      * Useful for webhooks or API endpoints that use other auth methods.
+     *
+     * Só o PUT local da ADR 0010, que fora da produção faz o papel do S3: a
+     * URL assinada é a autorização, como no S3. Em produção a rota não existe.
      */
-    exceptRoutes: [],
+    exceptRoutes: [LOCAL_FILES_PATTERN],
 
     /**
      * Enable XSRF-TOKEN cookie for JavaScript frameworks.

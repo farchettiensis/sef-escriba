@@ -1,6 +1,10 @@
 import env from '#start/env'
 import app from '@adonisjs/core/services/app'
 import { defineConfig, services } from '@adonisjs/drive'
+import { FSDriver } from '@adonisjs/drive/drivers/fs'
+import type { S3DriverOptions } from '@adonisjs/drive/drivers/s3/types'
+import { localUrlBuilder } from '#services/local_files'
+import { s3UrlBuilder } from '#services/s3_urls'
 
 /*
 |--------------------------------------------------------------------------
@@ -9,13 +13,16 @@ import { defineConfig, services } from '@adonisjs/drive'
 |
 | Um disco só, `main`, com dois backends:
 |
-|   fs  desenvolvimento e testes, em storage/. Sem credenciais nem rede.
+|   fs  desenvolvimento, em storage/, e testes, em tmp/storage/. Sem
+|       credenciais nem rede. As URLs assinadas apontam para as rotas locais
+|       de app/services/local_files.ts (ADR 0010).
 |   s3  produção, no bucket privado da conta AWS sef-escriba.
 |
 | Meia configuração do S3 é erro de boot: cair para o disco local porque faltou
 | uma chave gravaria áudios num disco que some no próximo deploy.
 |
-| `serveFiles: false`: nenhuma rota serve arquivos do disco. O navegador toca e
+| Nenhuma rota serve o disco inteiro: o `fs` é o FSDriver puro, sem o
+| `serveFiles` do Adonis, que descartaria o `urlBuilder`. O navegador toca e
 | baixa por URL assinada de curta duração.
 |
 */
@@ -24,16 +31,12 @@ type DriveEnv = Record<string, string | undefined>
 
 type S3Key = 'S3_REGION' | 'S3_ACCESS_KEY_ID' | 'S3_SECRET_ACCESS_KEY'
 
-export function buildDriveDisk(values: DriveEnv) {
+export function buildDriveDisk(values: DriveEnv, location = app.makePath('storage')) {
   const bucket = values.S3_BUCKET
   if (bucket === undefined || bucket === '') {
     return {
       kind: 'fs' as const,
-      service: services.fs({
-        location: app.makePath('storage'),
-        visibility: 'private',
-        serveFiles: false,
-      }),
+      service: () => new FSDriver({ location, visibility: 'private', urlBuilder: localUrlBuilder }),
     }
   }
 
@@ -47,26 +50,38 @@ export function buildDriveDisk(values: DriveEnv) {
     return value
   }
 
-  return {
-    kind: 's3' as const,
-    service: services.s3({
-      bucket,
-      region: required('S3_REGION'),
-      credentials: {
-        accessKeyId: required('S3_ACCESS_KEY_ID'),
-        secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
-      },
-      visibility: 'private',
-    }),
+  const options: S3DriverOptions = {
+    bucket,
+    region: required('S3_REGION'),
+    credentials: {
+      accessKeyId: required('S3_ACCESS_KEY_ID'),
+      secretAccessKey: required('S3_SECRET_ACCESS_KEY'),
+    },
+    visibility: 'private',
+    /*
+     * Sem isto, o SDK põe na URL de PUT um checksum CRC32 do corpo vazio, e o
+     * S3 recusa o envio do navegador (BadDigest).
+     */
+    requestChecksumCalculation: 'WHEN_REQUIRED',
+    /* Assina o Content-Type do PUT, que o SDK deixaria de fora (C15). */
+    urlBuilder: s3UrlBuilder,
   }
+
+  return { kind: 's3' as const, options, service: services.s3(options) }
 }
 
-const disk = buildDriveDisk({
-  S3_BUCKET: env.get('S3_BUCKET'),
-  S3_REGION: env.get('S3_REGION'),
-  S3_ACCESS_KEY_ID: env.get('S3_ACCESS_KEY_ID'),
-  S3_SECRET_ACCESS_KEY: env.get('S3_SECRET_ACCESS_KEY'),
-})
+const disk = buildDriveDisk(
+  {
+    S3_BUCKET: env.get('S3_BUCKET'),
+    S3_REGION: env.get('S3_REGION'),
+    S3_ACCESS_KEY_ID: env.get('S3_ACCESS_KEY_ID'),
+    S3_SECRET_ACCESS_KEY: env.get('S3_SECRET_ACCESS_KEY'),
+  },
+  app.inTest ? app.tmpPath('storage') : app.makePath('storage')
+)
+
+/** Qual disco está por trás do `main`: decide se as rotas locais existem. */
+export const storageKind = disk.kind
 
 const driveConfig = defineConfig({
   default: 'main',

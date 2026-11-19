@@ -9,5 +9,6 @@ export const controllers = {
     Users: () => import('#controllers/admin/users_controller'),
   },
   Auth: () => import('#controllers/auth_controller'),
+  LocalFiles: () => import('#controllers/local_files_controller'),
   Profile: () => import('#controllers/profile_controller'),
 }

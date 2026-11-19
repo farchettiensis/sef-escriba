@@ -12,6 +12,9 @@ import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import { googleCallbackThrottle, invitationThrottle } from '#start/limiter'
 import { UUID } from '#domain/ids'
+import env from '#start/env'
+import { storageKind } from '#config/drive'
+import { registerLocalFileRoutes } from '#services/local_files'
 
 const AuthController = () => import('#controllers/auth_controller')
 const ProfileController = () => import('#controllers/profile_controller')
@@ -25,6 +28,12 @@ router.get('/up', ({ response }) => response.type('text/plain').send('ok'))
 router.get('/privacidade', async ({ auth, view }) =>
   view.render('pages/privacidade', { signedIn: await auth.check() })
 )
+
+/*
+ * O papel do S3 com o disco local: só fora da produção, sem sessão, pela
+ * assinatura (ADR 0010, C15). Com S3, ou em produção, não existem.
+ */
+registerLocalFileRoutes(router, { disk: storageKind, nodeEnv: env.get('NODE_ENV') })
 
 /* Entrada */
 router.get('/entrar', [AuthController, 'showSignIn'])

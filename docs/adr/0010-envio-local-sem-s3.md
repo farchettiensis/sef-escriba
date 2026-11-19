@@ -28,7 +28,10 @@ desenvolvimento sem envio; ou rotas locais assinadas, que o disco `fs` do Drive 
 ## Consequências
 
 - O mesmo JavaScript de envio e o mesmo player funcionam nos dois discos
-- O que é próprio do S3 (assinatura v4, `Content-Length` e `Content-Type` assinados, CORS do bucket) não tem teste
-  automático; a verificação em produção cobre, e a configuração de CORS fica em `docs/engenharia/aws.md`
+- A URL do S3 se gera sem rede, então um teste confere o que ela assina: `Content-Length` e `Content-Type` no PUT,
+  sem checksum do corpo vazio, e o tipo e o `Content-Disposition` da resposta no GET. Para isso o PUT do S3 sai de
+  `app/services/s3_urls.ts`, porque o presigner do SDK, sozinho, deixa o `Content-Type` de fora. Se o S3 aceita ou
+  recusa um envio, e o CORS do bucket, não têm teste automático; a verificação em produção cobre, e a configuração
+  de CORS fica em `docs/engenharia/aws.md`
 - Um erro que registrasse as rotas locais em produção abriria o servidor ao envio de arquivos; por isso a condição
   é testada, e o modelo de ameaças cita esta ADR em C15

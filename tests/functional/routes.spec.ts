@@ -16,6 +16,8 @@ const PUBLIC: Record<string, string> = {
   'GET /auth/google/redirect': 'início do login com Google',
   'GET /auth/google/callback': 'retorno do Google, antes de haver sessão',
   'POST /sair': 'só `auth`: quem foi desativado também precisa conseguir sair',
+  'PUT /arquivos/local/*': 'ADR 0010: o papel do S3 fora da produção; a URL assinada autoriza',
+  'GET /arquivos/local/*': 'ADR 0010: o papel do S3 fora da produção; a URL assinada autoriza',
 }
 
 /** Rotas da área logada e os papéis que entram. `todos` é sem `role`. */
