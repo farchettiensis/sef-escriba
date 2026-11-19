@@ -92,6 +92,24 @@
   }
 }
 
+/* O que é o Escriba: texto secundário, abaixo da ação. */
+.entrada-sobre {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--linha);
+  max-width: 40ch;
+  display: grid;
+  gap: 0.6rem;
+  font-size: var(--t-sm);
+  line-height: 1.5;
+  color: var(--tinta-suave);
+}
+
+.entrada-sobre h2 {
+  font-size: var(--t-base);
+  color: var(--tinta);
+}
+
 /* No celular o painel some; o símbolo aparece pequeno acima de "Escriba". */
 .entrada-simbolo {
   display: none;

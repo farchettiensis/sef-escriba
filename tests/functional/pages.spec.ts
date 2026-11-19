@@ -55,6 +55,21 @@ test.group('/entrar', () => {
     assert.notInclude(response.text(), 'A autoridade cristã')
   })
 
+  test('/entrar descreve o Escriba e liga à política de privacidade (#7)', async ({
+    client,
+    assert,
+  }) => {
+    const response = await client.get('/entrar')
+    response.assertStatus(200)
+    const sobre = response.text().match(/<section class="entrada-sobre"[\s\S]*?<\/section>/)?.[0]
+    assert.exists(sobre, 'a página de entrada não pode ser só o login')
+    assert.include(sobre!, 'O que é o Escriba')
+    assert.include(sobre!, 'transcreve')
+    assert.include(sobre!, 'revisa')
+    assert.include(sobre!, 'convidados')
+    assert.include(sobre!, 'href="/privacidade"')
+  })
+
   test('páginas trazem o favicon da SEF', async ({ client }) => {
     const response = await client.get('/entrar')
     response.assertTextIncludes('rel="icon" href="/img/favicon-32.png"')
