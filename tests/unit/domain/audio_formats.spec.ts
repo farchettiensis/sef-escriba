@@ -86,6 +86,14 @@ test.group('downloadDisposition', () => {
     )
   })
 
+  test('caracteres de largura total não voltam como aspas ou barras', ({ assert }) => {
+    const header = downloadDisposition(`a\uff02; filename*=UTF-8''evil.html; b\uff02.mp3`, 'mp3')
+    const parts = /^attachment; filename="([^"]*)"; filename\*=UTF-8''(\S+)$/.exec(header)
+    assert.isNotNull(parts, header)
+    assert.notInclude(parts![1], ';')
+    assert.isTrue(parts![1].endsWith('.mp3'))
+  })
+
   test('a extensão é sempre a da chave', ({ assert }) => {
     assert.match(downloadDisposition('pagina.html', 'mp3'), /filename="pagina\.html\.mp3"/)
     assert.match(downloadDisposition('audio.MP3', 'mp3'), /filename="audio\.MP3"/)

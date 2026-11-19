@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { rm } from 'node:fs/promises'
+import { readdir, rm } from 'node:fs/promises'
+import { request as httpRequest } from 'node:http'
+import { dirname } from 'node:path'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
@@ -130,6 +132,30 @@ test.group('rotas locais (ADR 0010)', (group) => {
     const message = stored()
     const response = await put(await audioStorage.uploadUrl(message), AUDIO.subarray(1))
     assert.equal(response.status, 403)
+  })
+
+  test('envio cortado no meio não deixa arquivo nem parcial', async ({ assert }) => {
+    const message = stored({ size: 1000 })
+    const url = await audioStorage.uploadUrl(message)
+    const directory = app.tmpPath('storage', dirname(message.originalKey))
+
+    await new Promise<void>((resolve) => {
+      const req = httpRequest(`${BASE}${url}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'audio/mpeg', 'content-length': '1000' },
+      })
+      req.on('error', () => resolve())
+      req.write(Buffer.alloc(400), () => setTimeout(() => req.destroy(), 50))
+    })
+
+    /* O servidor percebe o corte e limpa; espera até 2 s. */
+    let left: string[] = ['?']
+    for (let attempt = 0; attempt < 40 && left.length; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      left = await readdir(directory).catch(() => [])
+    }
+    assert.deepEqual(left, [])
+    assert.deepEqual(await audioStorage.inspect(message.originalKey), { exists: false })
   })
 
   test('URL de leitura não serve para gravar, nem a de envio para ler', async ({ assert }) => {

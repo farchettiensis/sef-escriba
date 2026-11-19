@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { Transform, type TransformCallback } from 'node:stream'
+import { createWriteStream } from 'node:fs'
+import { mkdir, rename, rm, stat } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
+import { pipeline } from 'node:stream/promises'
 import type { HttpContext } from '@adonisjs/core/http'
 import drive from '@adonisjs/drive/services/main'
+import { localStorageRoot } from '#config/drive'
 import { isMessageKey } from '#domain/audio_formats'
 import { LOCAL_PURPOSE } from '#services/local_files'
 
@@ -18,23 +22,6 @@ import { LOCAL_PURPOSE } from '#services/local_files'
 | Nenhum log com a URL (C23): as recusas respondem direto, sem exceção.
 |
 */
-
-class TooLarge extends Error {}
-
-/** Deixa passar até `limit` bytes; um a mais é erro. */
-function limitTo(limit: number) {
-  let seen = 0
-  return new Transform({
-    transform(chunk: Buffer, _encoding, callback: TransformCallback) {
-      seen += chunk.length
-      if (seen > limit) return callback(new TooLarge())
-      callback(null, chunk)
-    },
-    flush(callback: TransformCallback) {
-      callback(seen === limit ? null : new Error('body shorter than signed size'))
-    },
-  })
-}
 
 function keyOf(params: Record<string, unknown>): string | null {
   const segments = params['*']
@@ -63,18 +50,21 @@ export default class LocalFilesController {
     if (declaredSize !== signedSize) return response.forbidden(FORBIDDEN)
 
     /*
-     * Grava ao lado e só então move para a chave: um envio interrompido não
-     * deixa meio arquivo no lugar do original.
+     * Grava ao lado e só então renomeia para a chave (rename é atômico no
+     * mesmo diretório): um envio interrompido, ou com menos bytes que os
+     * assinados, não deixa meio arquivo no lugar do original. O parser HTTP do
+     * Node não lê além do Content-Length, que já é o tamanho assinado.
      */
-    const disk = drive.use()
-    const partial = `${key.slice(0, key.lastIndexOf('/'))}/.envio-${randomUUID()}`
+    const target = join(localStorageRoot, key)
+    const partial = join(dirname(target), `.envio-${randomUUID()}`)
     try {
-      await disk.putStream(partial, request.request.pipe(limitTo(signedSize)))
-      await disk.move(partial, key)
-    } catch (error) {
-      await disk.delete(partial).catch(() => {})
-      if (error instanceof TooLarge)
-        return response.status(413).send('Arquivo maior que o assinado.')
+      await mkdir(dirname(target), { recursive: true })
+      await pipeline(request.request, createWriteStream(partial, { flags: 'wx' }))
+      const written = await stat(partial)
+      if (written.size !== signedSize) throw new Error('size differs from signed')
+      await rename(partial, target)
+    } catch {
+      await rm(partial, { force: true })
       return response.badRequest('Envio incompleto.')
     }
     return response.status(200).send('')

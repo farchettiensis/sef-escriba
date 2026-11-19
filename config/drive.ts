@@ -70,6 +70,9 @@ export function buildDriveDisk(values: DriveEnv, location = app.makePath('storag
   return { kind: 's3' as const, options, service: services.s3(options) }
 }
 
+/** Raiz do disco `fs`; as rotas locais gravam aqui (ADR 0010). */
+export const localStorageRoot = app.inTest ? app.tmpPath('storage') : app.makePath('storage')
+
 const disk = buildDriveDisk(
   {
     S3_BUCKET: env.get('S3_BUCKET'),
@@ -77,7 +80,7 @@ const disk = buildDriveDisk(
     S3_ACCESS_KEY_ID: env.get('S3_ACCESS_KEY_ID'),
     S3_SECRET_ACCESS_KEY: env.get('S3_SECRET_ACCESS_KEY'),
   },
-  app.inTest ? app.tmpPath('storage') : app.makePath('storage')
+  localStorageRoot
 )
 
 /** Qual disco está por trás do `main`: decide se as rotas locais existem. */

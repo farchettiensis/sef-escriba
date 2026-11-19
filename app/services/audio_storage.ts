@@ -69,10 +69,16 @@ export class AudioStorage {
 
   /** O equivalente ao `HEAD` do S3: o objeto existe, e com que tamanho. */
   async inspect(key: string): Promise<Inspection> {
+    messageKey(key)
     const disk = this.disk()
-    if (!(await disk.exists(messageKey(key)))) return { exists: false }
-    const { contentLength } = await disk.getMetaData(key)
-    return { exists: true, size: contentLength }
+    try {
+      const { contentLength } = await disk.getMetaData(key)
+      return { exists: true, size: contentLength }
+    } catch (error) {
+      /* Uma chamada no caso comum; a segunda só separa "não existe" de erro. */
+      if (!(await disk.exists(key))) return { exists: false }
+      throw error
+    }
   }
 }
 

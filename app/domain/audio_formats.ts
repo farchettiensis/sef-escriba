@@ -94,10 +94,15 @@ export function downloadDisposition(filename: string, extension: AudioExtension)
     : `.${extension}`
   const room = MAX_FILENAME - suffix.length
   const unicode = [...base].slice(0, room).join('') + suffix
+  /*
+   * NFKD tira os acentos, mas também transforma `＂` em `"` e `／` em `/`:
+   * limpa de novo depois de normalizar, ou um nome fecharia as aspas.
+   */
   const ascii =
     base
       .normalize('NFKD')
       .replace(/\p{M}/gu, '')
+      .replace(UNSAFE, '_')
       .replace(/[^ -~]/g, '_')
       .slice(0, room) + suffix
 

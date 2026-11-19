@@ -68,6 +68,7 @@ test.group('AudioStorage com S3', () => {
     await assert.rejects(() =>
       storage.uploadUrl({ ...message(), originalKey: 'outros/arquivo.mp3' })
     )
+    await assert.rejects(() => storage.inspect('outros/arquivo.mp3'))
     await assert.rejects(() => storage.uploadUrl({ ...message(), sizeBytes: 0 }))
     await assert.rejects(() =>
       storage.uploadUrl({ ...message(), sizeBytes: 100 * 1024 * 1024 + 1 })
