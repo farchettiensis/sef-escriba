@@ -52,9 +52,10 @@ export AWS_PROFILE=sef-escriba        # os comandos dos passos seguintes passam 
 ```
 
 Conferir: o `get-caller-identity` mostra `"Account": "<id-da-conta-aws>"` e
-`assumed-role/OrganizationAccountAccessRole/escriba-cli`. O `aws login` guarda só credenciais temporárias, que ele
-mesmo renova; nenhuma chave de acesso fica no disco. O usuário root não assume papel: o login na Management
-Account precisa ser o que abre o **Switch role** no console. No CloudShell, nada disso: ele já roda na conta aberta.
+`assumed-role/OrganizationAccountAccessRole/escriba-cli`. O `aws login` não grava chave de acesso permanente, mas
+guarda em `~/.aws/login/cache` credenciais temporárias e um token que as renova: trate essa pasta como segredo. O
+usuário root não assume papel: o login na Management Account precisa ser o que abre o **Switch role** no console. No
+CloudShell, nada disso: ele já roda na conta aberta.
 
 > Pendência: atribuir acesso ao seu usuário no IAM Identity Center para esta conta. Enquanto
 > isso, o Switch role resolve.
@@ -135,6 +136,7 @@ não para nada.
 ### 6. Conferir
 
 ```bash
+B=sef-escriba-media; R=sa-east-1
 aws s3api get-bucket-location --bucket $B --region $R
 aws s3api get-bucket-versioning --bucket $B --region $R
 aws s3api get-public-access-block --bucket $B --region $R
@@ -157,7 +159,8 @@ E, com as variáveis já no Railway:
 railway ssh --service web -- node build/ace.js storage:check
 ```
 
-Esperado: `armazenamento ok`. O comando grava, lê e apaga um arquivo em `healthcheck/`.
+Esperado: `armazenamento ok`. O comando grava e lê um arquivo em `healthcheck/` e tenta apagá-lo, mas não
+confere a exclusão; com o versionamento, a versão anterior fica no bucket.
 
 ## Como o app usa o bucket
 

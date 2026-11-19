@@ -79,14 +79,16 @@ repo"); o bucket e o usuário IAM ([aws.md](./aws.md)); o cliente OAuth
 1. **Projeto**: `railway init` com o nome `sef-escriba` (ou pelo painel), e `railway link` nesta pasta
 2. **Postgres**: `railway add --database postgres` (ou no painel, **New**, Database, PostgreSQL). Nome do serviço
    `Postgres`. O template cria em US West: `railway service scale --service Postgres us-east=1 us-west=0`
-3. **Serviço `web`**: `railway config plan`, conferir que cria o `web` e não toca o Postgres, e
-   `railway config apply`. `railway domain --service web` (ou no painel, Settings, Networking, **Generate Domain**): esse é o `APP_URL`
+3. **Serviço `web`**: `railway config plan`, conferir que cria o `web` e não toca o Postgres, e `railway config
+   apply`. `railway domain --service web` (ou no painel, Settings, Networking, **Generate Domain**): esse é o
+   `APP_URL` até haver domínio próprio (hoje, `https://escriba.sefpatobranco.com.br`). Mudou o `APP_URL`, muda o
+   CORS do bucket ([`aws.md`](./aws.md), passo 3)
 4. **Variáveis**: preencher a tabela acima no painel do `web`
 5. **Variáveis do S3**: quando o bucket existir. Sem elas o app sobe com o disco local, que some a cada deploy
 6. **Publicar**: o `apply` já publica o último commit da `main`; senão, um merge. Acompanhar no painel
 7. **Conferir**:
    - `curl https://<app>/up` responde `ok`
-   - `railway ssh --service web`, depois `node build/ace.js storage:check`: `armazenamento ok`
+   - `railway ssh --service web -- node build/ace.js storage:check`: `armazenamento ok`
 8. **Primeiro admin**: `railway ssh --service web`, depois `node build/ace.js admin <seu e-mail Google>`. O
    primeiro login com Google nesse e-mail vincula a conta
 9. **Segunda pessoa**: como admin, criar um convite em `/admin/convites`, adicionar o e-mail aos Test users do
