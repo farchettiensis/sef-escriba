@@ -315,32 +315,54 @@ test.group('revisão: salvar o rascunho (C19)', () => {
   })
 })
 
-test.group('revisão: descartar', () => {
+/** Grava o bruto do motor (fixture da Groq) e devolve os textos que ele gera. */
+async function storeEngine(message: Message) {
+  const payload = JSON.parse(await readFile('tests/fixtures/groq/sucesso.json', 'utf8'))
+  await db.table('engine_transcripts').insert({
+    message_id: message.id,
+    engine: ENGINE,
+    payload: JSON.stringify(payload),
+    created_at: new Date(),
+  })
+  return toSegments(await parseTranscript(payload)).map((one) => one.text)
+}
+
+const discard = (client: ApiClient, user: User, message: Message, body: Record<string, unknown>) =>
+  post(client, user, `/mensagens/${message.id}/rascunho/descartar`, body)
+
+async function discardEvent(messageId: string) {
+  return db
+    .from('audit_events')
+    .where('action', 'message_draft_discarded')
+    .where('subject_id', messageId)
+    .orderBy('created_at', 'desc')
+    .orderBy('id', 'desc')
+    .firstOrFail()
+}
+
+async function versionRows(messageId: string) {
+  const rows = await Version.query().where('message_id', messageId).orderBy('number')
+  return rows.map((one) => ({ id: one.id, number: one.number, segments: one.segments }))
+}
+
+test.group('revisão: descartar (C10, C19)', () => {
   test('sem versão, volta ao resultado do motor', async ({ client, assert }) => {
     const user = await revisor()
-    const payload = JSON.parse(await readFile('tests/fixtures/groq/sucesso.json', 'utf8'))
-    const engine = toSegments(await parseTranscript(payload)).map((one) => one.text)
-    const message = await makeMessage({ status: 'pronta', draft: engine })
-    await db.table('engine_transcripts').insert({
-      message_id: message.id,
-      engine: ENGINE,
-      payload: JSON.stringify(payload),
-      created_at: new Date(),
-    })
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    const engine = await storeEngine(message)
     await open(client, user, message)
     await expectStatus(save(client, user, message, 0, 'Alterado.'), 200)
 
-    const response = await post(client, user, `/mensagens/${message.id}/rascunho/descartar`, {
-      revisao: 1,
-    })
+    const response = await discard(client, user, message, { revisao: 1 })
     response.assertStatus(200)
     assert.deepEqual(await draftTexts(message.id), engine)
     await message.refresh()
     assert.equal(message.draftRevision, 2)
-    assert.include(await auditActions(message.id), 'message_draft_discarded')
+    const event = await discardEvent(message.id)
+    assert.deepEqual(event.data, { revision: 2, destino: 'transcricao', toVersion: null })
   })
 
-  test('com versão, volta à última versão', async ({ client, assert }) => {
+  test('com versão e sem destino, volta à última versão', async ({ client, assert }) => {
     const user = await revisor()
     const message = await makeMessage({ status: 'pronta', draft: DRAFT })
     await open(client, user, message)
@@ -348,22 +370,226 @@ test.group('revisão: descartar', () => {
     await expectStatus(conclude(client, user, message, 1), 200)
     await expectStatus(save(client, user, message, 2, 'Depois da versão.'), 200)
 
-    const response = await post(client, user, `/mensagens/${message.id}/rascunho/descartar`, {
-      revisao: 3,
-    })
+    const response = await discard(client, user, message, { revisao: 3 })
     response.assertStatus(200)
     assert.equal(await draftText(message.id, 1), 'Versão um.')
+    const event = await discardEvent(message.id)
+    assert.deepEqual(event.data, { revision: 4, destino: 'versao', toVersion: 1 })
   })
 
-  test('com revisão antiga, 409', async ({ client }) => {
+  test('com versões concluídas, o destino "transcricao" volta ao motor sem mexer nas versões', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    const engine = await storeEngine(message)
+    await open(client, user, message)
+    await expectStatus(save(client, user, message, 0, 'Versão um.'), 200)
+    await expectStatus(conclude(client, user, message, 1), 200)
+    const before = await versionRows(message.id)
+
+    /* Rascunho igual à última versão: o estado "concluída" também volta ao motor. */
+    const response = await discard(client, user, message, { revisao: 2, destino: 'transcricao' })
+    response.assertStatus(200)
+    response.assertBodyContains({ revisao: 3 })
+
+    assert.deepEqual(await draftTexts(message.id), engine)
+    assert.deepEqual(await versionRows(message.id), before)
+    await message.refresh()
+    assert.equal(message.status, 'em_revisao')
+    assert.equal(message.editingBy, user.id)
+    const event = await discardEvent(message.id)
+    assert.deepEqual(event.data, { revision: 3, destino: 'transcricao', toVersion: null })
+    /* Sem texto da mensagem na auditoria (C10). */
+    assert.notInclude(JSON.stringify(event.data), engine[0])
+  })
+
+  test('depois de voltar à transcrição, concluir grava a versão seguinte e aprovar aponta para ela', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    const engine = await storeEngine(message)
+    await open(client, user, message)
+    await expectStatus(conclude(client, user, message, 0), 200)
+    await expectStatus(approve(client, user, message, 1, 1), 200)
+    await message.refresh()
+    const first = message.approvedVersionId
+    await expectStatus(post(client, user, `/mensagens/${message.id}/voltar-para-revisao`), 200)
+    await message.refresh()
+
+    await expectStatus(
+      discard(client, user, message, { revisao: message.draftRevision, destino: 'transcricao' }),
+      200
+    )
+    await message.refresh()
+    /* A aprovada continua valendo para o leitor. */
+    assert.equal(message.approvedVersionId, first)
+    const reader = await leitor()
+    const reading = await client.get(`/mensagens/${message.id}`).loginAs(reader)
+    assert.include(reading.text(), DRAFT[1])
+    assert.notInclude(reading.text(), engine[0])
+
+    const concluded = await conclude(client, user, message, message.draftRevision)
+    concluded.assertStatus(200)
+    concluded.assertBodyContains({ versao: 2 })
+    await message.refresh()
+    await expectStatus(approve(client, user, message, message.draftRevision, 2), 200)
+
+    await message.refresh()
+    const versions = await Version.query().where('message_id', message.id).orderBy('number')
+    assert.deepEqual(
+      versions.map((one) => one.number),
+      [1, 2]
+    )
+    assert.equal(message.approvedVersionId, versions[1].id)
+    assert.deepEqual(
+      versions[1].segments.map((one) => one.text),
+      engine
+    )
+  })
+
+  test('sem o bruto do motor, o destino "transcricao" é 422 sem gravar', async ({
+    client,
+    assert,
+  }) => {
     const user = await revisor()
     const message = await makeMessage({ status: 'pronta', draft: DRAFT })
     await open(client, user, message)
+    await expectStatus(conclude(client, user, message, 0), 200)
+
+    const response = await discard(client, user, message, { revisao: 1, destino: 'transcricao' })
+    response.assertStatus(422)
+    response.assertBodyContains({ motivo: 'sem_versao' })
+    assert.deepEqual(await draftTexts(message.id), DRAFT)
+    await message.refresh()
+    assert.equal(message.draftRevision, 1)
+    assert.notInclude(await auditActions(message.id), 'message_draft_discarded')
+  })
+
+  test('destino inválido é 422, sem gravar', async ({ client, assert }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await storeEngine(message)
+    await open(client, user, message)
     await expectStatus(save(client, user, message, 0, 'Novo.'), 200)
-    const response = await post(client, user, `/mensagens/${message.id}/rascunho/descartar`, {
+
+    for (const destino of ['motor', 'Transcricao', 1, ['transcricao']]) {
+      const response = await discard(client, user, message, { revisao: 1, destino })
+      response.assertStatus(422)
+    }
+    assert.equal(await draftText(message.id, 1), 'Novo.')
+    await message.refresh()
+    assert.equal(message.draftRevision, 1)
+    assert.notInclude(await auditActions(message.id), 'message_draft_discarded')
+  })
+
+  test('com revisão antiga, 409, em qualquer destino', async ({ client, assert }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await storeEngine(message)
+    await open(client, user, message)
+    await expectStatus(save(client, user, message, 0, 'Novo.'), 200)
+    await expectStatus(discard(client, user, message, { revisao: 0 }), 409)
+    await expectStatus(discard(client, user, message, { revisao: 0, destino: 'transcricao' }), 409)
+    assert.equal(await draftText(message.id, 1), 'Novo.')
+    assert.notInclude(await auditActions(message.id), 'message_draft_discarded')
+  })
+
+  test('quem não está revisando recebe 409 e nada muda', async ({ client, assert }) => {
+    const fernanda = await revisor()
+    const marta = await outro()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await storeEngine(message)
+    await open(client, marta, message)
+
+    const response = await discard(client, fernanda, message, {
       revisao: 0,
+      destino: 'transcricao',
     })
     response.assertStatus(409)
+    response.assertBodyContains({ motivo: 'assumida' })
+    assert.deepEqual(await draftTexts(message.id), DRAFT)
+  })
+
+  test('mensagem aprovada não volta à transcrição', async ({ client, assert }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'aprovada', draft: DRAFT, approved: DRAFT })
+    await storeEngine(message)
+    const response = await discard(client, user, message, { revisao: 0, destino: 'transcricao' })
+    response.assertStatus(409)
+    assert.deepEqual(await draftTexts(message.id), DRAFT)
+  })
+
+  test('leitor recebe 403 ao voltar à transcrição, e nada muda', async ({ client, assert }) => {
+    const user = await leitor()
+    const message = await makeMessage({ status: 'em_revisao', draft: DRAFT, approved: DRAFT })
+    await storeEngine(message)
+    const before = await versionRows(message.id)
+    const response = await discard(client, user, message, { revisao: 0, destino: 'transcricao' })
+    response.assertStatus(403)
+    assert.deepEqual(await draftTexts(message.id), DRAFT)
+    assert.deepEqual(await versionRows(message.id), before)
+    assert.deepEqual(await auditActions(message.id), [])
+  })
+})
+
+test.group('revisão: tela do descartar', () => {
+  test('sem versão, a confirmação só volta à transcrição automática', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    const response = await open(client, user, message)
+    const html = response.text()
+    assert.include(html, 'O texto volta à transcrição automática')
+    assert.notMatch(html, /data-destino="versao"/)
+    assert.notInclude(html, 'data-confirmar="transcricao"')
+  })
+
+  test('com alterações desde a versão, a confirmação oferece as duas saídas', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await open(client, user, message)
+    await expectStatus(conclude(client, user, message, 0), 200)
+    await expectStatus(save(client, user, message, 1, 'Mudança.'), 200)
+
+    const page = await open(client, user, message)
+    const html = page.text()
+    assert.match(html, /data-descartar data-destino="versao"[^>]*>Voltar à versão 1</)
+    assert.match(
+      html,
+      /data-descartar data-destino="transcricao"[^>]*>Voltar à transcrição automática</
+    )
+    assert.include(html, 'A versão concluída continua no histórico')
+  })
+
+  test('igual à última versão, ainda há como voltar à transcrição, com confirmação', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await open(client, user, message)
+    await expectStatus(conclude(client, user, message, 0), 200)
+    await expectStatus(approve(client, user, message, 1, 1), 200)
+    await expectStatus(post(client, user, `/mensagens/${message.id}/voltar-para-revisao`), 200)
+
+    const page = await open(client, user, message)
+    const html = page.text()
+    /* O botão fica no grupo "concluida", visível quando o rascunho é igual à versão. */
+    assert.match(
+      html,
+      /data-grupo="concluida"(?![^>]*hidden)[^>]*>\s*<button[^>]*data-abrir="transcricao"/
+    )
+    assert.include(html, 'data-confirmar="transcricao"')
+    assert.include(html, 'os leitores continuam vendo a versão 1')
   })
 })
 
