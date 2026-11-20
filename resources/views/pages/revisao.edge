@@ -1,0 +1,178 @@
+@layout.app({ title: `Revisão: ${message.title}`, current: 'acervo', bodyClass: message.convertedKey ? 'com-player' : '' })
+  {{--
+    Revisão (#23; C14, C19). O editor manda os trechos alterados com a revisão
+    do rascunho que leu (data-revisao); o servidor recusa se outra gravação veio
+    antes. O JavaScript (public/js/revisao.js) usa só textContent (C20).
+  --}}
+  <div
+    data-revisao
+    data-id="{{ message.id }}"
+    data-numero="{{ message.draftRevision }}"
+    {{ html.attrs({ 'data-versao': latest ? latest.number : undefined, 'data-editando': editing }) }}
+  >
+    <div class="revisao-topo">
+      <div class="titulo">
+        <p class="data"><a href="/">Acervo</a> / {{ longDate(meetingDay(meeting)) }}</p>
+        <h1>{{ message.title }}</h1>
+        @if(message.status === 'aprovada')
+          <p><span class="estado estado-aprovada">Aprovada, versão {{ approvedNumber }}</span></p>
+        @elseif(holder && !editing)
+          <p><span class="estado estado-revisao">Em revisão por {{ holder.name || holder.email }}</span></p>
+        @else
+          <p><span class="estado estado-revisao">Em revisão</span></p>
+        @end
+      </div>
+      @if(editing)
+        <div class="botoes" data-grupo="editando" {{ html.attrs({ hidden: concluded }) }}>
+          <button class="botao botao-discreto" type="button" data-abrir="descartar">Descartar alterações</button>
+          <button class="botao botao-primario" type="button" data-concluir>Concluir edição</button>
+        </div>
+        @if(latest)
+          <div class="botoes" data-grupo="concluida" {{ html.attrs({ hidden: !concluded }) }}>
+            <button class="botao botao-primario" type="button" data-abrir="aprovar">Aprovar</button>
+          </div>
+        @end
+      @elseif(message.status === 'aprovada')
+        <div class="botoes">
+          <button class="botao botao-secundario" type="button" data-abrir="voltar">Voltar para revisão</button>
+        </div>
+      @end
+    </div>
+
+    @if(editing)
+      @if(latest)
+        <p class="rascunho-situacao" data-grupo="editando" {{ html.attrs({ hidden: concluded }) }}>Alterações desde a versão {{ latest.number }}, salvas sozinhas enquanto você escreve. Conclua a edição para guardar a versão {{ latest.number + 1 }}; só uma versão concluída pode ser aprovada.</p>
+        <p class="rascunho-situacao" data-grupo="concluida" {{ html.attrs({ hidden: !concluded }) }}>O texto está igual à versão {{ latest.number }} e já pode ser aprovado. Se mudar alguma coisa, será preciso concluir de novo.</p>
+      @else
+        <p class="rascunho-situacao">Texto da transcrição automática, salvo sozinho enquanto você escreve. Conclua a edição para guardar a versão 1; só uma versão concluída pode ser aprovada.</p>
+      @end
+
+      <div class="aviso aviso-erro revisao-aviso" role="alertdialog" aria-labelledby="descartar-titulo" data-confirmar="descartar" hidden>
+        @if(latest)
+          <p><strong id="descartar-titulo">Descartar as alterações?</strong> O texto volta à versão {{ latest.number }}, concluída em {{ dateTime(latest.createdAt) }}. O que foi mudado desde então se perde.</p>
+        @else
+          <p><strong id="descartar-titulo">Descartar as alterações?</strong> O texto volta à transcrição automática. O que foi mudado se perde.</p>
+        @end
+        <button class="botao botao-secundario botao-pequeno" type="button" data-cancelar>Cancelar</button>
+        <button class="botao botao-perigo botao-pequeno" type="button" data-descartar>Descartar alterações</button>
+      </div>
+
+      @if(latest)
+        <div class="aviso revisao-aviso" role="alertdialog" aria-labelledby="aprovar-titulo" data-confirmar="aprovar" hidden>
+          <p><strong id="aprovar-titulo">Aprovar a versão {{ latest.number }}?</strong> Ela passa a ser o texto oficial: os leitores passam a ver esta mensagem com este texto.</p>
+          <button class="botao botao-secundario botao-pequeno" type="button" data-cancelar>Cancelar</button>
+          <button class="botao botao-primario botao-pequeno" type="button" data-aprovar>Aprovar a versão {{ latest.number }}</button>
+        </div>
+      @end
+    @elseif(message.status === 'aprovada')
+      <div class="aviso aviso-atencao revisao-aviso" role="alertdialog" aria-labelledby="voltar-titulo" data-confirmar="voltar" hidden>
+        <p><strong id="voltar-titulo">Voltar esta mensagem para revisão?</strong> Os leitores continuam vendo a versão {{ approvedNumber }} até que outra seja aprovada, e ela fica no histórico.</p>
+        <button class="botao botao-secundario botao-pequeno" type="button" data-cancelar>Cancelar</button>
+        <button class="botao botao-primario botao-pequeno" type="button" data-voltar>Voltar para revisão</button>
+      </div>
+    @elseif(holder)
+      {{-- Um revisor por vez (docs/produto.md); assumir grava auditoria (message_review_taken). --}}
+      <div class="aviso aviso-atencao revisao-aviso">
+        <p><strong>{{ holder.name || holder.email }} está revisando esta mensagem desde {{ hourMinute(message.editingSince) }}.</strong> Se você assumir, a revisão em andamento é interrompida; o que já foi salvo continua.</p>
+        <button class="botao botao-secundario botao-pequeno" type="button" data-assumir>Assumir a revisão</button>
+      </div>
+    @end
+
+    {{-- Recusa ao salvar (409) ou outro erro: o JavaScript preenche e mostra. --}}
+    <div class="aviso aviso-erro revisao-aviso" role="alert" data-aviso hidden>
+      <p><strong data-aviso-titulo></strong> <span data-aviso-detalhe></span></p>
+      <button class="botao botao-secundario botao-pequeno" type="button" data-copiar hidden>Copiar meus trechos</button>
+      <button class="botao botao-secundario botao-pequeno" type="button" data-assumir data-aviso-assumir hidden>Assumir a revisão</button>
+      <button class="botao botao-primario botao-pequeno" type="button" data-recarregar>Carregar o texto salvo</button>
+    </div>
+
+    <div class="leitura">
+      <section class="editor" aria-label="Texto da mensagem">
+        @if(editing)
+          <div class="ferramentas" role="toolbar" aria-label="Edição">
+            <button class="botao botao-discreto botao-pequeno" type="button" data-abrir-localizar aria-expanded="false" aria-controls="localizar">Localizar e substituir</button>
+            <span class="separador"></span>
+            <span class="salvo" data-salvo role="status">{{ concluded ? `Sem alterações desde a versão ${latest.number}` : 'Rascunho salvo' }}</span>
+          </div>
+
+          <form class="localizar" id="localizar" role="search" aria-label="Localizar e substituir" data-localizar hidden>
+            <div class="campo"><label for="loc">Localizar</label><input id="loc" type="search" autocomplete="off" data-termo></div>
+            <div class="campo"><label for="sub">Substituir por</label><input id="sub" type="text" autocomplete="off" data-substituto></div>
+            <button class="botao botao-discreto botao-pequeno" type="button" data-fechar-localizar>Fechar</button>
+            <div class="opcoes">
+              <span class="contagem-ocorrencias" data-contagem aria-live="polite"></span>
+              <label class="marcar"><input type="checkbox" data-maiusculas> Diferenciar maiúsculas</label>
+              <span class="botoes-localizar">
+                <button class="botao botao-discreto botao-pequeno" type="button" data-anterior>Anterior</button>
+                <button class="botao botao-discreto botao-pequeno" type="button" data-proxima>Próxima</button>
+                <button class="botao botao-secundario botao-pequeno" type="button" data-substituir>Substituir</button>
+                <button class="botao botao-secundario botao-pequeno" type="button" data-substituir-todas>Substituir todas</button>
+              </span>
+            </div>
+          </form>
+        @end
+
+        <div class="texto-mensagem" data-texto>
+          @each(segment in segments)
+            <div class="segmento" data-inicio="{{ segment.startMs }}" data-posicao="{{ segment.position }}">
+              <span class="tempo">
+                @if(message.convertedKey)
+                  <button class="ouvir" type="button" data-ouvir aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button>
+                @end
+                <span>{{ clock(segment.startMs) }}</span>
+              </span>
+              <div>
+                @if(editing)
+                  <p contenteditable="plaintext-only" spellcheck="true" data-trecho>{{ segment.text }}</p>
+                @else
+                  <p>{{ segment.text }}</p>
+                @end
+              </div>
+            </div>
+          @else
+            <p>Esta mensagem ainda não tem texto.</p>
+          @end
+        </div>
+      </section>
+
+      <aside class="ficha" aria-label="Sobre a mensagem">
+        <dl>
+          <div><dt>Reunião</dt><dd>{{ meetingDay(meeting).toFormat('dd/MM/yyyy') }}</dd></div>
+          @if(message.durationMs)
+            <div><dt>Duração</dt><dd>{{ minutes(message.durationMs) }}</dd></div>
+          @end
+          <div>
+            <dt>Texto</dt>
+            @if(message.status === 'aprovada')
+              <dd>Versão {{ approvedNumber }}, o texto oficial</dd>
+            @elseif(holder && !editing)
+              <dd>Rascunho de {{ holder.name || holder.email }}</dd>
+            @elseif(latest)
+              <dd data-grupo="editando" {{ html.attrs({ hidden: concluded }) }}>Rascunho com alterações desde a versão {{ latest.number }}</dd>
+              <dd data-grupo="concluida" {{ html.attrs({ hidden: !concluded }) }}>Igual à versão {{ latest.number }}</dd>
+            @else
+              <dd>Rascunho da transcrição automática</dd>
+            @end
+          </div>
+          @if(message.status === 'em_revisao' && approvedNumber)
+            <div><dt>Leitores veem</dt><dd>A versão {{ approvedNumber }}, aprovada</dd></div>
+          @end
+        </dl>
+        <div class="acoes-ficha">
+          @if(versionCount)
+            <a class="botao botao-discreto" href="/mensagens/{{ message.id }}/versoes">Ver versões ({{ versionCount }})</a>
+          @end
+          <a class="botao botao-discreto" href="/mensagens/{{ message.id }}">Ver como leitura</a>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  @if(message.convertedKey)
+    @!player({ message, clock })
+  @end
+
+  <script src="/js/player.js" defer></script>
+  <script src="/js/csrf.js" defer></script>
+  <script src="/js/revisao.js" defer></script>
+@end

@@ -1,3 +1,4 @@
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
@@ -79,8 +80,17 @@ export function toSegments(transcript: GroqTranscript) {
     .map((segment, position) => ({ ...segment, position }))
 }
 
-async function storedTranscript(messageId: string): Promise<GroqTranscript | null> {
-  const row = await db
+/** Os segmentos do resultado bruto do motor; o "descartar" sem versão volta a eles. */
+export async function engineSegments(messageId: string, trx?: TransactionClientContract) {
+  const transcript = await storedTranscript(messageId, trx)
+  return transcript ? toSegments(transcript) : null
+}
+
+async function storedTranscript(
+  messageId: string,
+  trx?: TransactionClientContract
+): Promise<GroqTranscript | null> {
+  const row = await (trx ?? db)
     .from('engine_transcripts')
     .where({ message_id: messageId, engine: ENGINE })
     .first()

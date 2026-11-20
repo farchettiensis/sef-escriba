@@ -11,6 +11,7 @@ import {
   archiveSummary,
   findReadableOrFail,
   attemptsToday,
+  canReview,
   meetingDay,
   meetingOf,
   pageNumber,
@@ -29,6 +30,11 @@ export default class MessagesController {
       archive,
       summary: archiveSummary(archive, user),
       statusOf: (message: Parameters<typeof statusView>[0]) => statusView(message, user),
+      /* #23: a que espera revisão abre direto na revisão; o resto, na leitura. */
+      linkOf: (message: Parameters<typeof statusView>[0]) =>
+        canReview(message, user) && message.status !== 'aprovada'
+          ? `/mensagens/${message.id}/revisao`
+          : `/mensagens/${message.id}`,
       seesDrafts: seesDrafts(user),
       longDate,
       meetingDay,
@@ -57,6 +63,7 @@ export default class MessagesController {
       attempts: attemptsToday(message),
       retriesPerDay: RETRIES_PER_DAY,
       canSend: canPerformMessageAction(user, 'enviar'),
+      canReview: canReview(message, user),
       longDate,
       fullDate,
       dateTime,

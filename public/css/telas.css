@@ -547,6 +547,126 @@
   height: 1rem;
 }
 
+/* ---------- revisão da Fase 1: editor básico (#23, C19) ---------- */
+
+.editor .segmento .tempo {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding-top: 0.2rem;
+}
+
+.editor .segmento .tempo span {
+  padding-top: 0.25rem;
+}
+
+.rascunho-situacao {
+  color: var(--tinta-suave);
+  font-size: var(--t-sm);
+  margin: -0.75rem 0 1.25rem;
+  max-width: 46rem;
+}
+
+.revisao-topo .botoes .botao[aria-disabled='true'] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.ferramentas .salvo.nao-salvo-texto {
+  color: var(--vermelho);
+  font-weight: 500;
+}
+
+/* Localizar e substituir: abre logo abaixo da barra, sobre o texto. */
+.localizar {
+  display: grid;
+  grid-template-columns: minmax(10rem, 1fr) minmax(10rem, 1fr) auto;
+  gap: 0.75rem 1rem;
+  align-items: end;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-painel);
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.localizar .opcoes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  font-size: var(--t-sm);
+}
+
+.localizar .contagem-ocorrencias {
+  color: var(--tinta-suave);
+}
+
+.localizar .botoes-localizar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.localizar label.marcar {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+/* Conflito ao salvar: os trechos que não foram gravados ficam marcados até a pessoa decidir. */
+.segmento.nao-salvo {
+  box-shadow: inset 3px 0 0 var(--vermelho);
+}
+
+.nao-salvo-rotulo {
+  display: block;
+  font-family: var(--sans);
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--vermelho);
+  margin-bottom: 0.1rem;
+}
+
+.revisao-aviso {
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.revisao-aviso p {
+  flex: 1 1 24rem;
+}
+
+/* Localizar: as ocorrências pintadas sem mexer no texto (CSS Custom Highlight API). */
+::highlight(localizar) {
+  background-color: var(--grifo);
+  color: inherit;
+}
+
+::highlight(localizar-atual) {
+  background-color: var(--grifo-borda);
+  color: inherit;
+}
+
+@media (max-width: 40rem) {
+  .localizar {
+    grid-template-columns: 1fr;
+  }
+
+  /* No celular, a ação principal vem primeiro. */
+  .revisao-topo .botoes .botao-primario {
+    order: -1;
+  }
+
+  .editor .segmento .tempo {
+    justify-content: flex-start;
+  }
+}
+
 .lateral {
   position: sticky;
   top: 1rem;

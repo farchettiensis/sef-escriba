@@ -2,7 +2,8 @@
   Player da leitura (#22, C17). Pede a URL do áudio a GET [data-audio] (JSON,
   assinada na hora, vale 1 h) e pede outra quando ela vence ou o áudio dá erro,
   voltando ao mesmo ponto. A URL só vive no <audio>: não vai para o HTML, nem
-  para o console. Clicar num trecho toca daquele ponto.
+  para o console. Clicar num trecho toca daquele ponto; na revisão, o botão
+  [data-ouvir] do trecho.
   Só textContent e propriedades: nada de innerHTML com dado (C20).
 */
 ;(function () {
@@ -169,6 +170,14 @@
   })
 
   segments.forEach(function (segment) {
+    /* Na revisão o texto se edita: quem toca o trecho é o botão "Ouvir este trecho". */
+    var listen = segment.querySelector('[data-ouvir]')
+    if (listen) {
+      listen.addEventListener('click', function () {
+        seek(Number(segment.dataset.inicio) / 1000, true)
+      })
+      return
+    }
     var text = segment.querySelector('p')
     text.tabIndex = 0
     text.setAttribute('role', 'button')

@@ -6,6 +6,9 @@ export type ScannedRoutes = {
   ALL: {
     'local_files.upload': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'local_files.read': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'dev_login.show': { paramsTuple?: []; params?: {} }
+    'dev_login.create': { paramsTuple?: []; params?: {} }
+    'dev_login.sign_in': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.show_sign_in': { paramsTuple?: []; params?: {} }
     'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.redirect': { paramsTuple?: []; params?: {} }
@@ -21,6 +24,15 @@ export type ScannedRoutes = {
     'uploads.store': { paramsTuple?: []; params?: {} }
     'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.take': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.discard': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.conclude': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.reopen': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.versions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.version': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'numero': ParamValue} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_invitations.store': { paramsTuple?: []; params?: {} }
     'admin_invitations.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -32,6 +44,7 @@ export type ScannedRoutes = {
   }
   GET: {
     'local_files.read': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'dev_login.show': { paramsTuple?: []; params?: {} }
     'auth.show_sign_in': { paramsTuple?: []; params?: {} }
     'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.redirect': { paramsTuple?: []; params?: {} }
@@ -42,11 +55,15 @@ export type ScannedRoutes = {
     'messages.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
+    'review.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.versions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.version': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'numero': ParamValue} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_users.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'local_files.read': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+    'dev_login.show': { paramsTuple?: []; params?: {} }
     'auth.show_sign_in': { paramsTuple?: []; params?: {} }
     'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.redirect': { paramsTuple?: []; params?: {} }
@@ -57,6 +74,9 @@ export type ScannedRoutes = {
     'messages.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
+    'review.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.versions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.version': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'numero': ParamValue} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_users.index': { paramsTuple?: []; params?: {} }
   }
@@ -64,11 +84,19 @@ export type ScannedRoutes = {
     'local_files.upload': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   POST: {
+    'dev_login.create': { paramsTuple?: []; params?: {} }
+    'dev_login.sign_in': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.sign_out': { paramsTuple?: []; params?: {} }
     'profile.update': { paramsTuple?: []; params?: {} }
     'uploads.store': { paramsTuple?: []; params?: {} }
     'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.take': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.save': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.discard': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.conclude': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.approve': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'review.reopen': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.store': { paramsTuple?: []; params?: {} }
     'admin_invitations.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.reissue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -23,7 +23,7 @@
             @each(message in group.messages)
               @let(status = statusOf(message))
               <li class="mensagem" data-mensagem>
-                <a href="/mensagens/{{ message.id }}" class="mensagem-titulo">{{ message.title }}</a>
+                <a href="{{ linkOf(message) }}" class="mensagem-titulo">{{ message.title }}</a>
                 <span class="mensagem-meta">{{ seesDrafts ? message.originalFilename : '' }}</span>
                 <span class="mensagem-temas" data-acoes>
                   @if(status.pending)

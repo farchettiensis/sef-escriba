@@ -13,5 +13,6 @@ export const controllers = {
   LocalFiles: () => import('#controllers/local_files_controller'),
   Messages: () => import('#controllers/messages_controller'),
   Profile: () => import('#controllers/profile_controller'),
+  Review: () => import('#controllers/review_controller'),
   Uploads: () => import('#controllers/uploads_controller'),
 }

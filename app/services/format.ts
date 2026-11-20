@@ -42,3 +42,8 @@ export function clock(ms: number | null) {
   const s = String(seconds % 60).padStart(2, '0')
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
+
+/** 20:14, no fuso da SEF. */
+export function hourMinute(date: DateTime) {
+  return date.setZone(ZONE).toFormat('HH:mm')
+}

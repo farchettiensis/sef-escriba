@@ -42,6 +42,16 @@ export function seesDrafts(user: User) {
   return user.role === 'admin' || user.role === 'revisor'
 }
 
+/** Revisor e admin abrem a revisão da pronta, da em revisão e da aprovada (#23). */
+export function canReview(message: Message, user: User) {
+  return (
+    canPerformMessageAction(user, 'editar') &&
+    (message.status === 'pronta' ||
+      message.status === 'em_revisao' ||
+      message.status === 'aprovada')
+  )
+}
+
 /** Tentativas que já foram hoje; outro dia zera (C22). */
 export function attemptsToday(message: Message): number {
   return message.attemptsOn?.toISODate() === today() ? message.attemptsToday : 0

@@ -1,0 +1,27 @@
+import vine from '@vinejs/vine'
+
+const revision = vine.number({ strict: true }).withoutDecimals().min(0)
+
+/*
+ * O que o editor manda (#23). `revisao` é o `draft_revision` que o editor
+ * leu (C19); os trechos são só os que mudaram, por posição.
+ */
+export const saveDraftValidator = vine.create({
+  revisao: revision,
+  trechos: vine
+    .array(
+      vine.object({
+        posicao: vine.number({ strict: true }).withoutDecimals().min(0),
+        texto: vine.string().maxLength(20_000),
+      })
+    )
+    .minLength(1)
+    .maxLength(2_000),
+})
+
+export const revisionValidator = vine.create({ revisao: revision })
+
+export const approveValidator = vine.create({
+  revisao: revision,
+  versao: vine.number({ strict: true }).withoutDecimals().min(1),
+})

@@ -106,33 +106,17 @@
           <div><dt>Enviada por</dt><dd>{{ uploader.name || uploader.email }}, em {{ fullDate(message.createdAt) }}</dd></div>
         @end
       </dl>
+      @if(canReview)
+        {{-- #23: o revisor chega à revisão pela leitura (e pelo acervo, nas que esperam revisão). --}}
+        <div class="acoes-ficha">
+          <a class="botao botao-secundario" href="/mensagens/{{ message.id }}/revisao">Revisar</a>
+        </div>
+      @end
     </aside>
   </div>
 
   @if(message.convertedKey)
-    {{-- C17: a URL do áudio vem de /audio por fetch, assinada na hora; nunca fica no HTML. --}}
-    <div class="player" role="region" aria-label="Áudio da mensagem" data-player data-audio="/mensagens/{{ message.id }}/audio">
-      <button class="tocar" type="button" data-tocar aria-pressed="false" aria-label="Tocar" disabled>
-        <svg class="icone-tocar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
-        <svg class="icone-pausar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-      </button>
-      <div class="barra">
-        <span data-agora>0:00</span>
-        <div class="trilha" data-trilha>
-          <div class="feito" data-feito></div>
-          <span class="cabeca" data-cabeca></span>
-        </div>
-        <span data-total>{{ clock(message.durationMs) }}</span>
-      </div>
-      <label class="sr-only" for="velocidade">Velocidade</label>
-      <select id="velocidade" data-velocidade>
-        <option value="0.75">0,75×</option>
-        <option value="1" selected>1×</option>
-        <option value="1.25">1,25×</option>
-        <option value="1.5">1,5×</option>
-      </select>
-      <p class="player-aviso" data-player-aviso role="status" hidden></p>
-    </div>
+    @!player({ message, clock })
   @end
 
   <script src="/js/player.js" defer></script>

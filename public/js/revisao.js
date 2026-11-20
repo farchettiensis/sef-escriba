@@ -1,0 +1,408 @@
+/*
+  Revisão (#23; C19, C20). Sobre [data-revisao]:
+  - Salva sozinho a cada pausa na digitação: POST /mensagens/:id/rascunho com
+    os trechos alterados e a revisão do rascunho que a página leu
+    (data-numero). O servidor recusa (409) se outra gravação veio antes, ou se
+    outra pessoa assumiu: a página para de salvar, marca os trechos não
+    salvos e oferece copiá-los antes de carregar o texto salvo.
+  - Localizar e substituir sobre os trechos, salvando pelo mesmo caminho.
+  - Descartar, concluir, aprovar, assumir e voltar para revisão por POST com
+    CSRF (/js/csrf.js); com sucesso, a página recarrega.
+  Só textContent, createElement e Range: nada de innerHTML com dado (C20).
+*/
+;(function () {
+  var root = document.querySelector('[data-revisao]')
+  if (!root) return
+
+  var PAUSE_MS = 1200
+  var base = '/mensagens/' + root.dataset.id
+  var revision = Number(root.dataset.numero)
+  var version = root.dataset.versao ? Number(root.dataset.versao) : null
+  var editing = root.hasAttribute('data-editando')
+
+  var notice = root.querySelector('[data-aviso]')
+  var noticeTitle = notice.querySelector('[data-aviso-titulo]')
+  var noticeDetail = notice.querySelector('[data-aviso-detalhe]')
+  var copyButton = notice.querySelector('[data-copiar]')
+  var takeButton = notice.querySelector('[data-aviso-assumir]')
+
+  function json(response) {
+    var type = response.headers.get('content-type') || ''
+    if (type.indexOf('application/json') === -1) return Promise.resolve({})
+    return response.json().catch(function () {
+      return {}
+    })
+  }
+
+  /* Pedido que muda estado. Resolve com o corpo se deu certo; senão, rejeita com { status, body }. */
+  function send(path, body) {
+    return window.postJson(base + path, body).then(function (response) {
+      return json(response).then(function (data) {
+        if (response.ok) return data
+        throw { status: response.status, body: data }
+      })
+    })
+  }
+
+  var leaving = false
+  function reload() {
+    leaving = true
+    window.location.reload()
+  }
+
+  function showNotice(error, options) {
+    var body = (error && error.body) || {}
+    noticeTitle.textContent = body.erro || 'Não foi possível concluir o pedido.'
+    noticeDetail.textContent = body.detalhe || (error && error.status ? 'Recarregue a página.' : 'Confira a conexão e tente de novo.')
+    copyButton.hidden = !(options && options.copy)
+    takeButton.hidden = body.motivo !== 'assumida'
+    notice.hidden = false
+    notice.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+
+  /* Confirmações: [data-abrir=x] mostra [data-confirmar=x]; [data-cancelar] fecha. */
+  Array.prototype.forEach.call(root.querySelectorAll('[data-abrir]'), function (button) {
+    button.addEventListener('click', function () {
+      Array.prototype.forEach.call(root.querySelectorAll('[data-confirmar]'), function (box) {
+        box.hidden = box.dataset.confirmar !== button.dataset.abrir
+      })
+      var box = root.querySelector('[data-confirmar="' + button.dataset.abrir + '"]')
+      var first = box && box.querySelector('button')
+      if (first) first.focus()
+    })
+  })
+  Array.prototype.forEach.call(root.querySelectorAll('[data-cancelar]'), function (button) {
+    button.addEventListener('click', function () {
+      button.closest('[data-confirmar]').hidden = true
+    })
+  })
+
+  function busy(button, on) {
+    button.disabled = on
+    button.setAttribute('aria-busy', String(on))
+  }
+
+  function act(button, path, body) {
+    busy(button, true)
+    return send(path, typeof body === 'function' ? body() : body)
+      .then(reload)
+      .catch(function (error) {
+        busy(button, false)
+        showNotice(error)
+      })
+  }
+
+  Array.prototype.forEach.call(root.querySelectorAll('[data-assumir]'), function (button) {
+    button.addEventListener('click', function () {
+      act(button, '/revisao/assumir', {})
+    })
+  })
+  var reopenButton = root.querySelector('[data-voltar]')
+  if (reopenButton) {
+    reopenButton.addEventListener('click', function () {
+      act(reopenButton, '/voltar-para-revisao', {})
+    })
+  }
+  notice.querySelector('[data-recarregar]').addEventListener('click', reload)
+
+  if (!editing) return
+
+  /* ---------- Rascunho e salvamento automático ---------- */
+
+  var saved = root.querySelector('[data-salvo]')
+  var trechos = Array.prototype.slice.call(root.querySelectorAll('[data-trecho]'))
+  var lastSaved = new Map()
+  var dirty = new Set()
+  var timer = null
+  var inFlight = null
+  var blocked = false
+
+  trechos.forEach(function (element) {
+    lastSaved.set(element, element.textContent)
+  })
+
+  function positionOf(element) {
+    return Number(element.closest('[data-posicao]').dataset.posicao)
+  }
+
+  function setGroup(name) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-grupo]'), function (element) {
+      element.hidden = element.dataset.grupo !== name
+    })
+  }
+
+  function setSaved(text, failed) {
+    saved.textContent = text
+    saved.classList.toggle('nao-salvo-texto', !!failed)
+  }
+
+  function markUnsaved() {
+    dirty.forEach(function (element) {
+      var segment = element.closest('.segmento')
+      if (segment.classList.contains('nao-salvo')) return
+      segment.classList.add('nao-salvo')
+      var label = document.createElement('span')
+      label.className = 'nao-salvo-rotulo'
+      label.textContent = 'Não salvo'
+      element.parentNode.insertBefore(label, element)
+    })
+  }
+
+  function changed(element) {
+    if (blocked) return
+    dirty.add(element)
+    setGroup('editando')
+    var approval = root.querySelector('[data-confirmar="aprovar"]')
+    if (approval) approval.hidden = true
+    setSaved('Salvando…')
+    clearTimeout(timer)
+    timer = setTimeout(save, PAUSE_MS)
+  }
+
+  /* Grava o que mudou; resolve quando não há mais nada a gravar. */
+  function save() {
+    clearTimeout(timer)
+    timer = null
+    if (blocked) return Promise.reject({ status: 409, body: {} })
+    if (inFlight) return inFlight.then(save)
+
+    var sent = []
+    dirty.forEach(function (element) {
+      if (element.textContent === lastSaved.get(element)) dirty.delete(element)
+      else sent.push({ element: element, texto: element.textContent })
+    })
+    if (!sent.length) {
+      if (!dirty.size && saved.textContent === 'Salvando…') setSaved('Rascunho salvo')
+      return Promise.resolve()
+    }
+
+    inFlight = send('/rascunho', {
+      revisao: revision,
+      trechos: sent.map(function (one) {
+        return { posicao: positionOf(one.element), texto: one.texto }
+      }),
+    })
+      .then(function (data) {
+        revision = data.revisao
+        sent.forEach(function (one) {
+          lastSaved.set(one.element, one.texto)
+          if (one.element.textContent === one.texto) dirty.delete(one.element)
+        })
+        setSaved(dirty.size ? 'Salvando…' : 'Rascunho salvo às ' + data.salvoAs)
+      })
+      .catch(function (error) {
+        /* Recusa do servidor: nada mais é gravado até a pessoa decidir. Erro de rede: tenta na próxima pausa. */
+        if (error && error.status) {
+          blocked = true
+          markUnsaved()
+          setSaved('Não salvo', true)
+          showNotice(error, { copy: dirty.size > 0 })
+        } else {
+          setSaved('Não salvo: sem conexão. Tentando de novo.', true)
+          timer = setTimeout(save, PAUSE_MS * 5)
+        }
+        throw error
+      })
+      .finally(function () {
+        inFlight = null
+      })
+    return inFlight.then(function () {
+      return dirty.size ? save() : undefined
+    })
+  }
+
+  trechos.forEach(function (element) {
+    element.addEventListener('input', function () {
+      changed(element)
+      if (!finder.hidden) find()
+    })
+    /* Um trecho é um parágrafo: Enter não quebra o texto em dois. */
+    element.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter') event.preventDefault()
+    })
+  })
+
+  window.addEventListener('beforeunload', function (event) {
+    if (!leaving && (dirty.size || inFlight)) {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+  })
+
+  copyButton.addEventListener('click', function () {
+    var text = []
+    dirty.forEach(function (element) {
+      var time = element.closest('.segmento').querySelector('.tempo span')
+      text.push((time ? time.textContent + '\n' : '') + element.textContent)
+    })
+    navigator.clipboard.writeText(text.join('\n\n')).then(function () {
+      copyButton.textContent = 'Trechos copiados'
+    })
+  })
+
+  /* Ações que gravam a partir do rascunho salvo: primeiro grava o que falta. */
+  function afterSave(button, path, body) {
+    busy(button, true)
+    save()
+      .then(function () {
+        return act(button, path, body)
+      })
+      .catch(function () {
+        busy(button, false)
+      })
+  }
+
+  var concludeButton = root.querySelector('[data-concluir]')
+  concludeButton.addEventListener('click', function () {
+    afterSave(concludeButton, '/versoes', function () {
+      return { revisao: revision }
+    })
+  })
+
+  var approveButton = root.querySelector('[data-aprovar]')
+  if (approveButton) {
+    approveButton.addEventListener('click', function () {
+      afterSave(approveButton, '/aprovar', function () {
+        return { revisao: revision, versao: version }
+      })
+    })
+  }
+
+  /* Descartar não grava o que está na tela: espera só a gravação em curso. */
+  var discardButton = root.querySelector('[data-descartar]')
+  discardButton.addEventListener('click', function () {
+    clearTimeout(timer)
+    busy(discardButton, true)
+    Promise.resolve(inFlight)
+      .catch(function () {})
+      .then(function () {
+        return act(discardButton, '/rascunho/descartar', function () {
+          return { revisao: revision }
+        })
+      })
+  })
+
+  /* ---------- Localizar e substituir ---------- */
+
+  var finder = root.querySelector('[data-localizar]')
+  var openFinder = root.querySelector('[data-abrir-localizar]')
+  var term = finder.querySelector('[data-termo]')
+  var replacement = finder.querySelector('[data-substituto]')
+  var caseSensitive = finder.querySelector('[data-maiusculas]')
+  var count = finder.querySelector('[data-contagem]')
+  var replaceAllButton = finder.querySelector('[data-substituir-todas]')
+  var highlights = window.CSS && CSS.highlights && window.Highlight
+  var matches = []
+  var current = -1
+
+  function pattern() {
+    var escaped = term.value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(escaped, caseSensitive.checked ? 'g' : 'gi')
+  }
+
+  function range(match) {
+    var node = match.element.firstChild
+    var r = document.createRange()
+    r.setStart(node, match.index)
+    r.setEnd(node, match.index + match.length)
+    return r
+  }
+
+  function paint() {
+    if (!highlights) return
+    CSS.highlights.delete('localizar')
+    CSS.highlights.delete('localizar-atual')
+    if (!matches.length) return
+    CSS.highlights.set('localizar', new Highlight(...matches.map(range)))
+    if (current >= 0) CSS.highlights.set('localizar-atual', new Highlight(range(matches[current])))
+  }
+
+  function describe() {
+    if (!term.value) count.textContent = ''
+    else if (!matches.length) count.textContent = 'Nenhuma ocorrência'
+    else count.textContent = current + 1 + ' de ' + matches.length + (matches.length === 1 ? ' ocorrência' : ' ocorrências')
+    replaceAllButton.textContent = matches.length > 1 ? 'Substituir as ' + matches.length : 'Substituir todas'
+  }
+
+  function find(keep) {
+    matches = []
+    if (term.value) {
+      var regex = pattern()
+      trechos.forEach(function (element) {
+        /* Um nó de texto só: o editor é plaintext-only e Enter não quebra o trecho. */
+        element.normalize()
+        var text = element.textContent
+        var found
+        regex.lastIndex = 0
+        while ((found = regex.exec(text))) {
+          matches.push({ element: element, index: found.index, length: found[0].length })
+        }
+      })
+    }
+    current = matches.length ? Math.min(Math.max(keep || 0, 0), matches.length - 1) : -1
+    paint()
+    describe()
+  }
+
+  function show(index) {
+    if (!matches.length) return
+    current = (index + matches.length) % matches.length
+    paint()
+    describe()
+    matches[current].element.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
+
+  function replaceIn(element, from, length) {
+    var text = element.textContent
+    element.textContent = text.slice(0, from) + replacement.value + text.slice(from + length)
+    changed(element)
+  }
+
+  openFinder.addEventListener('click', function () {
+    finder.hidden = !finder.hidden
+    openFinder.setAttribute('aria-expanded', String(!finder.hidden))
+    if (!finder.hidden) {
+      term.focus()
+      find()
+    } else if (highlights) {
+      CSS.highlights.clear()
+    }
+  })
+  finder.querySelector('[data-fechar-localizar]').addEventListener('click', function () {
+    finder.hidden = true
+    openFinder.setAttribute('aria-expanded', 'false')
+    if (highlights) CSS.highlights.clear()
+    openFinder.focus()
+  })
+  finder.addEventListener('submit', function (event) {
+    event.preventDefault()
+    show(current + 1)
+  })
+  term.addEventListener('input', function () {
+    find()
+  })
+  caseSensitive.addEventListener('change', function () {
+    find()
+  })
+  finder.querySelector('[data-proxima]').addEventListener('click', function () {
+    show(current + 1)
+  })
+  finder.querySelector('[data-anterior]').addEventListener('click', function () {
+    show(current - 1)
+  })
+  finder.querySelector('[data-substituir]').addEventListener('click', function () {
+    if (current < 0 || blocked) return
+    var match = matches[current]
+    replaceIn(match.element, match.index, match.length)
+    find(current)
+    if (matches.length) show(current)
+  })
+  replaceAllButton.addEventListener('click', function () {
+    if (!matches.length || blocked) return
+    /* De trás para a frente, para os índices do mesmo trecho continuarem valendo. */
+    for (var i = matches.length - 1; i >= 0; i--) {
+      replaceIn(matches[i].element, matches[i].index, matches[i].length)
+    }
+    find()
+  })
+})()

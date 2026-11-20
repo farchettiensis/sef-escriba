@@ -23,6 +23,7 @@ const AdminInvitationsController = () => import('#controllers/admin/invitations_
 const AdminUsersController = () => import('#controllers/admin/users_controller')
 const UploadsController = () => import('#controllers/uploads_controller')
 const MessagesController = () => import('#controllers/messages_controller')
+const ReviewController = () => import('#controllers/review_controller')
 
 /* Saúde para o Railway: sem auth, sem banco. */
 router.get('/up', ({ response }) => response.type('text/plain').send('ok'))
@@ -81,6 +82,27 @@ router
         router.post('/mensagens/:id/tentar-de-novo', [MessagesController, 'retry'])
       })
       .where('id', { match: UUID })
+      .use(middleware.role(['admin', 'revisor']))
+
+    /*
+     * Revisão (#23; C10, C14, C19): revisor e admin. O controlador confere a
+     * ação de novo; salvar, descartar, concluir e aprovar levam a revisão do
+     * rascunho que o editor leu.
+     */
+    router
+      .group(() => {
+        router.get('/mensagens/:id/revisao', [ReviewController, 'show'])
+        router.post('/mensagens/:id/revisao/assumir', [ReviewController, 'take'])
+        router.post('/mensagens/:id/rascunho', [ReviewController, 'save'])
+        router.post('/mensagens/:id/rascunho/descartar', [ReviewController, 'discard'])
+        router.post('/mensagens/:id/versoes', [ReviewController, 'conclude'])
+        router.post('/mensagens/:id/aprovar', [ReviewController, 'approve'])
+        router.post('/mensagens/:id/voltar-para-revisao', [ReviewController, 'reopen'])
+        router.get('/mensagens/:id/versoes', [ReviewController, 'versions'])
+        router.get('/mensagens/:id/versoes/:numero', [ReviewController, 'version'])
+      })
+      .where('id', { match: UUID })
+      .where('numero', { match: /^[1-9]\d{0,5}$/ })
       .use(middleware.role(['admin', 'revisor']))
 
     router

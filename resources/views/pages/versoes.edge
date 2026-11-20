@@ -1,0 +1,42 @@
+@layout.app({ title: `Versões: ${message.title}`, current: 'acervo' })
+  {{-- Versões (#23, C19): cada "Concluir edição" guarda uma, imutável. Só revisor e admin chegam aqui. --}}
+  <div class="cabecalho-pagina">
+    <div>
+      <p class="data"><a href="/mensagens/{{ message.id }}/revisao">{{ message.title }}</a> / Versões</p>
+      <h1>Versões</h1>
+      <p>Cada “Concluir edição” guarda uma versão. A versão aprovada é o texto oficial.</p>
+    </div>
+  </div>
+
+  <div class="versoes">
+    <ol class="linha-tempo" reversed>
+      @each(version in versions)
+        <li class="{{ version.id === message.approvedVersionId ? 'oficial' : '' }} {{ selected && version.id === selected.id ? 'selecionada' : '' }}">
+          <a href="/mensagens/{{ message.id }}/versoes/{{ version.number }}" {{ html.attrs({ 'aria-current': selected && version.id === selected.id ? 'true' : undefined }) }}>Versão {{ version.number }}</a>
+          <p>Concluída por {{ authorName(version.authorId) }} em {{ dateTime(version.createdAt) }}</p>
+          @if(version.id === message.approvedVersionId)
+            <span class="estado estado-aprovada">Texto oficial</span>
+          @end
+        </li>
+      @else
+        <li><p>Nenhuma versão ainda. A primeira nasce quando alguém conclui a edição.</p></li>
+      @end
+    </ol>
+
+    @if(selected)
+      <section class="comparacao" aria-labelledby="versao-titulo">
+        <div class="secao-titulo">
+          <h2 id="versao-titulo">Versão {{ selected.number }}</h2>
+        </div>
+        <div class="texto-mensagem">
+          @each(segment in segments)
+            <div class="segmento">
+              <span class="tempo">{{ clock(segment.startMs) }}</span>
+              <div><p>{{ segment.text }}</p></div>
+            </div>
+          @end
+        </div>
+      </section>
+    @end
+  </div>
+@end
