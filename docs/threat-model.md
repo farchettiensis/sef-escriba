@@ -470,7 +470,9 @@ está em vigor.
   (`message_review_released`, com `from` contendo só o id), na mesma transação da desativação;
   preserva o rascunho e sua revisão (C19). Reativar não devolve a revisão.
 
-  **Fase 1:** renomear, excluir, restaurar, excluir de vez. O registro guarda ids e o que mudou de estado, nunca o texto da mensagem.
+  Renomear (`message_renamed`), excluir (`message_deleted`), restaurar (`message_restored`) e excluir de vez
+  (`message_purged`), em `app/services/message_management.ts`: só os ids do ator e da mensagem, sem título,
+  data da reunião, nome de arquivo ou texto.
 
   Ajuda a reconstruir o que uma sessão fez. Não identifica a pessoa por trás de uma sessão roubada, e quem escreve no
   banco altera o registro: não é à prova de adulteração.
@@ -750,16 +752,28 @@ está em vigor.
 
   **Impede:** T4, T11.
 
-- **C24 · Excluir é recuperável; excluir de vez apaga tudo.** *Fase 1.*
+- **C24 · Excluir é recuperável; excluir de vez apaga tudo.** *Em vigor.*
 
-  O revisor exclui uma mensagem: ela sai das listas e vai para uma lixeira que só o admin vê, e o admin restaura.
-  Só o admin exclui de vez ([ADR 0006](adr/0006-audios-no-s3-por-url-assinada.md)): apaga as linhas (mensagem,
-  segmentos, versões, transcrições de motor, jobs) numa transação, e depois os objetos do S3 com o prefixo da
-  mensagem. A auditoria guarda o id e o título, não o texto.
+  Revisor e admin renomeiam (título e data da reunião) e excluem uma mensagem: `deleted_at` e `deleted_by`
+  tiram a mensagem do acervo e das rotas de leitura, áudio e exportação para todos os papéis. Só admin acessa
+  `/admin/lixeira`, por `visibleMessages(user, { trash: true })`, e restaura preservando o estado e as versões.
 
-  No bucket, uma regra de ciclo de vida apaga as versões não correntes depois de 30 dias
-  (`docs/engenharia/aws.md`, junto com a issue #5): o versionamento protege contra exclusão por engano ou por chave
-  vazada nesse prazo, e a exclusão vira definitiva depois dele.
+  Só admin exclui de vez ([ADR 0006](adr/0006-audios-no-s3-por-url-assinada.md)). O serviço
+  `app/services/message_management.ts` trava e relê a mensagem na lixeira; remove os jobs de processamento e a
+  mensagem numa transação. Segmentos, versões e transcrições de motor saem pela cascata; o banco continua
+  recusando apagar uma versão sozinha (C19). A auditoria guarda só ids (C10), sem título ou texto.
+
+  Na mesma transação entra uma tarefa de limpeza dos dois áudios (original e convertido). Só depois do commit
+  o app apaga os objetos: nenhuma linha da mensagem permanece apontando para um objeto apagado. A tarefa
+  `delete_message_audio` roda depois da validade de uma URL de envio já emitida (15 minutos, C15), para retirar
+  também um PUT tardio, e repete falhas até 10 vezes com espera crescente de até 1 hora. Se esgotar, a tarefa
+  fica como falha na fila e exige reexecução operacional. Se o processo cair depois do commit, a tarefa continua
+  no banco. O preparo trava a mensagem antes de gravar o convertido, impedindo recriá-lo depois da exclusão.
+
+  No bucket, a regra `versoes-nao-correntes-30-dias` expira versões não correntes depois de 30 dias;
+  aplicada e conferida em 20/11/2026 (`docs/engenharia/aws.md`). `DeleteObject` cria um marcador no bucket
+  versionado: recuperar pelo Escriba deixa de ser possível imediatamente; as versões anteriores permanecem
+  recuperáveis na AWS até a expiração pelo ciclo de vida. As regras existentes do bucket são preservadas.
 
   Para a perda por engano e a cópia que sobrevive para sempre. Não para, por desenho, os backups do Railway até
   expirarem, nem o que um fornecedor guarda (T11).
@@ -912,10 +926,9 @@ Os controles marcados **Fase 1** entram no plano da fase como tarefas ou critér
   leitura curta), C22 (limites de gasto)
 - C18 (máquina de estados), C19 (versões imutáveis e salvamento condicional)
 - C6 e C7 (CSRF no `fetch`; CSP e `Referrer-Policy`, absorvendo o item da issue #8), C20 (teste das views)
-- C10 (auditoria das ações novas), C23 (logs), C24 (lixeira e exclusão definitiva), C25 (exportações), C29
+- C23 (logs), C25 (exportações), C29
   (segredos por serviço), C30 (cópia diária do banco)
-- Na conta AWS, junto com a issue #5: as regras de ciclo de vida das versões não correntes (C24) e de `backups/`
-  (C30)
+- Na conta AWS: regra de ciclo de vida de `backups/` (C30); a expiração de versões não correntes (C24) já está em vigor
 - A [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md), com as lacunas aceitas
 - Antes de ligar a Groq: conferir os termos da API e atualizar a [ADR 0001](adr/0001-fornecedores-e-dados.md)
 

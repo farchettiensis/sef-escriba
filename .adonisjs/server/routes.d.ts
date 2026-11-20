@@ -24,6 +24,9 @@ export type ScannedRoutes = {
     'exports.txt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'exports.docx': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'exports.srt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.rename': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.remove': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'uploads.store': { paramsTuple?: []; params?: {} }
     'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -41,6 +44,9 @@ export type ScannedRoutes = {
     'admin_invitations.store': { paramsTuple?: []; params?: {} }
     'admin_invitations.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.reissue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.trash': { paramsTuple?: []; params?: {} }
+    'message_management.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.purge': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.index': { paramsTuple?: []; params?: {} }
     'admin_users.update_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.disable': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -63,11 +69,13 @@ export type ScannedRoutes = {
     'exports.txt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'exports.docx': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'exports.srt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'review.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'review.versions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'review.version': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'numero': ParamValue} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
+    'message_management.trash': { paramsTuple?: []; params?: {} }
     'admin_users.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
@@ -86,11 +94,13 @@ export type ScannedRoutes = {
     'exports.txt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'exports.docx': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'exports.srt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'review.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'review.versions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'review.version': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'numero': ParamValue} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
+    'message_management.trash': { paramsTuple?: []; params?: {} }
     'admin_users.index': { paramsTuple?: []; params?: {} }
   }
   PUT: {
@@ -101,6 +111,8 @@ export type ScannedRoutes = {
     'dev_login.sign_in': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'auth.sign_out': { paramsTuple?: []; params?: {} }
     'profile.update': { paramsTuple?: []; params?: {} }
+    'message_management.rename': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.remove': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.store': { paramsTuple?: []; params?: {} }
     'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -113,6 +125,8 @@ export type ScannedRoutes = {
     'admin_invitations.store': { paramsTuple?: []; params?: {} }
     'admin_invitations.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.reissue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'message_management.purge': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.update_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.disable': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.enable': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

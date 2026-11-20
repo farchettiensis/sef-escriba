@@ -1,0 +1,14 @@
+@layout.app({ title: 'Renomear mensagem', current: 'acervo' })
+  <div class="admin">
+    <div class="cabecalho-pagina"><div><h1>Renomear mensagem</h1><p>Altere o título e a data da reunião desta mensagem.</p></div></div>
+    @if(error)
+      <div class="aviso aviso-erro" role="alert"><p>{{ error }}</p></div>
+    @end
+    <form method="POST" action="/mensagens/{{ message.id }}/renomear" class="form-renomear">
+      {{ csrfField() }}
+      <div class="campo"><label for="titulo">Título</label><input id="titulo" type="text" name="titulo" value="{{ title }}" maxlength="120" required></div>
+      <div class="campo"><label for="data-reuniao">Data da reunião</label><input id="data-reuniao" name="dataReuniao" type="date" value="{{ date }}" min="2000-01-01" max="{{ maxDate }}" required></div>
+      <div class="acoes"><button class="botao botao-primario" type="submit">Salvar alterações</button><a class="botao botao-discreto" href="/mensagens/{{ message.id }}">Cancelar</a></div>
+    </form>
+  </div>
+@end

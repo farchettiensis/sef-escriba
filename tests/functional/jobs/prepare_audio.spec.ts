@@ -13,7 +13,8 @@ import { TEMP_PREFIX, UNAVAILABLE, prepareAudio } from '#services/audio_preparat
 import { REJECTIONS } from '#services/ffmpeg'
 import { confirmUpload, startUpload, today } from '#services/uploads'
 import PrepareAudio, { GAVE_UP } from '#jobs/prepare_audio'
-import { makeUser } from '#tests/helpers'
+import { makeAdmin, makeUser } from '#tests/helpers'
+import { manageMessage } from '#services/message_management'
 
 /*
  * C15, C16, C18. O preparo de ponta a ponta, com o ffmpeg de verdade sobre um
@@ -235,13 +236,29 @@ test.group('preparo do áudio (C16)', (group) => {
     assert.deepEqual(await leftovers(), before)
   })
 
+  test('exclusão definitiva durante o preparo não recria o convertido (C24)', async ({
+    assert,
+  }) => {
+    const { message } = await confirmed(await fixture('a.wav'))
+    const admin = await makeAdmin()
+    const late = new AudioStorage(() => drive.use())
+    late.downloadOriginal = async (...args) => {
+      await audioStorage.downloadOriginal(...args)
+      await manageMessage(admin, message.id, 'excluir')
+      await manageMessage(admin, message.id, 'excluir_de_vez')
+    }
+    assert.equal(await prepareAudio(message.id, { storage: late }), 'skipped')
+    assert.isFalse(await drive.use().exists(convertedKey(message.id)))
+    assert.deepEqual(await transcribeJobs(), [])
+  }).skip(NO_FFMPEG, 'sem ffmpeg')
+
   test('mensagem que saiu de processando durante o job não recebe o convertido (C18)', async ({
     assert,
   }) => {
     const { message } = await confirmed(await fixture('a.wav'))
     const late = new AudioStorage(() => drive.use())
-    late.saveConverted = async (key, source) => {
-      await audioStorage.saveConverted(key, source)
+    late.downloadOriginal = async (...args) => {
+      await audioStorage.downloadOriginal(...args)
       /* A varredura venceu o job enquanto ele convertia. */
       await db.from('messages').where('id', message.id).update({ status: 'falhou' })
     }

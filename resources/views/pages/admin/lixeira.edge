@@ -1,0 +1,38 @@
+@layout.app({ title: 'Lixeira', current: 'lixeira' })
+  <div class="admin">
+    <div class="cabecalho-pagina"><div>
+      <h1>Lixeira</h1>
+      <p>Mensagens que os revisores excluíram. Só administradores veem esta página. Restaurar devolve a mensagem ao acervo como estava; excluir de vez apaga o texto, as versões e os áudios.</p>
+    </div></div>
+    @if(notice)
+      <div class="aviso" role="status"><p>{{ notice }}</p></div>
+    @end
+    @if(rows.length)
+      <div class="tabela-responsiva">
+        <table class="tabela tabela-lixeira">
+          <thead><tr><th>Mensagem</th><th>Situação antes</th><th>Exclusão</th><th><span class="sr-only">Ações</span></th></tr></thead>
+          <tbody>
+            @each(row in rows)
+              <tr>
+                <td><div class="lixeira-mensagem"><strong>{{ row.message.title }}</strong><small>Reunião de {{ row.day }}</small></div></td>
+                <td><span class="estado {{ row.status.css }}">{{ row.status.label }}</span></td>
+                <td class="fraco">{{ dateTime(row.message.deletedAt) }}</td>
+                <td><div class="acoes">
+                  <form method="POST" action="/admin/lixeira/{{ row.message.id }}/restaurar">
+                    {{ csrfField() }}<button class="botao botao-discreto botao-pequeno" type="submit">Restaurar</button>
+                  </form>
+                  <form method="POST" action="/admin/lixeira/{{ row.message.id }}/excluir-de-vez" data-confirmar="Excluir de vez esta mensagem? O texto, as versões e os áudios serão apagados. Não há como desfazer pelo Escriba. As versões anteriores dos áudios expiram no S3 após 30 dias. A auditoria guarda só identificadores.">
+                    {{ csrfField() }}<button class="botao botao-discreto botao-pequeno" type="submit">Excluir de vez</button>
+                  </form>
+                </div></td>
+              </tr>
+            @end
+          </tbody>
+        </table>
+      </div>
+    @else
+      <section class="vazio"><h2>A lixeira está vazia</h2><p>Quando um revisor exclui uma mensagem, ela fica aqui até um administrador restaurar ou excluir de vez.</p></section>
+    @end
+  </div>
+  <script src="/js/admin.js" defer></script>
+@end

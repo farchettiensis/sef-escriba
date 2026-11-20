@@ -9,6 +9,7 @@
       @if(auth.user.role === 'admin')
         <a href="/admin/convites" {{ html.attrs({ 'aria-current': current === 'convites' ? 'page' : undefined }) }}>Convites</a>
         <a href="/admin/usuarios" {{ html.attrs({ 'aria-current': current === 'usuarios' ? 'page' : undefined }) }}>Pessoas</a>
+        <a href="/admin/lixeira" {{ html.attrs({ 'aria-current': current === 'lixeira' ? 'page' : undefined }) }}>Lixeira</a>
       @end
     </nav>
     <div class="conta">

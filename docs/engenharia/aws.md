@@ -87,7 +87,8 @@ aws s3api put-bucket-lifecycle-configuration --bucket $B --region $R --lifecycle
   '{"Rules":[
     {"ID":"envios-incompletos","Status":"Enabled","Filter":{},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}},
     {"ID":"healthcheck-versoes-antigas","Status":"Enabled","Filter":{"Prefix":"healthcheck/"},"NoncurrentVersionExpiration":{"NoncurrentDays":1}},
-    {"ID":"healthcheck-marcadores-orfaos","Status":"Enabled","Filter":{"Prefix":"healthcheck/"},"Expiration":{"ExpiredObjectDeleteMarker":true}}
+    {"ID":"healthcheck-marcadores-orfaos","Status":"Enabled","Filter":{"Prefix":"healthcheck/"},"Expiration":{"ExpiredObjectDeleteMarker":true}},
+    {"ID":"versoes-nao-correntes-30-dias","Status":"Enabled","Filter":{},"NoncurrentVersionExpiration":{"NoncurrentDays":30}}
   ]}'
 ```
 
@@ -105,8 +106,9 @@ aws s3api put-bucket-cors --bucket $B --region $R --cors-configuration '{"CORSRu
 Bucket criado em 18/11/2026. CORS relido em 20/11/2026 (#27): já correspondia exatamente à origem de produção
 acima, sem regras adicionais; foi preservado, sem regravação. Lifecycle atualizado na mesma data: as duas regras
 `healthcheck-*` foram acrescentadas à `envios-incompletos`, preservando também o tamanho mínimo padrão de
-transição (`all_storage_classes_128K`). A releitura confirmou as três regras. Nenhuma versão de `mensagens/`
-é expirada por elas; evitam acumular para sempre os resíduos do `storage:check`.
+transição (`all_storage_classes_128K`). A releitura confirmou essas três regras, que evitam acumular para sempre
+os resíduos do `storage:check`. Ainda em 20/11/2026 (#25), foi acrescentada e conferida a quarta regra,
+`versoes-nao-correntes-30-dias`, descrita abaixo: ela expira também as versões não correntes de `mensagens/`.
 
 | O quê | Como fica |
 | --- | --- |
@@ -115,8 +117,38 @@ transição (`all_storage_classes_128K`). A releitura confirmou as três regras.
 | Política do bucket | nenhuma, de propósito: quem acessa é o usuário IAM, pela política dele |
 | Versionamento | ligado. Arquivo sobrescrito ou apagado guarda a versão anterior |
 | Criptografia | SSE-S3 |
-| Lifecycle | `envios-incompletos`: aborta envio em partes não concluído depois de 1 dia. Só em `healthcheck/`: versões não correntes expiram após 1 dia e marcadores órfãos são removidos |
+| Lifecycle | `envios-incompletos`: aborta envio em partes não concluído depois de 1 dia; `versoes-nao-correntes-30-dias`: expira versões não correntes em 30 dias. Em `healthcheck/`, versões não correntes expiram em 1 dia e marcadores órfãos são removidos |
 | CORS | só `PUT`, só da origem do app, expondo `ETag`. **Não é controle de acesso**: quem decide é a assinatura. `localhost` fica de fora: em desenvolvimento o app usa o disco local |
+
+### Ciclo de vida das versões (C24)
+
+`versoes-nao-correntes-30-dias`, aplicada e conferida por leitura de volta em 20/11/2026 na conta
+`<id-da-conta-aws>`, com o perfil `sef-escriba`:
+
+```json
+{
+  "ID": "versoes-nao-correntes-30-dias",
+  "Filter": {},
+  "Status": "Enabled",
+  "NoncurrentVersionExpiration": { "NoncurrentDays": 30 }
+}
+```
+
+Esta é uma regra da configuração, não a configuração completa. **`put-bucket-lifecycle-configuration`
+substitui todas as regras.** Antes de qualquer alteração, ler a configuração atual, juntar a nova regra às
+existentes e revisar o JSON completo. Depois, ler de volta e comparar todas as regras. O comando do roteiro
+acima serve para a criação inicial do bucket, não para reaplicar num bucket existente.
+
+Foram preservadas `envios-incompletos`, `healthcheck-versoes-antigas` (expira versões não correntes de
+`healthcheck/` em 1 dia) e `healthcheck-marcadores-orfaos` (remove marcadores sem versões restantes), além de
+`TransitionDefaultMinimumObjectSize=all_storage_classes_128K`. A regra de 30 dias alcança o bucket inteiro;
+no prefixo `healthcheck/`, a expiração de 1 dia continua sendo a mais curta.
+
+Na exclusão definitiva, o app confirma primeiro a remoção das linhas e só então chama `DeleteObject` para o
+original e o convertido. Uma tarefa de limpeza entra na mesma transação e roda após vencerem as URLs de
+envio já assinadas, repetindo falhas do armazenamento. O worker precisa estar ativo para essa limpeza;
+após esgotar as 10 repetições, é preciso reexecutar a tarefa falha na fila. As versões do S3 ficam não
+correntes e expiram pelo ciclo de vida; não se concede `DeleteObjectVersion` ao app.
 
 ### 4. O usuário do app: `<usuario-iam-do-app>`
 

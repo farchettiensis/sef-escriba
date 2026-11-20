@@ -1451,3 +1451,18 @@
   outline: 2px solid var(--azul);
   outline-offset: 4px;
 }
+
+/* Metadados e lixeira (#25), com a mesma rolagem das tabelas de admin. */
+.form-renomear {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 40rem;
+}
+
+.lixeira-mensagem {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 14rem;
+  max-width: 32rem;
+  overflow-wrap: anywhere;
+}

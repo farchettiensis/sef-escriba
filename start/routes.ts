@@ -22,6 +22,7 @@ const ProfileController = () => import('#controllers/profile_controller')
 const AdminInvitationsController = () => import('#controllers/admin/invitations_controller')
 const AdminUsersController = () => import('#controllers/admin/users_controller')
 const UploadsController = () => import('#controllers/uploads_controller')
+const MessageManagementController = () => import('#controllers/message_management_controller')
 const MessagesController = () => import('#controllers/messages_controller')
 const ReviewController = () => import('#controllers/review_controller')
 const ExportsController = () => import('#controllers/exports_controller')
@@ -81,6 +82,9 @@ router
     /* Envio e reprocessamento (C14, C15): revisor e admin; o controlador confere a ação de novo. */
     router
       .group(() => {
+        router.get('/mensagens/:id/renomear', [MessageManagementController, 'edit'])
+        router.post('/mensagens/:id/renomear', [MessageManagementController, 'rename'])
+        router.post('/mensagens/:id/excluir', [MessageManagementController, 'remove'])
         router.get('/enviar', [UploadsController, 'show'])
         router.post('/enviar/arquivos', [UploadsController, 'store'])
         router.post('/enviar/arquivos/:id/confirmar', [UploadsController, 'confirm'])
@@ -125,6 +129,9 @@ router
           .post('/admin/convites/:id/reemitir', [AdminInvitationsController, 'reissue'])
           .use(invitationThrottle)
 
+        router.get('/admin/lixeira', [MessageManagementController, 'trash'])
+        router.post('/admin/lixeira/:id/restaurar', [MessageManagementController, 'restore'])
+        router.post('/admin/lixeira/:id/excluir-de-vez', [MessageManagementController, 'purge'])
         router.get('/admin/usuarios', [AdminUsersController, 'index'])
         router.post('/admin/usuarios/:id/papel', [AdminUsersController, 'updateRole'])
         router.post('/admin/usuarios/:id/desativar', [AdminUsersController, 'disable'])

@@ -98,7 +98,6 @@ export async function prepareAudio(messageId: string, options: Options = {}): Pr
     const { durationMs } = await probeConverted(converted, options.signal)
 
     const key = convertedKey(message.id)
-    await storage.saveConverted(key, converted)
 
     /*
      * Só enquanto ainda está em `processando`: a varredura ou a lixeira podem
@@ -106,6 +105,16 @@ export async function prepareAudio(messageId: string, options: Options = {}): Pr
      * convertido gravado, não há job; com ele, há.
      */
     const written = await db.transaction(async (trx) => {
+      // Serializa com a lixeira e a exclusão definitiva antes de gravar no S3.
+      // Se a exclusão confirmou primeiro, nem recria o objeto.
+      const current = await Message.query({ client: trx })
+        .where('id', message.id)
+        .whereNull('deleted_at')
+        .where('status', 'processando')
+        .forUpdate()
+        .first()
+      if (!current) return false
+      await storage.saveConverted(key, converted)
       const updated = await updateIfStatus(
         message.id,
         'processando',

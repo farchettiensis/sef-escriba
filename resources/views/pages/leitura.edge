@@ -1,4 +1,7 @@
 @layout.app({ title: message.title, current: 'acervo', bodyClass: message.convertedKey ? 'com-player' : '' })
+  @flashMessage('aviso')
+    <div class="aviso" role="status"><p>{{ $message }}</p></div>
+  @end
   <div class="leitura">
     <article>
       <header class="leitura-cabecalho">
@@ -107,6 +110,12 @@
         @end
       </dl>
       <div class="acoes-ficha">
+        @if(can(auth.user, 'renomear'))
+          <a class="botao botao-secundario" href="/mensagens/{{ message.id }}/renomear">Renomear</a>
+          <form method="POST" action="/mensagens/{{ message.id }}/excluir" data-confirmar="Mover esta mensagem para a lixeira? Ela sai do acervo. Um administrador poderá restaurá-la.">
+            {{ csrfField() }}<button class="botao botao-discreto" type="submit">Excluir mensagem</button>
+          </form>
+        @end
         @if(canReview)
           {{-- #23: o revisor chega à revisão pela leitura (e pelo acervo, nas que esperam revisão). --}}
           <a class="botao botao-secundario" href="/mensagens/{{ message.id }}/revisao">Revisar</a>
@@ -145,6 +154,7 @@
     @!player({ message, clock })
   @end
 
+  <script src="/js/admin.js" defer></script>
   <script src="/js/player.js" defer></script>
   <script src="/js/csrf.js" defer></script>
   <script src="/js/situacao.js" defer></script>
