@@ -744,6 +744,17 @@ mark.ativo {
     overflow-x: auto;
   }
 
+  .navegacao:has(a[href='/admin/usuarios']) {
+    gap: 0.125rem;
+  }
+
+  .navegacao:has(a[href='/admin/usuarios']) a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-inline: 0.375rem;
+  }
+
   .conta .nome {
     display: none;
   }
