@@ -45,6 +45,7 @@ export type ScannedRoutes = {
     'admin_users.update_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.disable': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.enable': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin_users.remove_data': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   GET: {
     'local_files.read': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -115,6 +116,7 @@ export type ScannedRoutes = {
     'admin_users.update_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.disable': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_users.enable': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin_users.remove_data': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

@@ -148,4 +148,170 @@ test.group('admin: pessoas', () => {
     const response = await client.get('/admin/usuarios').loginAs(revisor)
     response.assertStatus(403)
   })
+
+  test('POST /admin/usuarios/:id/remover-dados remove os dados de quem está desativado', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await makeAdmin()
+    const user = await makeUser({
+      email: 'maria@gmail.com',
+      googleId: 'g-maria',
+      name: 'Maria Silva',
+      disabledAt: DateTime.now(),
+    })
+
+    const response = await client
+      .post(`/admin/usuarios/${user.id}/remover-dados`)
+      .loginAs(admin)
+      .withCsrfToken()
+      .redirects(0)
+
+    response.assertHeader('location', '/admin/usuarios')
+    await user.refresh()
+    assert.equal(user.name, 'pessoa removida')
+    assert.isNull(user.googleId)
+    assert.exists(await db.from('audit_events').where('action', 'user.data_removed').first())
+
+    const page = await client
+      .get('/admin/usuarios')
+      .loginAs(admin)
+      .withSession(response.session())
+      .withFlashMessages(response.flashMessages())
+    page.assertTextIncludes('Os dados de Maria Silva foram removidos.')
+    page.assertTextIncludes('pessoa removida')
+    page.assertTextIncludes('Dados removidos em')
+    page.assertTextIncludes('Nada a fazer')
+    assert.notInclude(page.text(), user.email)
+  })
+
+  test('remover dados de quem tem acesso → 409 e nada muda', async ({ client, assert }) => {
+    const admin = await makeAdmin()
+    const user = await makeUser({ email: 'maria@gmail.com', googleId: 'g-maria' })
+
+    const response = await client
+      .post(`/admin/usuarios/${user.id}/remover-dados`)
+      .loginAs(admin)
+      .withCsrfToken()
+
+    response.assertStatus(409)
+    await user.refresh()
+    assert.equal(user.email, 'maria@gmail.com')
+    assert.equal(user.googleId, 'g-maria')
+  })
+
+  test('admin não remove os dados de outro admin nem os seus → 403', async ({ client, assert }) => {
+    const admin = await makeAdmin()
+    const other = await makeAdmin('outra@example.com')
+    other.disabledAt = DateTime.now()
+    await other.save()
+
+    for (const target of [other, admin]) {
+      const response = await client
+        .post(`/admin/usuarios/${target.id}/remover-dados`)
+        .loginAs(admin)
+        .withCsrfToken()
+      response.assertStatus(403)
+    }
+    await other.refresh()
+    assert.equal(other.email, 'outra@example.com')
+    assert.notExists(await db.from('audit_events').where('action', 'user.data_removed').first())
+  })
+
+  test('revisor e leitor não removem dados → 403', async ({ client, assert }) => {
+    const target = await makeUser({
+      email: 'maria@gmail.com',
+      googleId: 'g-maria',
+      disabledAt: DateTime.now(),
+    })
+    for (const role of ['revisor', 'leitor'] as const) {
+      const actor = await makeUser({ email: `${role}@gmail.com`, googleId: `g-${role}`, role })
+      const response = await client
+        .post(`/admin/usuarios/${target.id}/remover-dados`)
+        .loginAs(actor)
+        .withCsrfToken()
+      response.assertStatus(403)
+    }
+    await target.refresh()
+    assert.equal(target.email, 'maria@gmail.com')
+  })
+
+  test('"Remover dados" só aparece para quem está desativado', async ({ client, assert }) => {
+    const admin = await makeAdmin()
+    const active = await makeUser({ email: 'ativa@gmail.com', googleId: 'g-ativa' })
+    const disabled = await makeUser({
+      email: 'maria@gmail.com',
+      googleId: 'g-maria',
+      name: 'Maria Silva',
+      disabledAt: DateTime.now(),
+    })
+
+    const page = await client.get('/admin/usuarios').loginAs(admin)
+
+    assert.include(page.text(), `/admin/usuarios/${disabled.id}/remover-dados`)
+    assert.notInclude(page.text(), `/admin/usuarios/${active.id}/remover-dados`)
+    page.assertTextIncludes('Remover os dados de Maria Silva?')
+  })
+
+  test('depois da remoção, não se reativa nem muda o papel → 409', async ({ client, assert }) => {
+    const admin = await makeAdmin()
+    const user = await makeUser({
+      email: 'maria@gmail.com',
+      googleId: 'g-maria',
+      disabledAt: DateTime.now(),
+    })
+    await client
+      .post(`/admin/usuarios/${user.id}/remover-dados`)
+      .loginAs(admin)
+      .withCsrfToken()
+      .redirects(0)
+
+    const enable = await client
+      .post(`/admin/usuarios/${user.id}/reativar`)
+      .loginAs(admin)
+      .withCsrfToken()
+    enable.assertStatus(409)
+    const role = await client
+      .post(`/admin/usuarios/${user.id}/papel`)
+      .form({ role: 'revisor' })
+      .loginAs(admin)
+      .withCsrfToken()
+    role.assertStatus(409)
+
+    await user.refresh()
+    assert.isNotNull(user.disabledAt)
+    assert.equal(user.role, 'leitor')
+  })
+
+  test('em Convites, o convite de quem foi removido aparece sem o e-mail', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await makeAdmin()
+    const user = await makeUser({ email: 'maria@gmail.com', googleId: 'g-maria' })
+    await db.table('invitations').insert({
+      email: 'maria@gmail.com',
+      role: 'leitor',
+      token_hash: 'hash-aceito',
+      invited_by: admin.id,
+      accepted_by: user.id,
+      accepted_at: new Date(),
+      expires_at: new Date(),
+      created_at: new Date(),
+    })
+    user.disabledAt = DateTime.now()
+    await user.save()
+    await client
+      .post(`/admin/usuarios/${user.id}/remover-dados`)
+      .loginAs(admin)
+      .withCsrfToken()
+      .redirects(0)
+
+    const page = await client.get('/admin/convites').loginAs(admin)
+
+    page.assertStatus(200)
+    page.assertTextIncludes('pessoa removida')
+    assert.notInclude(page.text(), 'maria@gmail.com')
+    assert.notInclude(page.text(), user.id)
+  })
 })

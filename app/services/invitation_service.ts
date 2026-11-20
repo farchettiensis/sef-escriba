@@ -4,6 +4,7 @@ import env from '#start/env'
 import Invitation, { INVITATION_ROLES, type InvitationRole } from '#models/invitation'
 import User from '#models/user'
 import { normalizeEmail } from '#domain/email'
+import { isRemovedEmail } from '#domain/removed_person'
 import { hashToken, newToken } from '#domain/tokens'
 import { invitationState, type InvitationState } from '#domain/invitation_state'
 import { audit } from '#services/audit'
@@ -111,7 +112,8 @@ export async function reissueInvitation(
 ): Promise<{ invitation: Invitation; link: string }> {
   return db.transaction(async (trx) => {
     const old = await Invitation.query({ client: trx }).where('id', id).forUpdate().first()
-    if (!old || old.acceptedAt) throw new InvitationNotChangeable()
+    /* De quem teve os dados removidos não se reemite: o e-mail já não existe. */
+    if (!old || old.acceptedAt || isRemovedEmail(old.email)) throw new InvitationNotChangeable()
 
     old.revokedAt ??= DateTime.now()
     await old.save()

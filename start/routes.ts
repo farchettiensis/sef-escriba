@@ -129,6 +129,8 @@ router
         router.post('/admin/usuarios/:id/papel', [AdminUsersController, 'updateRole'])
         router.post('/admin/usuarios/:id/desativar', [AdminUsersController, 'disable'])
         router.post('/admin/usuarios/:id/reativar', [AdminUsersController, 'enable'])
+        /* Política de privacidade, seção 6 (T11): só de quem está desativado. */
+        router.post('/admin/usuarios/:id/remover-dados', [AdminUsersController, 'removeData'])
       })
       /* Id que não é UUID não casa com a rota: 404, sem ir ao banco. */
       .where('id', { match: UUID })

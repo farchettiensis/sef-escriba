@@ -77,7 +77,11 @@
             <tbody>
               @each(row in rows)
                 <tr>
-                  <td>{{ row.email }}</td>
+                  @if(row.removed)
+                    <td class="pessoa-removida"><span>{{ row.email }}</span></td>
+                  @else
+                    <td>{{ row.email }}</td>
+                  @end
                   <td>{{ row.role }}</td>
                   <td><span class="estado estado-{{ row.stateClass }}">{{ row.stateLabel }}</span></td>
                   <td class="fraco">{{ row.createdOn }}</td>

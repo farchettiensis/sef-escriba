@@ -21,10 +21,17 @@
           @each(row in rows)
             <tr>
               <td>
-                <div class="pessoa">
-                  @!avatar({ user: row.user })
-                  <span>{{ row.user.name || row.user.email }}{{ row.isMe ? ' (você)' : '' }}<small>{{ row.user.email }}</small></span>
-                </div>
+                @if(row.isRemoved)
+                  <div class="pessoa pessoa-removida">
+                    <span class="avatar" aria-hidden="true">?</span>
+                    <span>pessoa removida</span>
+                  </div>
+                @else
+                  <div class="pessoa">
+                    @!avatar({ user: row.user })
+                    <span>{{ row.user.name || row.user.email }}{{ row.isMe ? ' (você)' : '' }}<small>{{ row.user.email }}</small></span>
+                  </div>
+                @end
               </td>
               <td>
                 @if(row.isAdmin)
@@ -44,7 +51,9 @@
                 @end
               </td>
               <td>
-                @if(row.user.disabledAt)
+                @if(row.isRemoved)
+                  <span class="estado estado-desativado">Dados removidos{{ row.removedOn ? ' em ' + row.removedOn : '' }}</span>
+                @elseif(row.user.disabledAt)
                   <span class="estado estado-desativado">Acesso desativado em {{ row.disabledOn }}</span>
                 @elseif(!row.user.googleId)
                   <span class="estado estado-pendente">Pré-autorizado</span>
@@ -56,11 +65,17 @@
               <td>
                 @if(row.isAdmin || row.isMe)
                   <span class="fraco">Só pelo servidor</span>
+                @elseif(row.isRemoved)
+                  <span class="fraco">Nada a fazer</span>
                 @elseif(row.user.disabledAt)
                   <div class="acoes">
                     <form method="POST" action="/admin/usuarios/{{ row.user.id }}/reativar">
                       {{ csrfField() }}
                       <button class="botao botao-discreto botao-pequeno" type="submit">Reativar</button>
+                    </form>
+                    <form method="POST" action="/admin/usuarios/{{ row.user.id }}/remover-dados" data-confirmar="Remover os dados de {{ row.user.name || row.user.email }}? Apagamos o nome, o e-mail, a foto e o vínculo com a conta Google, também nos convites. As versões editadas por essa pessoa continuam no acervo, com a autoria “pessoa removida”. Não há como desfazer: para voltar a entrar, será preciso um novo convite.">
+                      {{ csrfField() }}
+                      <button class="botao botao-discreto botao-pequeno" type="submit">Remover dados</button>
                     </form>
                   </div>
                 @else

@@ -1023,6 +1023,17 @@
   color: var(--tinta-fraca);
 }
 
+/* Pessoa removida (política de privacidade, seção 6): sobra o id, sem nome nem foto. */
+.pessoa-removida .avatar {
+  background: var(--folha-funda);
+  color: var(--tinta-fraca);
+}
+
+.pessoa-removida span:not(.avatar) {
+  color: var(--tinta-suave);
+  font-style: italic;
+}
+
 /* Os .sr-only da tabela são absolutos: sem isto, escapam da rolagem e alargam a página no celular. */
 .tabela-responsiva {
   position: relative;

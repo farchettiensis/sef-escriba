@@ -21,7 +21,8 @@ Ficam aceitas, com o limite de cada uma:
 - **O que fica fora do alcance da exclusão** (T11, C24): o que a Anthropic (na Fase 3) guarda depois do envio, nos
   termos em vigor ([ADR 0001](./0001-fornecedores-e-dados.md)). A Groq não guarda nada: a retenção zero está ligada
   na organização desde 2026-11-19 ([groq.md](../engenharia/groq.md)). Ficam também as cópias diárias do banco e as versões
-  não correntes no S3, por 30 dias; e, na auditoria, os ids de quem agiu e o e-mail dos convites
+  não correntes no S3, por 30 dias; e, na auditoria, os ids de quem agiu e o e-mail dos convites, este até a
+  remoção dos dados da pessoa (C34)
 - **A cópia do banco mora na mesma conta AWS que os originais** (T14, C30), e entre uma cópia e outra se perde até
   um dia de trabalho. Uma cópia fora da AWS fica para quando o acervo justificar o custo
 - **O original regravado depois do preparo** (T7, C15). Até a URL de PUT vencer, no máximo 15 minutos depois de

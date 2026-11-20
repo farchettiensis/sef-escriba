@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { DateTime } from 'luxon'
 import { BaseModel, beforeCreate, column } from '@adonisjs/lucid/orm'
+import { isRemovedEmail } from '#domain/removed_person'
 
 export type Role = 'admin' | 'revisor' | 'leitor'
 
@@ -36,6 +37,11 @@ export default class User extends BaseModel {
 
   get isDisabled() {
     return this.disabledAt !== null && this.disabledAt !== undefined
+  }
+
+  /** Os dados foram removidos (`#services/user_data_removal`): sobra o id. */
+  get isRemoved() {
+    return isRemovedEmail(this.email)
   }
 
   @beforeCreate()

@@ -58,6 +58,7 @@ const SIGNED_IN: Record<string, 'todos' | Role[]> = {
   'POST /admin/usuarios/:id/papel': ['admin'],
   'POST /admin/usuarios/:id/desativar': ['admin'],
   'POST /admin/usuarios/:id/reativar': ['admin'],
+  'POST /admin/usuarios/:id/remover-dados': ['admin'],
 }
 
 type Named = { name: string; args?: unknown }

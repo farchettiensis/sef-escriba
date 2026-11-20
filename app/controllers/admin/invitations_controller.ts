@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { errors as vineErrors } from '@vinejs/vine'
 import { invitationValidator } from '#validators/invitation'
+import { REMOVED_NAME, isRemovedEmail } from '#domain/removed_person'
 import {
   AlreadyAUser,
   UserDisabled,
@@ -119,14 +120,16 @@ export default class InvitationsController {
     const items = await listInvitations()
     const rows = items.map(({ invitation, state }) => ({
       id: invitation.id,
-      email: invitation.email,
+      /* Dados removidos (T11): o convite fica, sem o e-mail. */
+      email: isRemovedEmail(invitation.email) ? REMOVED_NAME : invitation.email,
+      removed: isRemovedEmail(invitation.email),
       role: ROLE_LABEL[invitation.role],
       state,
       stateLabel: stateLabel(invitation, state),
       stateClass: STATE_CLASS[state],
       createdOn: dayMonth(invitation.createdAt),
       canRevoke: state === 'pending',
-      canReissue: state !== 'accepted',
+      canReissue: state !== 'accepted' && !isRemovedEmail(invitation.email),
     }))
     const pending = rows.filter((row) => row.state === 'pending').length
     const created = session.flashMessages.get('linkCriado') as

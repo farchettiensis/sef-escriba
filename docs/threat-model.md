@@ -261,11 +261,10 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
 - Um áudio apagado continua como versão anterior no bucket (o versionamento está ligado), nos backups do Railway,
   nos logs. Uma pessoa removida continua na auditoria.
 - Vira problema num pedido de exclusão pela LGPD, ou num vazamento de cópia esquecida.
-- **Impedida por:** C23, C24.
+- **Impedida por:** C23, C24, C34.
 - **Lacuna por desenho:** o que a Anthropic guarda depois do envio, nos termos dela (a Groq, com retenção zero, não
-  guarda nada); os backups do
-  Railway até expirarem; a auditoria guarda o id de quem agiu e, nos convites, o e-mail convidado. Aceitas na
-  [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md).
+  guarda nada); os backups do Railway até expirarem; a auditoria guarda o id de quem agiu, e o e-mail dos convites
+  até a remoção dos dados da pessoa (C34). Aceitas na [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md).
 
 ## T12 · O custo foge do controle
 
@@ -356,7 +355,8 @@ está em vigor.
   (`app/services/sign_in_service.ts`). O `state` do OAuth vai num cookie e é conferido no retorno
   (`app/services/google_oauth.ts`). A conta fica presa ao `google_id` do primeiro login: o mesmo e-mail com outro id
   não entra. Admin pré-autorizado é vinculado pelo primeiro login com aquele e-mail
-  ([ADR 0004](adr/0004-acesso-por-convite-com-google.md)).
+  ([ADR 0004](adr/0004-acesso-por-convite-com-google.md)). Remover os dados de uma pessoa (C34) apaga o `google_id`
+  e o e-mail: a mesma conta Google só volta com um convite novo, como uma pessoa nova.
 
   Para a entrada de quem não foi convidado e o OAuth forjado. Não para, por desenho, quem controla a conta Google
   da pessoa convidada.
@@ -370,7 +370,8 @@ está em vigor.
   revoga os outros convites pendentes do mesmo e-mail (`sign_in_service.ts` `acceptInvitation`). Convite só cria
   revisor ou leitor, também por restrição no banco (`database/migrations/0003_create_invitations.ts`). Quem já tem
   conta não muda de papel por convite. Logado, abrir um convite não o guarda na sessão (`auth_controller.ts`
-  `showInvitation`).
+  `showInvitation`). Os convites de uma pessoa cujos dados foram removidos (C34) perdem o e-mail, os pendentes são
+  revogados e nenhum deles se reemite.
 
   Para o reuso, a leitura do token pelo banco e o repasse: o link sozinho não abre nada sem a conta Google do e-mail
   convidado.
@@ -380,7 +381,7 @@ está em vigor.
 - **C4 · Admin só por comando no servidor.** *Em vigor.*
 
   Só `commands/admin.ts` grava o papel `admin`; o painel recusa com 403 qualquer ação sobre um admin ou sobre si
-  mesmo (`app/controllers/admin/users_controller.ts` `findEditable`). O validador do papel aceita só revisor e
+  mesmo, inclusive remover dados (`app/controllers/admin/users_controller.ts` `findEditable`). O validador do papel aceita só revisor e
   leitor (`app/validators/user_role.ts`).
 
   Para uma sessão de admin roubada de criar outro admin ou de se trancar dentro. Não para, por desenho, o admin de
@@ -461,7 +462,8 @@ está em vigor.
   Reprocessar (`message_retried`). Revisão (`app/services/drafts.ts`): abrir (`message_review_started`), assumir
   (`message_review_taken`, com quem revisava), cada gravação do rascunho (`message_draft_saved`, com a revisão e
   as posições), descartar (`message_draft_discarded`), concluir edição (`message_version_created`), aprovar
-  (`message_approved`) e voltar para revisão (`message_reopened`).
+  (`message_approved`) e voltar para revisão (`message_reopened`). Dados de uma pessoa removidos
+  (`user.data_removed`), só com os ids.
 
   **Fase 1:** renomear, excluir, restaurar, excluir de vez. O registro guarda ids e o que mudou de estado, nunca o texto da mensagem.
 
@@ -490,6 +492,21 @@ está em vigor.
   Para que uma rota esquecida fora do grupo abra o acervo.
 
   **Impede:** T1.
+
+- **C34 · Remover os dados de uma pessoa apaga o que a identifica, e só isso.** *Em vigor.*
+
+  Em Pessoas, só para quem está desativado, e nunca sobre admin nem sobre si mesmo (C4): "remover dados"
+  (`app/services/user_data_removal.ts`). Numa transação, com `user.data_removed` na auditoria (C10): o nome vira
+  "pessoa removida"; foto e `google_id` ficam nulos; no lugar do e-mail, que é único e não nulo, fica um marcador
+  com o id e sem `@` (`app/domain/removed_person.ts`), que nenhum e-mail do Google iguala. Nos convites dela, o
+  e-mail vira o mesmo marcador, os pendentes são revogados, e o e-mail sai do registro `invitation_created`. Fica o
+  id: versões, mensagens e auditoria continuam apontando para ele. Depois disso a linha não se reativa nem muda de
+  papel (409), e a conta Google só volta com um convite novo, como pessoa nova (C2).
+
+  Para o pedido de exclusão da política de privacidade (seção 6) e da LGPD. Não alcança, por desenho, os backups
+  do banco até expirarem (C30) nem os logs do servidor, até 30 dias (C23).
+
+  **Impede:** T11.
 
 ## Acervo e papéis
 
