@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
+import { Exception } from '@adonisjs/core/exceptions'
 import Meeting from '#models/meeting'
 import type Message from '#models/message'
 import Segment from '#models/segment'
@@ -7,7 +8,7 @@ import type User from '#models/user'
 import Version, { type VersionSegment } from '#models/version'
 import { canPerformMessageAction } from '#domain/permissions'
 import type { MessageStatus } from '#domain/message_status'
-import { visibleMessages } from '#services/message_visibility'
+import { findVisibleOrFail, visibleMessages } from '#services/message_visibility'
 import { retryHelps } from '#services/failure_reasons'
 import { RETRIES_PER_DAY } from '#services/retry'
 import { today } from '#services/uploads'
@@ -36,7 +37,8 @@ export type StatusView = {
   canRetry: boolean
 }
 
-function seesDrafts(user: User) {
+/** Revisor e admin leem o rascunho e o estado dele; o leitor, só a versão aprovada. */
+export function seesDrafts(user: User) {
   return user.role === 'admin' || user.role === 'revisor'
 }
 
@@ -149,6 +151,18 @@ export async function archivePage(user: User, page: number): Promise<ArchivePage
     first,
     last: first ? first + meetings.length - 1 : 0,
   }
+}
+
+/**
+ * A mensagem de uma rota da leitura (C13). Em envio ainda não é mensagem,
+ * como no acervo: 404 como o que não se vê.
+ */
+export async function findReadableOrFail(user: User, id: string): Promise<Message> {
+  const message = await findVisibleOrFail(user, id)
+  if (message.status === 'enviando') {
+    throw new Exception('Mensagem não encontrada', { status: 404, code: 'E_MESSAGE_NOT_FOUND' })
+  }
+  return message
 }
 
 /** A página pedida em `?pagina=`; o que não for número vira a primeira. */

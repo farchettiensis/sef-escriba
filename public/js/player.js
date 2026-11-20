@@ -27,6 +27,8 @@
   var expiresAt = 0
   var loading = null
   var retried = false
+  /* Se a pessoa quer ouvir: um erro de mídia pode pausar o <audio> antes de a URL nova chegar. */
+  var wanted = false
 
   function clock(seconds) {
     seconds = Math.max(0, Math.floor(seconds || 0))
@@ -45,7 +47,6 @@
   function load() {
     if (loading) return loading
     var position = audio.currentTime
-    var wasPlaying = !audio.paused
     loading = fetch(root.dataset.audio, {
       headers: { Accept: 'application/json' },
       credentials: 'same-origin',
@@ -61,7 +62,7 @@
         if (position) audio.currentTime = position
         play.disabled = false
         say('')
-        if (wasPlaying) return audio.play()
+        if (wanted) start()
       })
       .catch(function () {
         say('Não foi possível carregar o áudio. Recarregue a página.')
@@ -72,6 +73,17 @@
     return loading
   }
 
+  /* O navegador pode recusar o play (sem gesto da pessoa): volta ao botão de tocar, sem aviso de erro. */
+  function start() {
+    var playing = audio.play()
+    if (playing) {
+      playing.catch(function () {
+        wanted = false
+        setPlaying(false)
+      })
+    }
+  }
+
   function fresh() {
     return Date.now() < expiresAt ? Promise.resolve() : load()
   }
@@ -79,7 +91,10 @@
   function seek(seconds, andPlay) {
     fresh().then(function () {
       audio.currentTime = seconds
-      if (andPlay) audio.play()
+      if (andPlay) {
+        wanted = true
+        start()
+      }
     })
   }
 
@@ -118,7 +133,11 @@
     head.style.left = share + '%'
     highlight(audio.currentTime)
   })
-  audio.addEventListener('playing', function () {
+  audio.addEventListener('ended', function () {
+    wanted = false
+  })
+  /* A URL nova tocou: a próxima que vencer também merece uma troca. */
+  audio.addEventListener('loadeddata', function () {
     retried = false
   })
   /* URL vencida (403 do S3) ou rede: uma URL nova, uma vez. */
@@ -130,10 +149,12 @@
   })
 
   play.addEventListener('click', function () {
-    if (!audio.paused) return audio.pause()
-    fresh().then(function () {
-      audio.play()
-    })
+    if (!audio.paused) {
+      wanted = false
+      return audio.pause()
+    }
+    wanted = true
+    fresh().then(start)
   })
 
   speed.addEventListener('change', function () {

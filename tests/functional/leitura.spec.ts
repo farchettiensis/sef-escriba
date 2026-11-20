@@ -34,6 +34,16 @@ test.group('leitura: quem vê o quê (C13)', () => {
     }
   })
 
+  test('envio não confirmado ainda não é mensagem: 404 para todos', async ({ client }) => {
+    const uploading = await makeMessage({ status: 'enviando', converted: false })
+    for (const user of [await revisor(), await makeAdmin()]) {
+      for (const path of ['', '/situacao', '/audio']) {
+        const response = await client.get(`/mensagens/${uploading.id}${path}`).loginAs(user)
+        response.assertStatus(404)
+      }
+    }
+  })
+
   test('ninguém vê mensagem excluída, inexistente ou com id que não é UUID', async ({ client }) => {
     const deleted = await makeMessage({ deleted: true, draft: ['x'] })
     for (const user of [await revisor(), await makeAdmin()]) {

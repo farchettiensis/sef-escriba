@@ -7,6 +7,8 @@ import Message from '#models/message'
 import type { MessageStatus } from '#domain/message_status'
 import { convertedKey } from '#domain/audio_formats'
 import { RETRIES_PER_DAY } from '#services/retry'
+import { REJECTIONS } from '#services/ffmpeg'
+import { NO_SPEECH } from '#services/transcription'
 import { today } from '#services/uploads'
 import { makeAdmin, makeUser } from '#tests/helpers'
 
@@ -157,5 +159,22 @@ test.group('tentar de novo (C22)', () => {
     response.assertStatus(403)
     await message.refresh()
     assert.equal(message.status, 'falhou')
+  })
+
+  test('motivo que repetir não resolve: recusa sem gastar tentativa nem enfileirar', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    for (const reason of [REJECTIONS.tooLong, NO_SPEECH]) {
+      const message = await failed('falhou', { failureReason: reason })
+      const response = await client.post(url(message.id)).loginAs(user).withCsrfToken()
+      response.assertStatus(422)
+      response.assertBodyContains({ erro: 'Tentar de novo não resolve.' })
+      await message.refresh()
+      assert.equal(message.status, 'falhou')
+      assert.equal(message.attemptsToday, 0)
+    }
+    assert.lengthOf(await db.from('queue_jobs'), 0)
   })
 })

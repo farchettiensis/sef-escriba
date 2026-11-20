@@ -32,6 +32,12 @@
     return button
   }
 
+  function isJson(response) {
+    return (response.headers.get('content-type') || '').indexOf('application/json') !== -1
+  }
+
+  var UNKNOWN = { erro: 'Não foi possível tentar de novo.', detalhe: 'Recarregue a página.' }
+
   function rowParts(element) {
     var row = element.closest('[data-mensagem]')
     return row
@@ -42,19 +48,24 @@
   function watch(element) {
     var url = element.dataset.situacao
     var reload = element.hasAttribute('data-recarregar')
-    var last = element.dataset.status
+    /* O rótulo também conta: "Preparando o áudio" vira "Transcrevendo" sem sair de processando. */
+    var last = element.dataset.status ? element.dataset.status + '|' + element.dataset.rotulo : null
 
     function tick() {
       fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
         .then(function (response) {
-          /* 404: excluída ou fora do escopo; a página para de perguntar. */
+          /* 404: excluída ou fora do escopo. Sessão vencida redireciona para /entrar, que não é JSON. */
+          if (response.status === 404 || response.redirected || !isJson(response)) {
+            throw new Error('parar')
+          }
           if (!response.ok) throw new Error(String(response.status))
           return response.json()
         })
         .then(function (data) {
           if (reload) {
-            if (last && data.status !== last) return window.location.reload()
-            last = data.status
+            var now = data.status + '|' + data.rotulo
+            if (last && now !== last) return window.location.reload()
+            last = now
           } else {
             var parts = rowParts(element)
             if (parts) {
@@ -70,8 +81,8 @@
           if (PENDING.indexOf(data.status) !== -1) setTimeout(tick, INTERVAL_MS)
         })
         .catch(function (error) {
-          /* 404 para de vez; rede caída ou erro do servidor, tenta de novo com calma. */
-          if (error.message !== '404') setTimeout(tick, INTERVAL_MS * 3)
+          /* Rede caída ou erro do servidor: tenta de novo com calma. O resto para de vez. */
+          if (error.message !== 'parar') setTimeout(tick, INTERVAL_MS * 3)
         })
     }
 
@@ -89,6 +100,8 @@
     window
       .postJson(url)
       .then(function (response) {
+        /* Sessão vencida ou erro sem JSON: a mensagem genérica, não o botão mudo. */
+        if (response.redirected || !isJson(response)) return { ok: false, data: UNKNOWN }
         return response.json().then(function (data) {
           return { ok: response.ok, data: data }
         })

@@ -9,11 +9,13 @@ import { retryHelps } from '#services/failure_reasons'
 import {
   archivePage,
   archiveSummary,
+  findReadableOrFail,
   attemptsToday,
   meetingDay,
   meetingOf,
   pageNumber,
   readingSegments,
+  seesDrafts,
   statusView,
 } from '#services/archive'
 import { clock, dateTime, fullDate, longDate, minutes } from '#services/format'
@@ -27,7 +29,7 @@ export default class MessagesController {
       archive,
       summary: archiveSummary(archive, user),
       statusOf: (message: Parameters<typeof statusView>[0]) => statusView(message, user),
-      seesDrafts: user.role !== 'leitor',
+      seesDrafts: seesDrafts(user),
       longDate,
       meetingDay,
       minutes,
@@ -37,18 +39,19 @@ export default class MessagesController {
   /** GET /mensagens/:id (C13, C17): leitor lê a versão aprovada; revisor, o rascunho. */
   async show({ auth, params, view }: HttpContext) {
     const user = auth.getUserOrFail()
-    const message = await findVisibleOrFail(user, String(params.id))
+    const message = await findReadableOrFail(user, String(params.id))
     const status = statusView(message, user)
-    const seesDrafts = user.role !== 'leitor'
+    const drafts = seesDrafts(user)
+    /* Em sequência: o PGlite dos testes tem uma sessão só, e consultas em paralelo abririam outra. */
     const meeting = await meetingOf(message)
     const segments = await readingSegments(message, user)
-    const uploader = seesDrafts ? await User.find(message.uploadedBy) : null
+    const uploader = drafts ? await User.find(message.uploadedBy) : null
     return view.render('pages/leitura', {
       message,
       status,
       meeting,
       segments,
-      seesDrafts,
+      seesDrafts: drafts,
       uploader,
       retryHelps: retryHelps(message.failureReason),
       attempts: attemptsToday(message),
@@ -66,7 +69,7 @@ export default class MessagesController {
   /** GET /mensagens/:id/situacao: o que a página pergunta a cada 5 s. */
   async status({ auth, params, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const message = await findVisibleOrFail(user, String(params.id))
+    const message = await findReadableOrFail(user, String(params.id))
     const view = statusView(message, user)
     response.header('Cache-Control', 'no-store')
     return { status: view.status, rotulo: view.label, podeTentarDeNovo: view.canRetry }
@@ -79,7 +82,7 @@ export default class MessagesController {
    */
   async audio({ auth, params, response }: HttpContext) {
     const user = auth.getUserOrFail()
-    const message = await findVisibleOrFail(user, String(params.id))
+    const message = await findReadableOrFail(user, String(params.id))
     if (!message.convertedKey) return response.notFound({ erro: 'O áudio ainda não está pronto.' })
     const url = await audioStorage.playUrl(message)
     response.header('Cache-Control', 'no-store')
@@ -96,6 +99,13 @@ export default class MessagesController {
       return response.forbidden({ erro: 'Sem permissão' })
     }
     const message = await findVisibleOrFail(user, String(params.id))
+    /* O botão some na tela, mas a regra vale aqui (C14, C22): repetir não muda o resultado. */
+    if (message.status === 'falhou' && !retryHelps(message.failureReason)) {
+      return response.unprocessableEntity({
+        erro: 'Tentar de novo não resolve.',
+        detalhe: 'Confira o arquivo e envie outra vez.',
+      })
+    }
 
     const result = await retryMessage(user, message.id)
     if (result.ok) {
