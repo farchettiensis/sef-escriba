@@ -493,7 +493,7 @@ está em vigor.
 
 ## Acervo e papéis
 
-- **C13 · Uma só consulta decide o que cada papel vê, e o que não vê é 404.** *Em vigor no domínio, no acervo e na leitura; Fase 1 integra exportação e download.*
+- **C13 · Uma só consulta decide o que cada papel vê, e o que não vê é 404.** *Em vigor no domínio, no acervo, na leitura, na exportação e no download.*
 
   `visibleMessages(user)` (`app/services/message_visibility.ts`) devolve a query: revisor e admin veem todas as
   não excluídas; leitor, as não excluídas com versão aprovada, inclusive as que voltaram para revisão, e só a
@@ -501,10 +501,12 @@ está em vigor.
   Desativados não veem nenhuma. `findVisibleOrFail` confere UUID antes da consulta e responde 404 para id
   inválido, inexistente ou fora desse escopo. Testes funcionais cobrem cada papel, lixeira e volta para revisão.
 
-  O acervo (`/`), a leitura (`/mensagens/:id`), a situação (`/mensagens/:id/situacao`) e a URL do áudio
-  (`/mensagens/:id/audio`) usam esse escopo (`app/services/archive.ts`): a leitura do leitor usa só os segmentos
-  da versão aprovada, e para ele toda mensagem aparece como aprovada, sem o estado do rascunho. Testes HTTP por
-  papel em `tests/functional/acervo.spec.ts` e `tests/functional/leitura.spec.ts`.
+  O acervo (`/`), a leitura (`/mensagens/:id`), a situação (`/mensagens/:id/situacao`), a URL do áudio
+  (`/mensagens/:id/audio`), a exportação (`/mensagens/:id/exportar.{txt,docx,srt}`) e o download do original
+  (`/mensagens/:id/audio/original`) usam esse escopo (`app/services/archive.ts`): a leitura do leitor usa só os
+  segmentos da versão aprovada, e para ele toda mensagem aparece como aprovada, sem o estado do rascunho. Testes
+  HTTP por papel em `tests/functional/acervo.spec.ts`, `tests/functional/leitura.spec.ts` e
+  `tests/functional/exportacao.spec.ts`.
 
   **Fase 1:** exportação e download usam o mesmo escopo; a exportação para leitor usa só a versão aprovada. Na Fase 4, a busca também passa pelo escopo.
 
@@ -577,12 +579,15 @@ está em vigor.
 
   **Impede:** T6.
 
-- **C17 · O áudio sai por URL assinada curta, depois da consulta de visibilidade.** *Em vigor para o player; Fase 1 para o download.*
+- **C17 · O áudio sai por URL assinada curta, depois da consulta de visibilidade.** *Em vigor.*
 
   A URL de GET é assinada a cada pedido, só depois de C13, e vale 1 hora; o player pede outra quando ela expira.
   O player pede a URL do convertido a `GET /mensagens/:id/audio` (JSON, `Cache-Control: no-store`); ela não vai
   no HTML (`AudioStorage.playUrl`, `public/js/player.js`). Testes conferem a validade de 1 hora, o 404 do leitor
-  num rascunho e que a URL não aparece no HTML nem no log. A
+  num rascunho e que a URL não aparece no HTML nem no log. O download do original (`GET
+  /mensagens/:id/audio/original`, para os três papéis, por `baixar_audio`) redireciona para uma URL de 1 hora do
+  original, sem cache (`AudioStorage.readUrl` com `download`); testes conferem o 404 do leitor num rascunho, o
+  `Content-Disposition` assinado e que a URL não vai para o log. A
   assinatura fixa o `Content-Type` da resposta (pela extensão guardada, de uma tabela do servidor) e, no download, o
   `Content-Disposition: attachment` com o nome limpo. A URL não é guardada nem registrada em log. O áudio vem da
   origem do S3, nunca da origem do app: mesmo um arquivo que não é áudio não roda como página do Escriba.
@@ -736,11 +741,18 @@ está em vigor.
 
   **Impede:** T8, T11, T14.
 
-- **C25 · Exportações passam pela mesma consulta e saem como anexo.** *Fase 1.*
+- **C25 · Exportações passam pela mesma consulta e saem como anexo.** *Em vigor.*
 
   TXT, DOCX e SRT são gerados no servidor a partir da versão aprovada (leitor) ou do rascunho (revisor), por C13. A
   resposta tem tipo fixo e `Content-Disposition: attachment` com o nome do arquivo limpo (só letras, números,
   espaço, ponto, hífen; o resto vira `_`; e `filename*` em UTF-8). Trechos fora da mensagem não entram.
+
+  `GET /mensagens/:id/exportar.{txt,docx,srt}` (`app/controllers/exports_controller.ts`): a versão aprovada; o
+  rascunho só com `?rascunho=1` e a ação `exportar_rascunho` (`exportSegments` em `app/services/archive.ts`); o
+  resto é 404. Gerado na hora, sem guardar no S3, com `Cache-Control: no-store`; o nome sai de
+  `app/domain/export_filename.ts`. Testes: `tests/unit/domain/export_filename.spec.ts` (nome com `../` e aspas),
+  `tests/unit/services/exporters.spec.ts` (DOCX é zip com `word/document.xml`) e
+  `tests/functional/exportacao.spec.ts` (404 do leitor no rascunho, tipo e anexo por formato, log sem texto).
 
   Para o rascunho exportado por um leitor e o cabeçalho quebrado por um título.
 
