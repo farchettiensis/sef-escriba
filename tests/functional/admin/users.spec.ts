@@ -1,9 +1,101 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
-import { makeAdmin, makeUser } from '#tests/helpers'
+import { makeAdmin, makeUser, makeMessage } from '#tests/helpers'
+
+import { openReview, saveDraft } from '#services/drafts'
+import { removeUserData } from '#services/user_data_removal'
+import Segment from '#models/segment'
 
 test.group('admin: pessoas', () => {
+  for (const after of ['desativar', 'reativar', 'remover'] as const) {
+    test(`desativar libera todas as revisões e preserva o rascunho: ${after}`, async ({
+      client,
+      assert,
+    }) => {
+      const admin = await makeAdmin()
+      const a = await makeUser({ email: 'a@example.com', role: 'revisor' })
+      const b = await makeUser({ email: 'b@example.com', role: 'revisor' })
+      const first = await makeMessage({ draft: ['Original'] })
+      const second = await makeMessage({ draft: ['Outra'] })
+      const other = await makeMessage({ draft: ['De B'] })
+      await openReview(a, first.id)
+      await openReview(a, second.id)
+      await openReview(b, other.id)
+      await saveDraft(a, first.id, 0, [{ posicao: 0, texto: 'Rascunho de A' }])
+      const response = await client
+        .post(`/admin/usuarios/${a.id}/desativar`)
+        .loginAs(admin)
+        .withCsrfToken()
+        .redirects(0)
+      response.assertStatus(302)
+      for (const message of [first, second]) {
+        await message.refresh()
+        assert.isNull(message.editingBy)
+        assert.isNull(message.editingSince)
+        assert.equal(message.status, 'em_revisao')
+      }
+      const events = await db.from('audit_events').where('action', 'message_review_released')
+      assert.lengthOf(events, 2)
+      assert.sameMembers(
+        events.map((event) => event.subject_id),
+        [first.id, second.id]
+      )
+      for (const event of events) {
+        assert.equal(event.actor_id, admin.id)
+        assert.equal(event.subject_type, 'message')
+        assert.deepEqual(event.data, { from: a.id })
+      }
+      await other.refresh()
+      assert.equal(other.editingBy, b.id)
+      if (after === 'reativar') {
+        await client
+          .post(`/admin/usuarios/${a.id}/reativar`)
+          .loginAs(admin)
+          .withCsrfToken()
+          .redirects(0)
+      } else if (after === 'remover') {
+        await removeUserData(a.id, admin)
+      }
+      const opening = await openReview(b, first.id)
+      assert.equal(opening.holder?.id, b.id)
+      assert.equal(opening.message.draftRevision, 1)
+      const segment = await Segment.query().where('message_id', first.id).firstOrFail()
+      assert.equal(segment.text, 'Rascunho de A')
+      assert.notExists(
+        await db.from('audit_events').where('action', 'message_review_taken').first()
+      )
+    })
+  }
+
+  test('falha na auditoria da liberação desfaz também a desativação', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await makeAdmin()
+    const a = await makeUser({ role: 'revisor' })
+    const message = await makeMessage({ draft: ['Original'] })
+    await openReview(a, message.id)
+    await db.rawQuery(
+      `ALTER TABLE audit_events ADD CONSTRAINT teste_sem_liberacao CHECK (action <> 'message_review_released')`
+    )
+    try {
+      const response = await client
+        .post(`/admin/usuarios/${a.id}/desativar`)
+        .loginAs(admin)
+        .withCsrfToken()
+      response.assertStatus(500)
+    } finally {
+      await db.rawQuery('ALTER TABLE audit_events DROP CONSTRAINT teste_sem_liberacao')
+    }
+    await a.refresh()
+    await message.refresh()
+    assert.isNull(a.disabledAt)
+    assert.equal(message.editingBy, a.id)
+    assert.isNotNull(message.editingSince)
+    assert.notExists(await db.from('audit_events').where('action', 'user_disabled').first())
+  })
+
   test('lista as pessoas com papel e situação', async ({ client }) => {
     const admin = await makeAdmin()
     await makeUser({ email: 'maria@gmail.com', googleId: 'g-maria', name: 'Maria Silva' })

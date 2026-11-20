@@ -463,7 +463,9 @@ está em vigor.
   (`message_review_taken`, com quem revisava), cada gravação do rascunho (`message_draft_saved`, com a revisão e
   as posições), descartar (`message_draft_discarded`, com o destino que valeu, `versao` ou `transcricao`, e o número
   da versão), concluir edição (`message_version_created`), aprovar (`message_approved`) e voltar para revisão
-  (`message_reopened`). Dados de uma pessoa removidos (`user.data_removed`), só com os ids.
+  (`message_reopened`). Dados de uma pessoa removidos (`user.data_removed`), só com os ids. Desativar libera as mensagens em revisão pela pessoa
+  (`message_review_released`, com `from` contendo só o id), na mesma transação da desativação;
+  preserva o rascunho e sua revisão (C19). Reativar não devolve a revisão.
 
   **Fase 1:** renomear, excluir, restaurar, excluir de vez. O registro guarda ids e o que mudou de estado, nunca o texto da mensagem.
 

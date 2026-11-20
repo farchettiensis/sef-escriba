@@ -99,6 +99,27 @@ export default class UsersController {
         const row = await this.lockNotRemoved(ctx, target.id, trx)
         row.disabledAt = disabled ? DateTime.now() : null
         await row.save()
+        if (disabled) {
+          // UPDATE trava as mensagens e só libera quem ainda aponta para esta pessoa.
+          const released = await trx
+            .from('messages')
+            .where('status', 'em_revisao')
+            .where('editing_by', row.id)
+            .update({ editing_by: null, editing_since: null })
+            .returning('id')
+          for (const message of released) {
+            await audit(
+              {
+                action: 'message_review_released',
+                actorId: auth.getUserOrFail().id,
+                subjectType: 'message',
+                subjectId: message.id,
+                data: { from: row.id },
+              },
+              trx
+            )
+          }
+        }
         await audit(
           {
             action: disabled ? 'user_disabled' : 'user_enabled',
