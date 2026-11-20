@@ -1,6 +1,7 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { errors as vineErrors } from '@vinejs/vine'
 import User from '#models/user'
 import { UUID } from '#domain/ids'
@@ -62,9 +63,9 @@ export default class UsersController {
     const from = target.role
     if (from !== role) {
       await db.transaction(async (trx) => {
-        target.useTransaction(trx)
-        target.role = role
-        await target.save()
+        const row = await this.lockNotRemoved(ctx, target.id, trx)
+        row.role = role
+        await row.save()
         await audit(
           {
             action: 'role_changed',
@@ -95,9 +96,9 @@ export default class UsersController {
 
     if (Boolean(target.disabledAt) !== disabled) {
       await db.transaction(async (trx) => {
-        target.useTransaction(trx)
-        target.disabledAt = disabled ? DateTime.now() : null
-        await target.save()
+        const row = await this.lockNotRemoved(ctx, target.id, trx)
+        row.disabledAt = disabled ? DateTime.now() : null
+        await row.save()
         await audit(
           {
             action: disabled ? 'user_disabled' : 'user_enabled',
@@ -137,6 +138,21 @@ export default class UsersController {
       `Os dados de ${name} foram removidos. No acervo e no histórico, a autoria aparece agora como “pessoa removida”.`
     )
     return response.redirect('/admin/usuarios')
+  }
+
+  /**
+   * Relê o alvo travado dentro da transação: uma remoção de dados que tenha
+   * entrado depois de `findEditable` não deixa a linha ser reativada nem mudar
+   * de papel (409).
+   */
+  private async lockNotRemoved(
+    { response }: HttpContext,
+    id: string,
+    trx: TransactionClientContract
+  ): Promise<User> {
+    const row = await User.query({ client: trx }).where('id', id).forUpdate().firstOrFail()
+    if (row.isRemoved) response.abort('Os dados desta pessoa foram removidos.', 409)
+    return row
   }
 
   /**

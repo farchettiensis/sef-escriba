@@ -55,11 +55,12 @@ export async function createInvitation(input: {
   }
   const email = normalizeEmail(input.email)
 
-  const existing = await User.findBy('email', email)
-  if (existing?.disabledAt) throw new UserDisabled(email)
-  if (existing?.googleId) throw new AlreadyAUser(email)
-
   return db.transaction(async (trx) => {
+    /* Travada: uma remoção de dados em curso termina antes, ou espera este convite e o limpa (C34). */
+    const existing = await User.query({ client: trx }).where('email', email).forUpdate().first()
+    if (existing?.disabledAt) throw new UserDisabled(email)
+    if (existing?.googleId) throw new AlreadyAUser(email)
+
     const { token, hash } = newToken()
     const invitation = await Invitation.create(
       {
