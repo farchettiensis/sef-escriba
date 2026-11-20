@@ -772,6 +772,11 @@
   gap: 2rem;
 }
 
+/* A margem de um item de grade soma com o gap: aqui o espaço vem só do gap (#32). */
+.admin > .cabecalho-pagina {
+  margin-bottom: 0;
+}
+
 .form-convite {
   display: grid;
   grid-template-columns: minmax(14rem, 1fr) 20rem auto;
