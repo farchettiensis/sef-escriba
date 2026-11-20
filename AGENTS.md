@@ -39,6 +39,14 @@ Para ver uma tela logada no navegador sem Google, em qualquer papel: `DEV_LOGIN=
 - Mudança só de documentação (`docs/**`, `*.md`) vai direto na `main`, sem PR: o CI não
   verifica documentação ([ADR 0008](docs/adr/0008-ci-por-escopo-e-push-direto.md)). Código passa por PR.
 
+## Descrições de PR
+
+Escreva para quem revisa a mudança sem conhecer a sessão: problema, comportamento final,
+decisões técnicas, riscos e verificação relevante. Notas internas da sessão ficam na conversa,
+nunca na PR: limpeza local, dados descartáveis, ids de teste, portas, caminhos temporários,
+worktrees, gestão de processos e localização ou exclusão das notas de revisão. Antes de publicar
+ou atualizar a descrição, remova esse conteúdo operacional.
+
 ## Infraestrutura
 
 - Deploy no Railway, configuração em `.railway/railway.ts`: [docs/engenharia/deploy.md](docs/engenharia/deploy.md)
