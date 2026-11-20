@@ -458,9 +458,12 @@ está em vigor.
   `audit()` recebe a transação de quem chama (`app/services/audit.ts`), e a mudança e o registro entram juntos.
   Hoje: convites criados, revogados, reemitidos e aceitos; papéis; desativar e reativar; entradas; perfil; admin
   concedido e revogado pelo comando, sem ator. Envio confirmado (`message_uploaded`), sem o nome do arquivo.
+  Reprocessar (`message_retried`). Revisão (`app/services/drafts.ts`): abrir (`message_review_started`), assumir
+  (`message_review_taken`, com quem revisava), cada gravação do rascunho (`message_draft_saved`, com a revisão e
+  as posições), descartar (`message_draft_discarded`), concluir edição (`message_version_created`), aprovar
+  (`message_approved`) e voltar para revisão (`message_reopened`).
 
-  **Fase 1:** renomear, concluir edição (nova versão), aprovar, voltar para revisão, excluir, restaurar,
-  excluir de vez, reprocessar. O registro guarda ids e o que mudou de estado, nunca o texto da mensagem.
+  **Fase 1:** renomear, excluir, restaurar, excluir de vez. O registro guarda ids e o que mudou de estado, nunca o texto da mensagem.
 
   Ajuda a reconstruir o que uma sessão fez. Não identifica a pessoa por trás de uma sessão roubada, e quem escreve no
   banco altera o registro: não é à prova de adulteração.
@@ -507,14 +510,18 @@ está em vigor.
 
   **Impede:** T1, T5.
 
-- **C14 · Cada ação exige o papel dela, no servidor.** *Em vigor no domínio; Fase 1 integra as rotas.*
+- **C14 · Cada ação exige o papel dela, no servidor.** *Em vigor no domínio, no reprocessamento e na revisão; Fase 1 integra as outras rotas.*
 
   `canPerformMessageAction` (`app/domain/permissions.ts`) centraliza a matriz papel × ação: enviar, editar,
   concluir edição, aprovar, exportar rascunho, renomear, excluir e reprocessar exigem revisor ou admin; excluir
   de vez e restaurar exigem admin. Baixar áudio admite os três papéis, sempre depois de C13. Desativados não
   podem agir. Testes unitários cobrem a matriz inteira.
 
-  **Fase 1:** as rotas conferem essa regra no servidor, além de `middleware.role`, e ganham testes HTTP.
+  As rotas de reprocessar e da revisão (editar, concluir edição, aprovar, versões) conferem essa regra no
+  servidor, além de `middleware.role`, com testes HTTP (`tests/functional/revisao.spec.ts`: leitor recebe 403 em
+  todas e nada muda).
+
+  **Fase 1:** as rotas que faltam (renomear, excluir, exportar) fazem o mesmo.
   Esconder botões na tela não autoriza nem protege uma ação.
 
   **Impede:** T5, T8.
@@ -625,7 +632,7 @@ está em vigor.
 
   **Impede:** T2, T12, T14, T18.
 
-- **C19 · Versões são imutáveis, e salvar confere que ninguém salvou antes.** *Em vigor o esquema; Fase 1 integra o salvamento.*
+- **C19 · Versões são imutáveis, e salvar confere que ninguém salvou antes.** *Em vigor (`app/services/drafts.ts`).*
 
   `versions` guarda instantâneos JSON de segmentos, com autor, data e número único por mensagem. O modelo
   (`app/models/version.ts`) recusa `save` após criação; triggers recusam UPDATE, inclusive por SQL direto, e
@@ -634,10 +641,15 @@ está em vigor.
   exige esse vínculo. Voltar para revisão preserva o vínculo e o histórico. Testes funcionais conferem essas
   garantias e a remoção em cascata na exclusão definitiva.
 
-  O esquema já tem `draft_revision` inteiro não negativo. **Fase 1, com o editor:** "Concluir edição" grava
-  uma nova versão e incrementa essa revisão na mesma transação; o salvamento confere a revisão que o editor
-  abriu, recusa conflito e a tela avisa. O texto oficial vem sempre da versão inteira, nunca dos segmentos em
-  edição. O campo sozinho ainda não implementa o salvamento concorrente.
+  O editor (#23) manda, a cada gravação, o `draft_revision` que leu. Salvar, descartar, concluir e aprovar travam
+  a linha da mensagem (`FOR UPDATE`) e só seguem se ela está em revisão, se quem pede é quem revisa
+  (`editing_by`: um revisor por vez; assumir é explícito e auditado) e se a revisão confere; cada escrita
+  incrementa a revisão na mesma transação. Senão, 409 sem gravar nada, e a tela marca os trechos não salvos e
+  oferece copiá-los. "Concluir edição" grava a versão seguinte, com o instantâneo e o autor. Aprovar exige a
+  última versão, igual ao rascunho, e grava o vínculo e o estado na mesma transação; o texto oficial vem sempre
+  da versão inteira, nunca dos segmentos em edição. Testes em `tests/functional/revisao.spec.ts`: conflito,
+  revisão assumida, versão imutável, aprovar sem versão ou com rascunho diferente, e reabrir, concluir e aprovar
+  apontando para a versão nova.
 
   Para a aprovação alterada no lugar e a edição perdida sem aviso.
 
@@ -651,8 +663,9 @@ está em vigor.
 
   `tests/unit/views/escape.spec.ts` lê as views e falha se `{{{` aparece fora dos `$slots` dos layouts; testes
   funcionais conferem título, nome de arquivo e texto com `<script>` escapados no acervo e na leitura. O
-  JavaScript do acervo e do player (`public/js/situacao.js`, `public/js/player.js`) usa `textContent`. **Fase 1:**
-  o JavaScript do editor também.
+  JavaScript do acervo, do player e do editor (`public/js/situacao.js`, `public/js/player.js`,
+  `public/js/revisao.js`) usa `textContent`; o editor é `contenteditable="plaintext-only"`, e localizar pinta as
+  ocorrências com a CSS Custom Highlight API, sem mexer no HTML do texto.
 
   Para que a transcrição, um título, o nome do arquivo ou o nome do Google virem script. A CSP (C7) é a segunda
   barreira.
