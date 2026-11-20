@@ -744,7 +744,9 @@ mark.ativo {
     overflow-x: auto;
   }
 
+  /* Cabe numa linha a partir de 390 px; abaixo disso, quebra em vez de esconder. */
   .navegacao:has(a[href='/admin/usuarios']) {
+    flex-wrap: wrap;
     gap: 0.125rem;
   }
 
