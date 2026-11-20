@@ -46,7 +46,8 @@ export class DraftRefused extends Exception {
 
 export type TextChange = { posicao: number; texto: string }
 
-function nameOf(user: User | null) {
+/** Nome para a tela; sem a pessoa, "Outra pessoa". */
+export function nameOf(user: User | null | undefined) {
   return user ? user.name || user.email : 'Outra pessoa'
 }
 
@@ -130,7 +131,9 @@ async function lockForEditing(
     throw new DraftRefused(409, {
       motivo: 'conflito',
       erro: 'Suas últimas alterações não foram salvas.',
-      detalhe: `O rascunho foi salvo às ${hourMinute(message.updatedAt)}, depois que você o abriu, em outra aba ou por outra pessoa, e o Escriba não grava por cima.`,
+      /* `updated_at` muda também ao abrir e assumir: não serve de hora da gravação. */
+      detalhe:
+        'Outra gravação chegou depois que você abriu o rascunho, em outra aba ou por outra pessoa, e o Escriba não grava por cima.',
     })
   }
   return message
@@ -234,13 +237,15 @@ export async function saveDraft(
         detalhe: 'Recarregue a página.',
       })
     }
-    /* Uma consulta por trecho, em sequência: o PGlite dos testes tem uma sessão só. */
-    for (const change of changes) {
-      await Segment.query({ client: trx })
-        .where('message_id', message.id)
-        .where('position', change.posicao)
-        .update({ text: change.texto.trim() })
-    }
+    /* Um UPDATE só, com a linha da mensagem travada pelo menor tempo. O último texto de uma posição vale. */
+    const latest = new Map(changes.map((one) => [one.posicao, one.texto.trim()]))
+    const values = [...latest].flatMap(([position, text]) => [position, text])
+    await trx.rawQuery(
+      `UPDATE segments AS s SET text = v.text
+       FROM (VALUES ${[...latest].map(() => '(?::integer, ?::text)').join(', ')}) AS v(position, text)
+       WHERE s.message_id = ? AND s.position = v.position`,
+      [...values, message.id]
+    )
     const next = await bumpRevision(message)
     await audit(
       {
@@ -421,6 +426,14 @@ export async function reviewSummary(message: Message) {
   }
 }
 
+/** A lista das versões, sem os instantâneos: só número, autor e data. */
 export async function versionsOf(messageId: string) {
-  return Version.query().where('message_id', messageId).orderBy('number', 'desc')
+  return Version.query()
+    .where('message_id', messageId)
+    .select('id', 'message_id', 'number', 'author_id', 'created_at')
+    .orderBy('number', 'desc')
+}
+
+export async function versionByNumber(messageId: string, number: number) {
+  return Version.query().where('message_id', messageId).where('number', number).first()
 }

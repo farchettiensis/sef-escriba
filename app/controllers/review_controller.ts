@@ -5,7 +5,7 @@ import User from '#models/user'
 import Version from '#models/version'
 import { canPerformMessageAction, type MessageAction } from '#domain/permissions'
 import { findVisibleOrFail } from '#services/message_visibility'
-import { findReadableOrFail, meetingDay, meetingOf, statusView } from '#services/archive'
+import { canReview, findReadableOrFail, meetingDay, meetingOf, statusView } from '#services/archive'
 import {
   approve,
   concludeDraft,
@@ -15,13 +15,12 @@ import {
   reviewSummary,
   saveDraft,
   takeReview,
+  nameOf,
+  versionByNumber,
   versionsOf,
 } from '#services/drafts'
 import { approveValidator, revisionValidator, saveDraftValidator } from '#validators/draft'
-import { clock, dateTime, hourMinute, longDate, minutes } from '#services/format'
-
-/** Estados em que a revisão abre; os outros voltam à leitura (processando, falhou). */
-const REVIEWABLE = new Set(['pronta', 'em_revisao', 'aprovada'])
+import { clock, dateTime, hourMinute, longDate, minutes, since } from '#services/format'
 
 /*
  * Revisão (#23). As rotas exigem revisor ou admin (`middleware.role`); cada
@@ -68,7 +67,8 @@ export default class ReviewController {
     const user = auth.getUserOrFail()
     if (!canPerformMessageAction(user, 'editar')) return response.forbidden('Sem permissão')
     const found = await findReadableOrFail(user, String(params.id))
-    if (!REVIEWABLE.has(found.status)) return response.redirect(`/mensagens/${found.id}`)
+    /* Processando ou com falha: volta à leitura. A mesma regra decide os links (canReview). */
+    if (!canReview(found, user)) return response.redirect(`/mensagens/${found.id}`)
 
     const { message, holder } = await openReview(user, found.id)
     /* Em sequência: o PGlite dos testes tem uma sessão só. */
@@ -95,7 +95,8 @@ export default class ReviewController {
       minutes,
       clock,
       dateTime,
-      hourMinute,
+      since,
+      nameOf,
     })
   }
 
@@ -170,20 +171,16 @@ export default class ReviewController {
     if (!canPerformMessageAction(user, 'editar')) return response.forbidden('Sem permissão')
     const message = await findReadableOrFail(user, String(params.id))
     const versions = await versionsOf(message.id)
-    const selected =
-      params.numero === undefined
-        ? versions[0]
-        : versions.find((one) => one.number === Number(params.numero))
+    const number = params.numero === undefined ? versions[0]?.number : Number(params.numero)
+    /* Só a versão aberta carrega o instantâneo. */
+    const selected = number === undefined ? null : await versionByNumber(message.id, number)
     if (params.numero !== undefined && !selected) {
       throw new Exception('Versão não encontrada', { status: 404, code: 'E_VERSION_NOT_FOUND' })
     }
 
     const authorIds = [...new Set(versions.map((one) => one.authorId))]
     const authors = authorIds.length ? await User.query().whereIn('id', authorIds) : []
-    const authorName = (id: string) => {
-      const author = authors.find((one) => one.id === id)
-      return author ? author.name || author.email : ''
-    }
+    const authorName = (id: string) => nameOf(authors.find((one) => one.id === id))
     return view.render('pages/versoes', {
       message,
       versions,

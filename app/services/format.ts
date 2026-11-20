@@ -1,4 +1,4 @@
-import type { DateTime } from 'luxon'
+import { DateTime } from 'luxon'
 
 const ZONE = 'America/Sao_Paulo'
 
@@ -41,6 +41,12 @@ export function clock(ms: number | null) {
   const m = Math.floor((seconds % 3600) / 60)
   const s = String(seconds % 60).padStart(2, '0')
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
+}
+
+/** "20:14" se foi hoje; "17/11/2026, 20:14" se foi antes. Para "revisando desde". */
+export function since(date: DateTime) {
+  const local = date.setZone(ZONE)
+  return local.hasSame(DateTime.now().setZone(ZONE), 'day') ? hourMinute(date) : dateTime(date)
 }
 
 /** 20:14, no fuso da SEF. */

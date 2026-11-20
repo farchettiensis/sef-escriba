@@ -15,6 +15,8 @@
   if (!root) return
 
   var PAUSE_MS = 1200
+  /* O mesmo teto do servidor (app/validators/draft.ts). */
+  var MAX_LENGTH = 20000
   var base = '/mensagens/' + root.dataset.id
   var revision = Number(root.dataset.numero)
   var version = root.dataset.versao ? Number(root.dataset.versao) : null
@@ -117,8 +119,13 @@
   var inFlight = null
   var blocked = false
 
+  /* O servidor grava o texto sem espaços nas pontas; a página compara do mesmo jeito. */
+  function textOf(element) {
+    return element.textContent.trim()
+  }
+
   trechos.forEach(function (element) {
-    lastSaved.set(element, element.textContent)
+    lastSaved.set(element, textOf(element))
   })
 
   function positionOf(element) {
@@ -155,8 +162,15 @@
     var approval = root.querySelector('[data-confirmar="aprovar"]')
     if (approval) approval.hidden = true
     setSaved('Salvando…')
+    schedule(PAUSE_MS)
+  }
+
+  /* Gravação agendada: a recusa já aparece na tela, e o erro de rede reagenda. */
+  function schedule(delay) {
     clearTimeout(timer)
-    timer = setTimeout(save, PAUSE_MS)
+    timer = setTimeout(function () {
+      save().catch(function () {})
+    }, delay)
   }
 
   /* Grava o que mudou; resolve quando não há mais nada a gravar. */
@@ -168,9 +182,23 @@
 
     var sent = []
     dirty.forEach(function (element) {
-      if (element.textContent === lastSaved.get(element)) dirty.delete(element)
-      else sent.push({ element: element, texto: element.textContent })
+      if (textOf(element) === lastSaved.get(element)) dirty.delete(element)
+      else sent.push({ element: element, texto: textOf(element) })
     })
+    var tooLong = sent.some(function (one) {
+      return one.texto.length > MAX_LENGTH
+    })
+    if (tooLong) {
+      setSaved('Não salvo', true)
+      showNotice({
+        body: {
+          erro: 'Um trecho passou de 20.000 caracteres.',
+          detalhe: 'Encurte o trecho para o rascunho voltar a ser salvo.',
+        },
+      })
+      return Promise.reject({})
+    }
+    notice.hidden = true
     if (!sent.length) {
       if (!dirty.size && saved.textContent === 'Salvando…') setSaved('Rascunho salvo')
       return Promise.resolve()
@@ -186,7 +214,7 @@
         revision = data.revisao
         sent.forEach(function (one) {
           lastSaved.set(one.element, one.texto)
-          if (one.element.textContent === one.texto) dirty.delete(one.element)
+          if (textOf(one.element) === one.texto) dirty.delete(one.element)
         })
         setSaved(dirty.size ? 'Salvando…' : 'Rascunho salvo às ' + data.salvoAs)
       })
@@ -199,7 +227,7 @@
           showNotice(error, { copy: dirty.size > 0 })
         } else {
           setSaved('Não salvo: sem conexão. Tentando de novo.', true)
-          timer = setTimeout(save, PAUSE_MS * 5)
+          schedule(PAUSE_MS * 5)
         }
         throw error
       })
@@ -219,6 +247,19 @@
     /* Um trecho é um parágrafo: Enter não quebra o texto em dois. */
     element.addEventListener('keydown', function (event) {
       if (event.key === 'Enter') event.preventDefault()
+    })
+    /* Colar ou soltar texto entra numa linha só, como texto: o trecho fica num nó de texto único. */
+    function insertPlain(event, data) {
+      event.preventDefault()
+      var text = (data ? data.getData('text/plain') : '').replace(/\s*[\r\n]+\s*/g, ' ')
+      document.execCommand('insertText', false, text)
+    }
+    element.addEventListener('paste', function (event) {
+      insertPlain(event, event.clipboardData)
+    })
+    element.addEventListener('drop', function (event) {
+      element.focus()
+      insertPlain(event, event.dataTransfer)
     })
   })
 
@@ -302,6 +343,8 @@
 
   function range(match) {
     var node = match.element.firstChild
+    /* Sem um nó de texto que caiba a ocorrência, não pinta (nunca IndexSizeError). */
+    if (!node || node.nodeType !== 3 || node.length < match.index + match.length) return null
     var r = document.createRange()
     r.setStart(node, match.index)
     r.setEnd(node, match.index + match.length)
@@ -313,8 +356,10 @@
     CSS.highlights.delete('localizar')
     CSS.highlights.delete('localizar-atual')
     if (!matches.length) return
-    CSS.highlights.set('localizar', new Highlight(...matches.map(range)))
-    if (current >= 0) CSS.highlights.set('localizar-atual', new Highlight(range(matches[current])))
+    var ranges = matches.map(range).filter(Boolean)
+    if (ranges.length) CSS.highlights.set('localizar', new Highlight(...ranges))
+    var active = current >= 0 ? range(matches[current]) : null
+    if (active) CSS.highlights.set('localizar-atual', new Highlight(active))
   }
 
   function describe() {

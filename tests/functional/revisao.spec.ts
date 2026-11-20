@@ -255,6 +255,25 @@ test.group('revisão: salvar o rascunho (C19)', () => {
     assert.equal(await draftText(message.id, 1), 'Salvo na outra aba.')
   })
 
+  test('vários trechos num pedido só; a mesma posição repetida vale a última', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await open(client, user, message)
+    const response = await post(client, user, `/mensagens/${message.id}/rascunho`, {
+      revisao: 0,
+      trechos: [
+        { posicao: 2, texto: 'Primeira tentativa.' },
+        { posicao: 0, texto: 'Zero.' },
+        { posicao: 2, texto: 'Dois.' },
+      ],
+    })
+    response.assertStatus(200)
+    assert.deepEqual(await draftTexts(message.id), ['Zero.', DRAFT[1], 'Dois.'])
+  })
+
   test('trecho que não existe é recusado sem gravar nada', async ({ client, assert }) => {
     const user = await revisor()
     const message = await makeMessage({ status: 'pronta', draft: DRAFT })

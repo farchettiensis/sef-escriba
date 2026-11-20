@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
-import { clock, longDate, minutes } from '#services/format'
+import { clock, longDate, minutes, since } from '#services/format'
 
 test.group('formatos das telas', () => {
   test('data da reunião por extenso', ({ assert }) => {
@@ -21,5 +21,13 @@ test.group('formatos das telas', () => {
     assert.equal(clock(41_000), '0:41')
     assert.equal(clock(629_900), '10:29')
     assert.equal(clock(3_725_000), '1:02:05')
+  })
+  test('"desde": só a hora se foi hoje; com a data se foi antes', ({ assert }) => {
+    const now = DateTime.now().setZone('America/Sao_Paulo').set({ hour: 12, minute: 5 })
+    assert.equal(since(now), '12:05')
+    assert.equal(
+      since(now.minus({ days: 3 })),
+      now.minus({ days: 3 }).toFormat('dd/MM/yyyy, 12:05')
+    )
   })
 })

@@ -17,7 +17,7 @@
         @if(message.status === 'aprovada')
           <p><span class="estado estado-aprovada">Aprovada, versão {{ approvedNumber }}</span></p>
         @elseif(holder && !editing)
-          <p><span class="estado estado-revisao">Em revisão por {{ holder.name || holder.email }}</span></p>
+          <p><span class="estado estado-revisao">Em revisão por {{ nameOf(holder) }}</span></p>
         @else
           <p><span class="estado estado-revisao">Em revisão</span></p>
         @end
@@ -73,7 +73,7 @@
     @elseif(holder)
       {{-- Um revisor por vez (docs/produto.md); assumir grava auditoria (message_review_taken). --}}
       <div class="aviso aviso-atencao revisao-aviso">
-        <p><strong>{{ holder.name || holder.email }} está revisando esta mensagem desde {{ hourMinute(message.editingSince) }}.</strong> Se você assumir, a revisão em andamento é interrompida; o que já foi salvo continua.</p>
+        <p><strong>{{ nameOf(holder) }} está revisando esta mensagem desde {{ since(message.editingSince) }}.</strong> Se você assumir, a revisão em andamento é interrompida; o que já foi salvo continua.</p>
         <button class="botao botao-secundario botao-pequeno" type="button" data-assumir>Assumir a revisão</button>
       </div>
     @end
@@ -146,7 +146,7 @@
             @if(message.status === 'aprovada')
               <dd>Versão {{ approvedNumber }}, o texto oficial</dd>
             @elseif(holder && !editing)
-              <dd>Rascunho de {{ holder.name || holder.email }}</dd>
+              <dd>Rascunho de {{ nameOf(holder) }}</dd>
             @elseif(latest)
               <dd data-grupo="editando" {{ html.attrs({ hidden: concluded }) }}>Rascunho com alterações desde a versão {{ latest.number }}</dd>
               <dd data-grupo="concluida" {{ html.attrs({ hidden: !concluded }) }}>Igual à versão {{ latest.number }}</dd>
