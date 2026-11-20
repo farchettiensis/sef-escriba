@@ -110,4 +110,11 @@ test.group('downloadDisposition', () => {
     assert.isAtMost(ascii.length, 120)
     assert.isTrue(ascii.endsWith('.mp3'))
   })
+
+  test('nome em escrita de vários bytes cabe em 255 bytes de UTF-8', ({ assert }) => {
+    const header = downloadDisposition(`${'語'.repeat(119)}.mp3`, 'mp3')
+    const unicode = decodeURIComponent(/filename\*=UTF-8''(.+)$/.exec(header)![1])
+    assert.isAtMost(Buffer.byteLength(unicode), 255)
+    assert.isTrue(unicode.endsWith('.mp3'))
+  })
 })

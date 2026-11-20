@@ -129,4 +129,23 @@ test.group('exportação DOCX', () => {
     assert.include(xml, '&lt;w:p&gt;&amp;')
     assert.include(xml, '&lt;/w:t&gt;')
   })
+
+  test('caractere de controle não entra no XML, e o documento continua válido', async ({
+    assert,
+  }) => {
+    const xml = unzip(
+      await exportDocx(
+        input({
+          title: 'Tí\u0007tulo',
+          segments: [{ ...input().segments[0], text: 'a\u0000b\u001Fc' }],
+        })
+      )
+    )
+      .get('word/document.xml')!
+      .toString('utf8')
+    // eslint-disable-next-line no-control-regex
+    assert.notMatch(xml, /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/)
+    assert.include(xml, 'Título')
+    assert.include(xml, 'abc')
+  })
 })

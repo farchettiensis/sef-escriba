@@ -1,6 +1,6 @@
 /*
   Exportar texto, na ficha da leitura (#24, C25).
-  - [data-abrir-exportar]: abre e fecha o menu (aria-expanded).
+  - [data-abrir-exportar]: abre e fecha o menu (aria-expanded); Esc fecha.
   - [data-exportar]: o formulário; o formato escolhido vira a action
     (<base>.docx, .txt, .srt) e o nome do botão. O SRT tem sempre os tempos.
   O servidor decide o texto de cada papel (C13); aqui só se escolhe o formato.
@@ -27,6 +27,13 @@
         form.hidden = !opening
         opener.setAttribute('aria-expanded', String(opening))
         if (opening) form.querySelector('input[name="formato"]:checked').focus()
+      })
+      /* Esc fecha o menu e devolve o foco ao botão. */
+      form.addEventListener('keydown', function (event) {
+        if (event.key !== 'Escape') return
+        form.hidden = true
+        opener.setAttribute('aria-expanded', 'false')
+        opener.focus()
       })
     }
     update()

@@ -212,8 +212,9 @@ export async function readingSegments(message: Message, user: User): Promise<Ver
 
 /**
  * O texto que sai numa exportação (C13, C25): a versão aprovada; o rascunho
- * só quando pedido, e só para quem pode exportá-lo. `null` quando não há o
- * que exportar para esta pessoa: a rota responde 404, como o que não se vê.
+ * só quando pedido, só para quem pode exportá-lo e só se tiver texto. `null`
+ * quando não há o que exportar para esta pessoa: a rota responde 404, como o
+ * que não se vê.
  */
 export async function exportSegments(
   message: Message,
@@ -221,9 +222,35 @@ export async function exportSegments(
   draft: boolean
 ): Promise<VersionSegment[] | null> {
   if (draft) {
-    return canPerformMessageAction(user, 'exportar_rascunho') ? draftSegments(message) : null
+    if (!canPerformMessageAction(user, 'exportar_rascunho')) return null
+    /* Rascunho sem texto (na fila, processando, falhou) não tem o que exportar. */
+    const segments = await draftSegments(message)
+    return segments.length ? segments : null
   }
   return message.approvedVersionId ? approvedSegments(message) : null
+}
+
+/**
+ * O que a ficha oferece para exportar, pela mesma regra de `exportSegments`:
+ * `draft` é `'sempre'` quando só há o rascunho, `'opcional'` quando há
+ * aprovada e um rascunho diferente dela, `null` quando só há a aprovada.
+ * `segments` é o que a página leu (`readingSegments`).
+ */
+export function exportOptions(
+  message: Message,
+  user: User,
+  status: StatusView,
+  segments: readonly VersionSegment[]
+): { canExport: boolean; draft: 'sempre' | 'opcional' | null } {
+  const hasApproved = !!message.approvedVersionId
+  const hasDraft =
+    canPerformMessageAction(user, 'exportar_rascunho') &&
+    seesDrafts(user) &&
+    !status.pending &&
+    message.status !== 'falhou' &&
+    segments.length > 0
+  if (!hasApproved) return { canExport: hasDraft, draft: hasDraft ? 'sempre' : null }
+  return { canExport: true, draft: hasDraft && message.status !== 'aprovada' ? 'opcional' : null }
 }
 
 export async function meetingOf(message: Message): Promise<Meeting> {

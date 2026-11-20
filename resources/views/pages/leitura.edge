@@ -111,7 +111,7 @@
           {{-- #23: o revisor chega à revisão pela leitura (e pelo acervo, nas que esperam revisão). --}}
           <a class="botao botao-secundario" href="/mensagens/{{ message.id }}/revisao">Revisar</a>
         @end
-        @if(canExport)
+        @if(exporting.canExport)
           <button class="botao botao-secundario" type="button" aria-expanded="false" aria-controls="menu-exportar" data-abrir-exportar>Exportar texto</button>
         @end
         @if(canDownload)
@@ -119,7 +119,7 @@
         @end
       </div>
 
-      @if(canExport)
+      @if(exporting.canExport)
         {{-- C13, C25: o servidor escolhe o texto; o leitor nunca recebe o rascunho. O JS troca o formato na action. --}}
         <form class="menu-exportar" id="menu-exportar" method="get" action="/mensagens/{{ message.id }}/exportar.docx" data-exportar="/mensagens/{{ message.id }}/exportar" hidden>
           <fieldset>
@@ -129,10 +129,10 @@
             <label class="formato"><input type="radio" name="formato" value="srt"> SRT</label>
           </fieldset>
           <label class="opcao"><input type="checkbox" name="tempo" value="1" data-tempo> Com marcação de tempo</label>
-          @if(seesDrafts && !message.approvedVersionId)
+          @if(exporting.draft === 'sempre')
             <input type="hidden" name="rascunho" value="1">
             <p class="ajuda">Ainda não há versão aprovada: o arquivo sai com o rascunho.</p>
-          @elseif(seesDrafts && message.status !== 'aprovada')
+          @elseif(exporting.draft === 'opcional')
             <label class="opcao"><input type="checkbox" name="rascunho" value="1"> O rascunho em revisão, não a versão aprovada</label>
           @end
           <button class="botao botao-primario botao-pequeno" type="submit" data-baixar>Baixar DOCX</button>

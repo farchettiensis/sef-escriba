@@ -45,6 +45,15 @@ test.group('exportFilename', () => {
     assert.isTrue(unicode.endsWith('.docx'))
     assert.isTrue(ascii.endsWith('.docx'))
   })
+
+  test('título em escrita de vários bytes cabe em 255 bytes de UTF-8', ({ assert }) => {
+    for (const char of ['語', '🙏']) {
+      const { unicode } = exportFilename('2026-11-11', char.repeat(200), 'docx', { draft: true })
+      assert.isAtMost(Buffer.byteLength(unicode), 255)
+      assert.isTrue(unicode.endsWith(' - rascunho.docx'))
+      assert.notInclude(unicode, '\uFFFD')
+    }
+  })
 })
 
 test.group('exportDisposition', () => {

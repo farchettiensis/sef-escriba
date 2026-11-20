@@ -1,4 +1,5 @@
 import { UUID } from '#domain/ids'
+import { MAX_FILENAME, attachment, unicodeFilename } from '#domain/content_disposition'
 
 /*
  * C15 e C17 em docs/threat-model.md. A lista de formatos aceitos e o tipo de
@@ -67,21 +68,12 @@ export function contentTypeOfKey(key: string): string {
   return AUDIO_FORMATS[extensionOfKey(key)]
 }
 
-const MAX_FILENAME = 120
-
 /*
  * Aspas, barra invertida, barra, ponto e vírgula e caracteres de controle
  * quebram o cabeçalho ou viram caminho; todos viram `_`.
  */
 // eslint-disable-next-line no-control-regex
 const UNSAFE = /[\u0000-\u001f\u007f"\\/;]/g
-
-function encodeRfc5987(value: string): string {
-  return encodeURIComponent(value).replace(
-    /['()*]/g,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`
-  )
-}
 
 /**
  * `Content-Disposition` de download (C17): `attachment`, com o nome limpo em
@@ -98,8 +90,6 @@ export function downloadDisposition(filename: string, extension: AudioExtension)
   const suffix = filename.trim().toLowerCase().endsWith(`.${extension}`)
     ? filename.trim().slice(-(extension.length + 1))
     : `.${extension}`
-  const room = MAX_FILENAME - suffix.length
-  const unicode = [...base].slice(0, room).join('') + suffix
   /*
    * NFKD tira os acentos, mas também transforma `＂` em `"` e `／` em `/`:
    * limpa de novo depois de normalizar, ou um nome fecharia as aspas.
@@ -110,7 +100,7 @@ export function downloadDisposition(filename: string, extension: AudioExtension)
       .replace(/\p{M}/gu, '')
       .replace(UNSAFE, '_')
       .replace(/[^ -~]/g, '_')
-      .slice(0, room) + suffix
+      .slice(0, MAX_FILENAME - suffix.length) + suffix
 
-  return `attachment; filename="${ascii}"; filename*=UTF-8''${encodeRfc5987(unicode)}`
+  return attachment(ascii, unicodeFilename(base, suffix))
 }

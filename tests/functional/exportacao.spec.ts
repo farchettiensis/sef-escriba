@@ -88,6 +88,14 @@ test.group('exportação: o texto de cada papel (C13, C25)', () => {
     await expectStatus(client, exportPath(message.id, 'txt', '?rascunho=1'), user, 200)
   })
 
+  test('rascunho sem texto não se exporta: 404, como sem versão aprovada', async ({ client }) => {
+    const user = await revisor()
+    for (const status of ['enviada', 'processando', 'falhou'] as const) {
+      const message = await makeMessage({ status })
+      await expectStatus(client, exportPath(message.id, 'txt', '?rascunho=1'), user, 404)
+    }
+  })
+
   test('ninguém exporta mensagem excluída, em envio, inexistente ou com id inválido', async ({
     client,
   }) => {
@@ -261,6 +269,16 @@ test.group('leitura: exportar e baixar na ficha', () => {
     const html = await pageText(client, `/mensagens/${message.id}`, await revisor())
     assert.include(html, '<input type="hidden" name="rascunho" value="1">')
     assert.include(html, 'Ainda não há versão aprovada')
+  })
+
+  test('com versão aprovada, o revisor exporta mesmo com o rascunho processando', async ({
+    client,
+    assert,
+  }) => {
+    const message = await makeMessage({ status: 'processando', approved: ['Aprovado.'] })
+    const html = await pageText(client, `/mensagens/${message.id}`, await revisor())
+    assert.include(html, 'Exportar texto')
+    assert.notInclude(html, 'name="rascunho"')
   })
 
   test('sem texto ainda, não há o que exportar, mas o áudio se baixa', async ({

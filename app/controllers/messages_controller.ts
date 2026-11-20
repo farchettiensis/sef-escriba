@@ -12,6 +12,7 @@ import {
   findReadableOrFail,
   attemptsToday,
   canReview,
+  exportOptions,
   meetingDay,
   meetingOf,
   pageNumber,
@@ -64,8 +65,8 @@ export default class MessagesController {
       retriesPerDay: RETRIES_PER_DAY,
       canSend: canPerformMessageAction(user, 'enviar'),
       canReview: canReview(message, user),
-      /* Exportar só quando há texto (C25); o servidor confere de novo o rascunho. */
-      canExport: !status.pending && message.status !== 'falhou' && segments.length > 0,
+      /* C25: a mesma regra da rota; o servidor confere de novo. */
+      exporting: exportOptions(message, user, status, segments),
       canDownload: canPerformMessageAction(user, 'baixar_audio'),
       longDate,
       fullDate,
