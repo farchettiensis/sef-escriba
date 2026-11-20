@@ -67,6 +67,12 @@ Na Management Account: AWS Organizations, Policies, Service control policies,
 `sa-east-1`. A política vale para toda conta da organização, inclusive a `sef-escriba`. **Tirar `sa-east-1` dali
 corta o app do bucket.**
 
+O bloco `UsEast1Partitional` nega em `us-east-1` tudo que não está na sua lista de serviços globais. Desde
+16/11/2026 o Support Center chama a API `support-console:*`, por isso `support-console:*` foi incluído na lista
+em 20/11/2026. Sem ele, rascunhos de caso e avisos do Health somem do Support Center, e a AWS manda lembretes
+por e-mail. Se a política for regerada, conferir se a entrada continua lá. A política está perto do limite de
+5.120 caracteres das SCPs.
+
 ### 3. O bucket `sef-escriba-media`
 
 ```bash
