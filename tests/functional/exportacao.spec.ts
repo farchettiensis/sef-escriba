@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { test } from '@japa/runner'
 import type { ApiClient } from '@japa/api-client'
+import type Message from '#models/message'
 import type User from '#models/user'
 import { captureLogs, makeAdmin, makeMessage, makeUser } from '#tests/helpers'
 
@@ -289,5 +290,64 @@ test.group('leitura: exportar e baixar na ficha', () => {
     const html = await pageText(client, `/mensagens/${message.id}`, await revisor())
     assert.notInclude(html, 'Exportar texto')
     assert.include(html, 'Baixar o áudio original')
+  })
+})
+
+test.group('exportação depois da revisão de verdade (#23)', () => {
+  async function send(
+    client: ApiClient,
+    user: User,
+    message: Message,
+    path: string,
+    body: Record<string, unknown> = {}
+  ) {
+    const response = await client
+      .post(`/mensagens/${message.id}${path}`)
+      .loginAs(user)
+      .withCsrfToken()
+      .json(body)
+    response.assertStatus(200)
+    await message.refresh()
+  }
+
+  test('aprovada pelo editor, volta para revisão: o leitor exporta a aprovada, o revisor escolhe', async ({
+    client,
+    assert,
+  }) => {
+    const reviewer = await revisor()
+    const reader = await leitor()
+    const message = await makeMessage({ status: 'pronta', draft: ['Primeiro.', 'Segundo.'] })
+
+    /* Antes de aprovar, o leitor não exporta nada. */
+    await expectStatus(client, exportPath(message.id, 'txt'), reader, 404)
+
+    await expectStatus(client, `/mensagens/${message.id}/revisao`, reviewer, 200)
+    await message.refresh()
+    await send(client, reviewer, message, '/versoes', { revisao: message.draftRevision })
+    await send(client, reviewer, message, '/aprovar', { revisao: message.draftRevision, versao: 1 })
+    assert.equal(message.status, 'aprovada')
+
+    const approved = await pageText(client, exportPath(message.id, 'txt'), reader)
+    assert.include(approved, 'Primeiro.\r\n\r\nSegundo.')
+    /* Aprovada: rascunho e versão são o mesmo texto, então a ficha não oferece o rascunho. */
+    const page = await pageText(client, `/mensagens/${message.id}`, reviewer)
+    assert.include(page, 'Exportar texto')
+    assert.notInclude(page, 'name="rascunho"')
+
+    await send(client, reviewer, message, '/voltar-para-revisao')
+    await send(client, reviewer, message, '/rascunho', {
+      revisao: message.draftRevision,
+      trechos: [{ posicao: 1, texto: 'Segundo corrigido.' }],
+    })
+
+    const forReader = await pageText(client, exportPath(message.id, 'txt'), reader)
+    assert.include(forReader, 'Segundo.')
+    assert.notInclude(forReader, 'corrigido')
+    await expectStatus(client, exportPath(message.id, 'txt', '?rascunho=1'), reader, 404)
+
+    const draft = await pageText(client, exportPath(message.id, 'txt', '?rascunho=1'), reviewer)
+    assert.include(draft, 'Segundo corrigido.')
+    const reopened = await pageText(client, `/mensagens/${message.id}`, reviewer)
+    assert.include(reopened, 'O rascunho em revisão, não a versão aprovada')
   })
 })
