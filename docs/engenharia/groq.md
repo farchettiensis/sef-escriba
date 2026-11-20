@@ -15,6 +15,9 @@ A transcrição primária ([ADR 0001](../adr/0001-fornecedores-e-dados.md), B7, 
   passa da virada da hora.
 - Passadas as 8 horas do dia, a mensagem espera a cota voltar (#41), veja abaixo. Mesmo assim, mandar o acervo antigo
   em lotes de até umas 8 horas por dia: o que passa de 3 dias de espera vai para `falhou`.
+- Se um dia a conta passar para o plano Developer (pago), no mesmo dia: Settings → Billing → Limits, um limite mensal
+  em dólares com alertas em 50%, 75% e 90%. Atingido o limite, a Groq recusa os pedidos até o dia 1º do mês seguinte.
+  Atualizar C22 e esta página.
 
 ## Quando a cota acaba
 
@@ -30,29 +33,36 @@ x-ratelimit-reset-requests: 43.2s
 ```
 
 Os de áudio são só da janela de uma hora (7.200 s). Os de pedidos são do dia (2 mil; 86.400 / 2.000 = 43,2 s de
-reposição). **Nenhum cabeçalho fala dos 28.800 s de áudio por dia.** O 429 traz `retry-after`, e é ele que separa as
-duas cotas: a espera da hora nunca passa de 1 hora.
+reposição, o que indica um balde que se enche aos poucos). **Nenhum cabeçalho fala dos 28.800 s de áudio por dia.**
+Dois sinais do 429, só de cabeçalhos, separam as duas cotas (`app/services/groq_client.ts`):
 
-- **Espera de até 1 hora** (`retry-after` ≤ 3.600 s), ou sem `retry-after` válido: cota da hora. O job lança, e a fila
-  tenta de novo em 6, 12, 24 e 40 minutos, como sempre.
-- **Espera de mais de 1 hora**: cota do dia. A mensagem continua em `processando`, com `messages.quota_wait_until` no
-  horário pedido e `quota_wait_since` no início da espera. O job termina sem lançar: não gasta as tentativas da fila
-  nem as 5 de "tentar de novo". A Groq não é chamada para ela antes do horário.
+- **Espera de mais de 1 hora** (`retry-after` > 3.600 s): cota do dia. A espera da hora nunca passa de 1 hora.
+- **Espera de qualquer tamanho, com a hora tendo folga para o áudio inteiro** (`x-ratelimit-remaining-audio-seconds`
+  maior ou igual à duração do convertido): cota do dia, porque não foi a hora que recusou. Se a cota do dia também se
+  enche aos poucos, o 429 dela pode pedir menos de 1 hora para um áudio curto.
+- **Fora isso**, ou sem `retry-after` válido: cota da hora. O job lança, e a fila tenta de novo em 6, 12, 24 e 40
+  minutos, como sempre.
+
+Na cota do dia:
+
+- A mensagem continua em `processando`, com `messages.quota_wait_until` no horário pedido e `quota_wait_since` no
+  início da primeira espera. O job termina sem lançar: não gasta as tentativas da fila nem as 5 de "tentar de novo".
+  A Groq não é chamada para ela antes do horário.
 - A varredura de hora em hora (`app/services/sweep.ts`) põe as vencidas de volta na fila da transcrição, na ordem de
   envio. A mensagem volta até 1 hora depois de a cota zerar. Se a cota ainda não deu para todas, as que sobram esperam
   de novo.
-- Aguardando há mais de 3 dias (contados da primeira espera), vai para `falhou`: "O serviço de transcrição ficou sem
-  cota por mais de 3 dias. Tente de novo mais tarde."
+- Nenhuma espera passa de 3 dias contados do início da primeira. Ainda aguardando depois disso, a mensagem vai para
+  `falhou`: "O serviço de transcrição ficou sem cota por mais de 3 dias. Tente de novo mais tarde." A que já voltou
+  para a fila e está sendo transcrita não é derrubada.
 - Excluir a mensagem tira ela da espera: a varredura e o job ignoram a lixeira. "Tentar de novo" limpa a espera.
-- A espera é lida só do cabeçalho `retry-after` (segundos ou data HTTP), nunca do corpo (C23).
+- Os dois sinais vêm só dos cabeçalhos (`retry-after` em segundos ou data HTTP), nunca do corpo (C23). Valor que não
+  é um número finito de segundos vale como nenhum.
 
 O formato do 429 por cota do dia não foi visto numa resposta real: gravar um exigiria esgotar a cota do dia da
 organização. As fixtures `tests/fixtures/groq/erro_429_hora.json` e `erro_429_dia.json` têm os nomes e o formato
-reais dos cabeçalhos, com valores montados. Quando aparecer um 429 do dia de verdade no log do worker (`groq recusou o
-pedido`, com `status` e `waitS`), conferir se o `waitS` passou de 3.600 e corrigir a fixture se o formato for outro.
-- Se um dia a conta passar para o plano Developer (pago), no mesmo dia: Settings → Billing → Limits, um limite mensal
-  em dólares com alertas em 50%, 75% e 90%. Atingido o limite, a Groq recusa os pedidos até o dia 1º do mês seguinte.
-  Atualizar C22 e esta página.
+reais dos cabeçalhos, com valores montados. Quando aparecer um 429 de verdade no log do worker (`groq recusou o
+pedido`, com `kind`, `waitS` e `hourLeftS`), conferir se a classificação bateu e corrigir a fixture se o formato for
+outro.
 
 ## Retenção zero
 

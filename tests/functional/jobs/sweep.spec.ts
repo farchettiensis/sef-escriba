@@ -55,7 +55,7 @@ test.group('varredura', (group) => {
     const ready = await message('pronta', 600)
     const trashed = await message('processando', 600, { deletedAt: DateTime.now() })
 
-    assert.equal(await failStuck(), 1)
+    assert.deepEqual(await failStuck(), { timedOut: 1, quotaGaveUp: 0 })
 
     await stuck.refresh()
     assert.equal(stuck.status, 'falhou')
@@ -168,7 +168,7 @@ test.group('varredura: espera pela cota do dia', (group) => {
       quotaWaitSince: ago(10),
     })
 
-    assert.equal(await failStuck(), 0)
+    assert.deepEqual(await failStuck(), { timedOut: 0, quotaGaveUp: 0 })
     await waiting.refresh()
     assert.equal(waiting.status, 'processando')
   })
@@ -179,8 +179,6 @@ test.group('varredura: espera pela cota do dia', (group) => {
       quotaWaitUntil: ahead(5),
       quotaWaitSince: ago(73),
     })
-    /* Voltou para a fila e está em curso: o teto conta a espera inteira. */
-    const requeued = await message('processando', 10, { quotaWaitSince: ago(73) })
     const recent = await message('processando', 600, {
       quotaWaitUntil: ahead(5),
       quotaWaitSince: ago(71),
@@ -191,18 +189,28 @@ test.group('varredura: espera pela cota do dia', (group) => {
       deletedAt: DateTime.now(),
     })
 
-    assert.equal(await failStuck(), 2)
+    assert.deepEqual(await failStuck(), { timedOut: 0, quotaGaveUp: 1 })
 
-    for (const record of [old, requeued]) {
-      await record.refresh()
-      assert.equal(record.status, 'falhou')
-      assert.equal(record.failureReason, QUOTA_GAVE_UP)
-      assert.isNull(record.quotaWaitUntil)
-    }
+    await old.refresh()
+    assert.equal(old.status, 'falhou')
+    assert.equal(old.failureReason, QUOTA_GAVE_UP)
+    assert.isNull(old.quotaWaitUntil)
     for (const record of [recent, trashed]) {
       await record.refresh()
       assert.equal(record.status, 'processando')
     }
+  })
+
+  test('de volta à fila depois de 3 dias, a transcrição em curso não é derrubada', async ({
+    assert,
+  }) => {
+    const message = await messages()
+    /* Voltou da espera há 10 minutos; a espera tinha começado há 73 horas. */
+    const running = await message('processando', 10, { quotaWaitSince: ago(73) })
+
+    assert.deepEqual(await failStuck(), { timedOut: 0, quotaGaveUp: 0 })
+    await running.refresh()
+    assert.equal(running.status, 'processando')
   })
 
   test('as vencidas voltam para a fila, na ordem de envio, sem ninguém agir', async ({

@@ -119,6 +119,35 @@ test.group('cliente da Groq (C21)', () => {
     }
   })
 
+  test('retry-after absurdo é nenhuma espera', async ({ assert }) => {
+    const limited = groqLimited('erro_429_dia', { 'retry-after': '9'.repeat(400) })
+    const error = await failure(limited.client.transcribe(AUDIO))
+    assert.equal(error.kind, 'retry')
+    assert.isUndefined(error.waitS)
+  })
+
+  test('espera curta com folga na cota da hora é a cota do dia', async ({ assert }) => {
+    /* A cota da hora tem 5300 s sobrando; o áudio pede 600: não foi ela que recusou. */
+    const short = { 'retry-after': '1800' }
+    const daily = groqLimited('erro_429_dia', short)
+    const error = await failure(daily.client.transcribe(AUDIO, { durationS: 600 }))
+    assert.equal(error.kind, 'quota')
+    assert.equal(error.waitS, 1800)
+
+    /* Sem folga na hora, é a hora. */
+    const hourly = groqLimited('erro_429_hora')
+    assert.equal(await kindOf(hourly.client.transcribe(AUDIO, { durationS: 600 })), 'retry')
+
+    /* Sem a duração, ou sem o cabeçalho da hora, não dá para saber: a hora. */
+    const unknown = groqLimited('erro_429_dia', short)
+    assert.equal(await kindOf(unknown.client.transcribe(AUDIO)), 'retry')
+    const bare = groqLimited('erro_429_dia', {
+      ...short,
+      'x-ratelimit-remaining-audio-seconds': '',
+    })
+    assert.equal(await kindOf(bare.client.transcribe(AUDIO, { durationS: 600 })), 'retry')
+  })
+
   test('retry-after fora de um 429 não muda nada', async ({ assert }) => {
     const down = fakeGroq(
       () => new Response('{}', { status: 503, headers: { 'retry-after': '86400' } })

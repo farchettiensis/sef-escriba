@@ -120,8 +120,16 @@ export type GroqClientOptions = {
 export class GroqClient {
   constructor(private options: GroqClientOptions) {}
 
-  /** Transcreve o áudio convertido (Opus em Ogg). Lança `GroqError`. */
-  async transcribe(audio: Uint8Array<ArrayBuffer>, signal?: AbortSignal): Promise<GroqTranscript> {
+  /**
+   * Transcreve o áudio convertido (Opus em Ogg). Lança `GroqError`. Com
+   * `durationS`, um 429 de espera curta com folga na cota da hora é
+   * reconhecido como a cota do dia.
+   */
+  async transcribe(
+    audio: Uint8Array<ArrayBuffer>,
+    options: { signal?: AbortSignal; durationS?: number } = {}
+  ): Promise<GroqTranscript> {
+    const { signal, durationS } = options
     const apiKey = this.options.apiKey()
     if (!apiKey) throw new GroqError('unconfigured')
 
@@ -155,10 +163,17 @@ export class GroqClient {
     const requestId = response.headers.get('x-request-id')?.slice(0, 64)
     if (!response.ok) {
       void response.body?.cancel().catch(() => {})
-      const waitS =
-        response.status === 429 ? retryAfter(response.headers.get('retry-after')) : undefined
-      logger.warn({ status: response.status, requestId, waitS }, 'groq recusou o pedido')
-      throw new GroqError(failureFor(response.status, waitS), response.status, waitS)
+      const limited = response.status === 429
+      const waitS = limited ? retryAfter(response.headers.get('retry-after')) : undefined
+      const hourLeftS = limited
+        ? seconds(response.headers.get('x-ratelimit-remaining-audio-seconds'))
+        : undefined
+      const kind = failureFor(response.status, { waitS, hourLeftS, durationS })
+      logger.warn(
+        { status: response.status, requestId, kind, waitS, hourLeftS },
+        'groq recusou o pedido'
+      )
+      throw new GroqError(kind, response.status, waitS)
     }
 
     let text: string
@@ -187,13 +202,23 @@ export class GroqClient {
   }
 }
 
+type Limits = { waitS?: number; hourLeftS?: number; durationS?: number }
+
 /*
- * Os cabeçalhos `x-ratelimit-*` da Groq só descrevem a janela de uma hora
- * (docs/engenharia/groq.md); nenhum fala da cota do dia. O que separa as duas
- * é o tamanho da espera: a da hora nunca passa de 1 hora.
+ * Os cabeçalhos `x-ratelimit-*-audio-seconds` da Groq só descrevem a janela de
+ * uma hora (docs/engenharia/groq.md); nenhum fala da cota do dia. Dois sinais,
+ * só de cabeçalhos, separam as duas:
+ *   - espera de mais de 1 hora: a da hora nunca passa disso;
+ *   - espera de qualquer tamanho com a hora tendo folga para o áudio inteiro:
+ *     não foi a hora que recusou.
+ * Sem espera, não há horário para aguardar: fica com a fila.
  */
-function failureFor(status: number, waitS: number | undefined): GroqFailure {
-  if (status === 429 && waitS !== undefined && waitS > QUOTA_AFTER_S) return 'quota'
+function failureFor(status: number, limits: Limits): GroqFailure {
+  if (status === 429 && limits.waitS !== undefined) {
+    if (limits.waitS > QUOTA_AFTER_S) return 'quota'
+    const { hourLeftS, durationS } = limits
+    if (hourLeftS !== undefined && durationS !== undefined && hourLeftS >= durationS) return 'quota'
+  }
   if (status === 429 || status === 408 || status >= 500) return 'retry'
   if (status === 401 || status === 403) return 'unauthorized'
   return 'refused'
@@ -203,11 +228,18 @@ function failureFor(status: number, waitS: number | undefined): GroqFailure {
 export function retryAfter(value: string | null, now = Date.now()): number | undefined {
   if (value === null) return undefined
   const text = value.trim()
-  if (/^\d+(\.\d+)?$/.test(text)) return Number(text)
+  if (/^\d+(\.\d+)?$/.test(text)) return seconds(text)
   if (!/[a-z]/i.test(text)) return undefined
   const at = Date.parse(text)
   if (Number.isNaN(at)) return undefined
   return Math.max(0, Math.round((at - now) / 1000))
+}
+
+/** Um número de segundos não negativo e finito; o resto é nenhum. */
+function seconds(value: string | null): number | undefined {
+  if (value === null || !/^\d+(\.\d+)?$/.test(value.trim())) return undefined
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : undefined
 }
 
 /** Lê o corpo até `limit` bytes; passou disso, para de ler e lança `malformed`. */

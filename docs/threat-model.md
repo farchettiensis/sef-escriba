@@ -602,13 +602,14 @@ está em vigor.
   - Tentativas limitadas (3 no preparo; 5 na transcrição, espaçadas para passar da virada da hora do limite da Groq);
     erro 4xx do fornecedor não se repete (o 429 da hora se repete, com espera).
     Resposta fora do esquema também não: a etapa vai para `falhou`.
-  - O 429 da cota do dia da Groq (espera pedida maior que 1 hora) não se repete nem falha: a mensagem continua em
+  - O 429 da cota do dia da Groq (espera pedida maior que 1 hora, ou a cota da hora com folga para o áudio inteiro)
+    não se repete nem falha: a mensagem continua em
     `processando`, com `quota_wait_until` gravado por atualização condicional (só se ainda estiver em `processando` e
     fora da lixeira). Antes desse horário, nenhum job chama a Groq para ela. A varredura a põe de volta na fila depois
     do horário, limpando a espera e enfileirando na mesma transação, na ordem de envio.
   - Uma mensagem em `processando` sem progresso por 2 horas vai para `falhou` com o motivo, e "tentar de novo"
-    reaparece; a que aguarda a cota do dia não conta essas 2 horas, mas vai para `falhou` depois de 3 dias de espera
-    (contados de `quota_wait_since`). Uma em `enviada` parada há 10 minutos volta para a fila; a deduplicação impede
+    reaparece; a que aguarda a cota do dia não conta essas 2 horas, mas vai para `falhou` se ainda aguarda depois de
+    3 dias (contados de `quota_wait_since`, o início da primeira espera). Uma em `enviada` parada há 10 minutos volta para a fila; a deduplicação impede
     um segundo job.
   - Concorrência do worker: 1.
 
@@ -660,7 +661,8 @@ está em vigor.
   Na Groq: `https://api.groq.com`, sem seguir redirecionamento; 5 minutos por chamada; resposta até 10 MB e 5000
   segmentos, conferida por esquema Vine. O arquivo vai com nome fixo (`audio.ogg`). O log leva só o status e o id do
   pedido (e, num 429, a espera pedida); o motivo guardado é um texto fixo por tipo de falha. A espera vem só do
-  cabeçalho `retry-after`, nunca do corpo. Ainda sem glossário: ele chega com a Fase 3.
+  cabeçalho `retry-after` (e a folga da hora, de `x-ratelimit-remaining-audio-seconds`), nunca do corpo; valor que
+  não é um número finito de segundos vale como nenhum. Ainda sem glossário: ele chega com a Fase 3.
 
   Para a resposta enorme ou malformada, o worker preso, e a chave num erro.
 

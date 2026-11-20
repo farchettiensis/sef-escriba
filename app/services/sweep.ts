@@ -1,5 +1,6 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
+import logger from '@adonisjs/core/services/logger'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Message from '#models/message'
 import { QUOTA_WAIT_LIMIT } from '#services/transcription'
@@ -14,7 +15,8 @@ import { discardStaleUploads } from '#services/uploads'
 |
 |   - `processando` sem progresso há 2 horas vira `falhou`, e "tentar de
 |     novo" reaparece. A que aguarda a cota do dia da Groq (#41) não conta as
-|     2 horas: vira `falhou` só depois de 3 dias de espera;
+|     2 horas: vira `falhou` se ainda aguarda depois de 3 dias, contados do
+|     início da primeira espera;
 |   - `enviada` parada há 10 minutos volta para a fila. A fila deduplica pelo
 |     id da mensagem: a que ainda tem job não ganha outro;
 |   - a que aguarda a cota volta para a fila da transcrição quando o horário
@@ -33,9 +35,11 @@ export const QUOTA_GAVE_UP =
 /** Com `trx`, o job entra na transação de quem chama. */
 export type Enqueue = (messageId: string, trx?: TransactionClientContract) => Promise<unknown>
 
-/** As duas: o teto da espera pela cota e as 2 horas sem progresso. */
-export async function failStuck(now = DateTime.now()): Promise<number> {
-  return (await failQuotaWaits(now)) + (await failTimedOut(now))
+/** O teto da espera pela cota, depois as 2 horas sem progresso. */
+export async function failStuck(now = DateTime.now()) {
+  const quotaGaveUp = await failQuotaWaits(now)
+  const timedOut = await failTimedOut(now)
+  return { timedOut, quotaGaveUp }
 }
 
 async function failTimedOut(now: DateTime): Promise<number> {
@@ -48,11 +52,16 @@ async function failTimedOut(now: DateTime): Promise<number> {
   return Number(rows[0] ?? 0)
 }
 
-/* Conta do início da primeira espera, mesmo que a mensagem já tenha voltado para a fila. */
+/*
+ * Só a que ainda aguarda. A que voltou para a fila está sendo transcrita, ou
+ * nas tentativas da hora: as 2 horas valem para ela, e se a Groq a mandar
+ * esperar de novo, a espera nova não passa do teto (`app/services/transcription.ts`).
+ */
 async function failQuotaWaits(now: DateTime): Promise<number> {
   const rows = await Message.query()
     .where('status', 'processando')
     .whereNull('deleted_at')
+    .whereNotNull('quota_wait_until')
     .where('quota_wait_since', '<', now.minus(QUOTA_WAIT_LIMIT).toJSDate())
     .update({
       status: 'falhou',
@@ -95,7 +104,12 @@ export async function requeueQuotaWaits(
         return true
       })
       if (taken) requeued++
-    } catch {
+    } catch (error) {
+      /* Só o id e o tipo do erro (C23); a mensagem volta na próxima hora. */
+      logger.warn(
+        { messageId: message.id, error: error instanceof Error ? error.name : typeof error },
+        'varredura não devolveu à fila a mensagem que aguardava a cota'
+      )
       failed++
     }
   }
@@ -128,8 +142,7 @@ export async function sweep(
   enqueue: { prepare: Enqueue; transcribe: Enqueue },
   now = DateTime.now()
 ) {
-  const quotaGaveUp = await failQuotaWaits(now)
-  const timedOut = await failTimedOut(now)
+  const { timedOut, quotaGaveUp } = await failStuck(now)
   const queue = await requeueWaiting(enqueue.prepare, now)
   const quota = await requeueQuotaWaits(enqueue.transcribe, now)
   const uploads = await discardStaleUploads(now)

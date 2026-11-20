@@ -104,15 +104,16 @@ async function keep(messageId: string, transcript: GroqTranscript): Promise<Groq
 
 /**
  * Marca a espera pela cota do dia, só se a mensagem ainda estiver em
- * `processando` e fora da lixeira. A espera não passa de 3 dias: um
- * `retry-after` maior que isso só levaria a mensagem a `falhou` mais tarde.
+ * `processando` e fora da lixeira. A espera não passa de 3 dias contados do
+ * início da primeira: é quando a varredura desiste (`app/services/sweep.ts`).
  */
 async function waitForQuota(message: Message, waitS: number): Promise<Transcription> {
   const now = DateTime.now()
-  const until = DateTime.min(now.plus({ seconds: waitS }), now.plus(QUOTA_WAIT_LIMIT))
+  const since = message.quotaWaitSince ?? now
+  const until = DateTime.min(now.plus({ seconds: waitS }), since.plus(QUOTA_WAIT_LIMIT))
   const marked = await updateIfStatus(message.id, 'processando', {
     quotaWaitUntil: until,
-    quotaWaitSince: message.quotaWaitSince ?? now,
+    quotaWaitSince: since,
   })
   if (!marked) return 'skipped'
   logger.info({ messageId: message.id, waitS }, 'transcrição aguardando a cota do dia')
@@ -132,7 +133,11 @@ export async function transcribe(messageId: string, options: Options = {}): Prom
     if (message.quotaWaitUntil && message.quotaWaitUntil > DateTime.now()) return 'skipped'
     try {
       const audio = await storage.readConverted(message.convertedKey)
-      transcript = await keep(message.id, await client.transcribe(audio, options.signal))
+      const durationS = message.durationMs === null ? undefined : message.durationMs / 1000
+      transcript = await keep(
+        message.id,
+        await client.transcribe(audio, { signal: options.signal, durationS })
+      )
     } catch (error) {
       if (!(error instanceof GroqError) || error.kind === 'retry') throw error
       if (error.kind === 'quota') return waitForQuota(message, error.waitS!)

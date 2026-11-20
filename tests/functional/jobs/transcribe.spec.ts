@@ -94,7 +94,8 @@ test.group('transcrição (C18, C21)', (group) => {
   })
 
   test('429 da hora sobe para a fila tentar de novo; nada é gravado', async ({ assert }) => {
-    const message = await processing()
+    /* 750 s, como no corpo da fixture: mais do que os 100 s que sobram na hora. */
+    const message = await processing({ durationMs: 750_000 })
     const { client } = groqLimited('erro_429_hora')
 
     await assert.rejects(() => transcribe(message.id, { groq: client }))
@@ -141,6 +142,24 @@ test.group('transcrição (C18, C21)', (group) => {
     await message.refresh()
     const limit = DateTime.now().plus(QUOTA_WAIT_LIMIT).toMillis()
     assert.closeTo(message.quotaWaitUntil!.toMillis(), limit, 5_000)
+  })
+
+  test('a espera não passa de 3 dias contados do início da primeira', async ({ assert }) => {
+    const since = DateTime.now().minus({ hours: 60 })
+    const message = await processing({ quotaWaitSince: since })
+    const { client } = groqLimited('erro_429_dia', { 'retry-after': String(20 * 3600) })
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'waiting')
+    await message.refresh()
+    assert.equal(message.quotaWaitUntil!.toMillis(), since.plus(QUOTA_WAIT_LIMIT).toMillis())
+  })
+
+  test('manda a duração ao cliente: espera curta com folga na hora é o dia', async ({ assert }) => {
+    /* 12,5 s de áudio, 5300 s sobrando na hora. */
+    const message = await processing()
+    const { client } = groqLimited('erro_429_dia', { 'retry-after': '1800' })
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'waiting')
   })
 
   test('aguardando antes do horário, a Groq não é chamada', async ({ assert }) => {
