@@ -1,0 +1,83 @@
+@layout.app({ title: 'Acervo', current: 'acervo' })
+  <div class="cabecalho-pagina">
+    <div>
+      <h1>Acervo</h1>
+      @if(archive.total)
+        <p>{{ summary }}</p>
+      @end
+    </div>
+    @if(can(auth.user, 'enviar'))
+      <a class="botao botao-primario" href="/enviar">Enviar áudios</a>
+    @end
+  </div>
+
+  @if(archive.total)
+    <div class="reunioes">
+      @each(group in archive.meetings)
+        <section class="reuniao">
+          <h2 class="reuniao-data">
+            <time datetime="{{ group.meeting.heldOn.toISODate() }}">{{ longDate(meetingDay(group.meeting)) }}</time>
+            <small>{{ group.messages.length }} {{ group.messages.length === 1 ? 'mensagem' : 'mensagens' }}</small>
+          </h2>
+          <ul class="mensagens">
+            @each(message in group.messages)
+              @let(status = statusOf(message))
+              <li class="mensagem" data-mensagem>
+                <a href="/mensagens/{{ message.id }}" class="mensagem-titulo">{{ message.title }}</a>
+                <span class="mensagem-meta">{{ seesDrafts ? message.originalFilename : '' }}</span>
+                <span class="mensagem-temas" data-acoes>
+                  @if(status.pending)
+                    @!onda({ grande: false })
+                  @end
+                  @if(status.canRetry)
+                    <button class="botao botao-discreto botao-pequeno" type="button" data-tentar="/mensagens/{{ message.id }}/tentar-de-novo">Tentar de novo</button>
+                  @end
+                </span>
+                <span class="mensagem-duracao">{{ minutes(message.durationMs) }}</span>
+                <span
+                  class="estado {{ status.css }}"
+                  data-rotulo
+                  {{ html.attrs({ 'data-situacao': status.pending ? `/mensagens/${message.id}/situacao` : undefined }) }}
+                >{{ status.label }}</span>
+              </li>
+            @end
+          </ul>
+        </section>
+      @end
+
+      @if(archive.lastPage > 1)
+        <nav class="paginacao" aria-label="Páginas do acervo">
+          <span>Reuniões {{ archive.first }} a {{ archive.last }} de {{ archive.meetingCount }}</span>
+          <span>
+            @if(archive.page > 1)
+              <a class="botao botao-secundario botao-pequeno" href="/?pagina={{ archive.page - 1 }}">Mais recentes</a>
+            @else
+              <a class="botao botao-secundario botao-pequeno" aria-disabled="true">Mais recentes</a>
+            @end
+            @if(archive.page < archive.lastPage)
+              <a class="botao botao-secundario botao-pequeno" href="/?pagina={{ archive.page + 1 }}">Mais antigas</a>
+            @else
+              <a class="botao botao-secundario botao-pequeno" aria-disabled="true">Mais antigas</a>
+            @end
+          </span>
+        </nav>
+      @end
+    </div>
+
+    <script src="/js/csrf.js" defer></script>
+    <script src="/js/situacao.js" defer></script>
+  @elseif(seesDrafts)
+    <section class="vazio">
+      <h2>Nenhuma mensagem no acervo ainda</h2>
+      <p>Envie a gravação de uma reunião. O Escriba transcreve e avisa quando estiver pronta para revisão.</p>
+      @if(can(auth.user, 'enviar'))
+        <a class="botao botao-primario" href="/enviar">Enviar áudios</a>
+      @end
+    </section>
+  @else
+    <section class="vazio">
+      <h2>Nenhuma mensagem aprovada ainda</h2>
+      <p>As mensagens aparecem aqui depois que a revisão as aprova.</p>
+    </section>
+  @end
+@end

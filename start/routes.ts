@@ -50,9 +50,18 @@ router.post('/sair', [AuthController, 'signOut']).use(middleware.auth())
 /* Área logada */
 router
   .group(() => {
-    router.get('/', ({ view }) => view.render('pages/inicio'))
+    router.get('/', [MessagesController, 'index'])
     router.get('/perfil', [ProfileController, 'show'])
     router.post('/perfil', [ProfileController, 'update'])
+
+    /* Leitura (C13, C17): todos os papéis; a consulta de visibilidade decide o que cada um vê. */
+    router
+      .group(() => {
+        router.get('/mensagens/:id', [MessagesController, 'show'])
+        router.get('/mensagens/:id/situacao', [MessagesController, 'status'])
+        router.get('/mensagens/:id/audio', [MessagesController, 'audio'])
+      })
+      .where('id', { match: UUID })
 
     /* Envio e reprocessamento (C14, C15): revisor e admin; o controlador confere a ação de novo. */
     router

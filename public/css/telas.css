@@ -57,24 +57,23 @@
 }
 
 .reuniao-data {
-  font-family: var(--sans);
-  font-size: var(--t-sm);
-  font-weight: 700;
-  color: var(--tinta-suave);
-  background: var(--folha-funda);
-  padding: 0.5rem 0.85rem;
-  border-radius: var(--raio-campo);
-  margin-bottom: 0.25rem;
+  font-family: var(--serifa);
+  font-size: var(--t-lg);
+  font-weight: 600;
+  color: var(--tinta);
+  padding: 0 0 0.6rem;
+  border-bottom: 1px solid var(--linha-controle);
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 1rem;
 }
 
 .reuniao-data small {
+  font-family: var(--sans);
   font-weight: 400;
   font-size: var(--t-xs);
   color: var(--tinta-fraca);
-  align-self: center;
 }
 
 .mensagens {
@@ -94,7 +93,7 @@
 
 .mensagem-titulo {
   font-family: var(--serifa);
-  font-size: var(--t-md);
+  font-size: var(--t-base);
   color: var(--tinta);
   text-decoration: none;
   font-weight: 500;
@@ -1000,4 +999,259 @@
   .leitura-cabecalho h1 {
     font-size: var(--t-xl);
   }
+}
+
+/* ---------- acervo e leitura (#22) ---------- */
+
+@media (max-width: 40rem) {
+  .reuniao-data {
+    font-size: var(--t-md);
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+}
+
+.mensagem-temas .onda {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* A onda que vira texto (issue #12): barras de som (i) que se deitam em traços (b). Alturas e larguras por
+   posição, sem estilo inline (C7). */
+.onda {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 1.25rem;
+}
+
+.onda i,
+.onda b {
+  flex: none;
+  display: block;
+  border-radius: 999px;
+}
+
+.onda i {
+  width: 3px;
+  height: calc(var(--h, 0.5) * 100%);
+  background: var(--azul);
+  animation: onda-som 1.6s ease-in-out infinite;
+}
+
+.onda i:nth-of-type(9n + 1) { --h: 0.35; animation-delay: 0s; }
+.onda i:nth-of-type(9n + 2) { --h: 0.6; animation-delay: -0.13s; }
+.onda i:nth-of-type(9n + 3) { --h: 0.9; animation-delay: -0.26s; }
+.onda i:nth-of-type(9n + 4) { --h: 0.55; animation-delay: -0.39s; }
+.onda i:nth-of-type(9n + 5) { --h: 1; animation-delay: -0.52s; }
+.onda i:nth-of-type(9n + 6) { --h: 0.7; animation-delay: -0.65s; }
+.onda i:nth-of-type(9n + 7) { --h: 0.45; animation-delay: -0.78s; }
+.onda i:nth-of-type(9n + 8) { --h: 0.3; animation-delay: -0.91s; }
+.onda i:nth-of-type(9n + 9) { --h: 0.18; animation-delay: -1.04s; }
+
+.onda b {
+  height: 3px;
+  width: var(--w, 10px);
+  background: var(--tinta-fraca);
+  opacity: 0.3;
+  animation: onda-letra 3.2s ease-in-out infinite;
+}
+
+.onda b:nth-of-type(7n + 1) { --w: 10px; animation-delay: 0.16s; }
+.onda b:nth-of-type(7n + 2) { --w: 6px; animation-delay: 0.32s; }
+.onda b:nth-of-type(7n + 3) { --w: 16px; animation-delay: 0.48s; }
+.onda b:nth-of-type(7n + 4) { --w: 9px; animation-delay: 0.64s; }
+.onda b:nth-of-type(7n + 5) { --w: 5px; animation-delay: 0.8s; }
+.onda b:nth-of-type(7n + 6) { --w: 12px; animation-delay: 0.96s; }
+.onda b:nth-of-type(7n + 7) { --w: 22px; animation-delay: 1.12s; }
+
+@keyframes onda-som {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.4);
+  }
+}
+
+@keyframes onda-letra {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onda i,
+  .onda b {
+    animation: none;
+  }
+
+  .onda b {
+    opacity: 0.6;
+  }
+}
+
+.onda-grande {
+  height: 2.5rem;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.onda-grande i {
+  width: 4px;
+}
+
+.onda-grande b {
+  height: 5px;
+  width: calc(var(--w, 10px) * 1.6);
+}
+
+.onda-bloco {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.onda-bloco .onda:not(:first-child) {
+  height: 1.25rem;
+}
+
+/* A página da mensagem enquanto processa ou depois de falhar. */
+.processando {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 1.5rem;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-painel);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+/* A luz da entrada, bem fraca, atrás da onda (issue #12). */
+.processando::before {
+  content: '';
+  position: absolute;
+  inset: -45% auto auto 5%;
+  width: 36rem;
+  height: 20rem;
+  background:
+    radial-gradient(45% 45% at 40% 50%, rgb(49 39 131 / calc(var(--luz-indigo) * 0.5)), transparent 70%),
+    radial-gradient(35% 35% at 65% 60%, rgb(176 202 11 / calc(var(--luz-lima) * 0.4)), transparent 70%);
+  pointer-events: none;
+}
+
+.processando > * {
+  position: relative;
+}
+
+.processando-titulo {
+  font-family: var(--serifa);
+  font-size: var(--t-md);
+  font-weight: 500;
+  margin-bottom: 0.35rem;
+}
+
+.processando p:not(.processando-titulo) {
+  color: var(--tinta-suave);
+  max-width: 38rem;
+}
+
+.etapas {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  font-size: var(--t-sm);
+  color: var(--tinta-fraca);
+}
+
+.etapas li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.etapas li::before {
+  content: '';
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  border: 2px solid var(--linha-controle);
+}
+
+.etapas .feita {
+  color: var(--tinta-suave);
+}
+
+.etapas .feita::before {
+  background: var(--verde);
+  border-color: var(--verde);
+}
+
+.etapas .atual {
+  color: var(--tinta);
+  font-weight: 500;
+}
+
+.etapas .atual::before {
+  background: var(--ambar);
+  border-color: var(--ambar);
+}
+
+.falha {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.falha > div {
+  flex: 1 1 22rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.falha .detalhe {
+  color: var(--tinta-suave);
+  font-size: var(--t-xs);
+}
+
+.leitura-cabecalho .arquivo-original {
+  color: var(--tinta-fraca);
+  font-size: var(--t-sm);
+}
+
+/* O player fixo não cobre o fim do texto. */
+.com-player .pagina {
+  padding-bottom: 7rem;
+}
+
+.player .tocar[aria-pressed='true'] .icone-tocar,
+.player .tocar:not([aria-pressed='true']) .icone-pausar {
+  display: none;
+}
+
+.player .tocar:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.player .trilha {
+  cursor: pointer;
+}
+
+.player-aviso {
+  grid-column: 1 / -1;
+  color: var(--vermelho);
+  font-size: var(--t-xs);
+}
+
+.segmento p:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 4px;
 }

@@ -4,11 +4,11 @@ import { request as httpRequest } from 'node:http'
 import { dirname } from 'node:path'
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
-import logger from '@adonisjs/core/services/logger'
 import env from '#start/env'
 import audioStorage from '#services/audio_storage'
 import { signLocalUrl } from '#services/local_files'
 import { originalKey } from '#domain/audio_formats'
+import { captureLogs } from '#tests/helpers'
 
 /*
  * ADR 0010, C15, C17, C23. O fluxo inteiro pelas rotas locais, com o mesmo
@@ -181,32 +181,15 @@ test.group('rotas locais (ADR 0010)', (group) => {
   })
 
   test('nenhum log com a URL assinada (C23)', async ({ assert }) => {
-    const symbol = Object.getOwnPropertySymbols(logger.pino).find(
-      (one) => one.description === 'pino.stream'
-    )!
-    const stream = (logger.pino as any)[symbol] as { write: (line: string) => unknown }
-    const original = stream.write
-    const previousLevel = logger.pino.level
-    const lines: string[] = []
-    stream.write = (line: string) => {
-      lines.push(line)
-      return true
-    }
-    logger.pino.level = 'trace'
-    try {
+    const logs = await captureLogs(async () => {
       const message = stored()
       await upload(message)
       await fetch(`${BASE}${await audioStorage.readUrl(message, { download: true })}`)
       await put(await audioStorage.uploadUrl(stored()), Buffer.concat([AUDIO, AUDIO]))
       const tampered = await audioStorage.uploadUrl(stored())
       await put(tampered.replace('signature=', 'signature=x'), AUDIO)
-      /* Prova de que a captura funciona. */
-      logger.info('marcador de captura')
-    } finally {
-      stream.write = original
-      logger.pino.level = previousLevel
-    }
-    assert.include(lines.join('\n'), 'marcador de captura')
-    assert.notMatch(lines.join('\n'), /signature=|X-Amz-Signature/)
+    })
+    assert.include(logs, 'marcador de captura')
+    assert.notMatch(logs, /signature=|X-Amz-Signature/)
   })
 })

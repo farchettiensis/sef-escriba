@@ -11,8 +11,12 @@ export type ScannedRoutes = {
     'auth.redirect': { paramsTuple?: []; params?: {} }
     'auth.callback': { paramsTuple?: []; params?: {} }
     'auth.sign_out': { paramsTuple?: []; params?: {} }
+    'messages.index': { paramsTuple?: []; params?: {} }
     'profile.show': { paramsTuple?: []; params?: {} }
     'profile.update': { paramsTuple?: []; params?: {} }
+    'messages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'uploads.store': { paramsTuple?: []; params?: {} }
     'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -32,7 +36,11 @@ export type ScannedRoutes = {
     'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.redirect': { paramsTuple?: []; params?: {} }
     'auth.callback': { paramsTuple?: []; params?: {} }
+    'messages.index': { paramsTuple?: []; params?: {} }
     'profile.show': { paramsTuple?: []; params?: {} }
+    'messages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_users.index': { paramsTuple?: []; params?: {} }
@@ -43,7 +51,11 @@ export type ScannedRoutes = {
     'auth.show_invitation': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'auth.redirect': { paramsTuple?: []; params?: {} }
     'auth.callback': { paramsTuple?: []; params?: {} }
+    'messages.index': { paramsTuple?: []; params?: {} }
     'profile.show': { paramsTuple?: []; params?: {} }
+    'messages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_users.index': { paramsTuple?: []; params?: {} }

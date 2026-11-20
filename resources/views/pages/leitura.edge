@@ -1,0 +1,140 @@
+@layout.app({ title: message.title, current: 'acervo', bodyClass: message.convertedKey ? 'com-player' : '' })
+  <div class="leitura">
+    <article>
+      <header class="leitura-cabecalho">
+        <p class="data"><a href="/">Acervo</a> / {{ longDate(meetingDay(meeting)) }}</p>
+        <h1>{{ message.title }}</h1>
+        @if(seesDrafts)
+          <p class="arquivo-original">{{ message.originalFilename }}</p>
+        @end
+        <p><span class="estado {{ status.css }}">{{ status.label }}</span></p>
+      </header>
+
+      @if(status.pending)
+        {{-- Processando (C18): a página pergunta a situação a cada 5 s e se recarrega quando ela muda. --}}
+        <section
+          class="processando"
+          aria-live="polite"
+          data-situacao="/mensagens/{{ message.id }}/situacao"
+          data-status="{{ status.status }}"
+          data-recarregar
+        >
+          @!onda({ grande: true })
+          <div>
+            @if(message.status === 'enviada')
+              <p class="processando-titulo">Na fila para transcrever</p>
+            @elseif(message.convertedKey)
+              <p class="processando-titulo">Transcrevendo o áudio</p>
+            @else
+              <p class="processando-titulo">Preparando o áudio</p>
+            @end
+            <p>Esta página se atualiza sozinha; você pode fechar e voltar depois.</p>
+            @if(message.convertedKey)
+              <p>Enquanto isso, o áudio já pode ser ouvido.</p>
+            @end
+          </div>
+          <ol class="etapas" aria-label="Etapas">
+            <li class="feita">Áudio recebido</li>
+            @if(message.convertedKey)
+              <li class="feita">Áudio preparado</li>
+              <li class="atual" aria-current="step">Transcrevendo</li>
+            @elseif(message.status === 'processando')
+              <li class="atual" aria-current="step">Preparando o áudio</li>
+              <li>Transcrevendo</li>
+            @else
+              <li>Áudio preparado</li>
+              <li>Transcrevendo</li>
+            @end
+            <li>Pronta para revisão</li>
+          </ol>
+        </section>
+      @elseif(message.status === 'falhou')
+        @if(retryHelps)
+          <div class="aviso aviso-erro falha" role="alert">
+            <div>
+              <p><strong>Não foi possível transcrever.</strong> {{ message.failureReason || 'O processamento parou antes do fim.' }} O áudio está guardado e nada se perdeu.</p>
+              @if(attempts >= retriesPerDay)
+                <p class="detalhe" data-detalhe>Falhou em {{ dateTime(message.updatedAt) }}. Já tentamos {{ retriesPerDay }} vezes hoje. Tente de novo amanhã.</p>
+              @else
+                <p class="detalhe" data-detalhe>Falhou em {{ dateTime(message.updatedAt) }}. Tentativas hoje: {{ attempts }} de {{ retriesPerDay }}.</p>
+              @end
+            </div>
+            @if(status.canRetry)
+              <button class="botao botao-primario botao-pequeno" type="button" data-tentar="/mensagens/{{ message.id }}/tentar-de-novo" data-recarregar>Tentar de novo</button>
+            @end
+          </div>
+        @else
+          <div class="aviso aviso-erro falha" role="alert">
+            <div>
+              <p><strong>Este áudio não pode ser transcrito.</strong> {{ message.failureReason }} Tentar de novo não resolve: confira o arquivo e envie outra vez.</p>
+              <p class="detalhe">Falhou em {{ dateTime(message.updatedAt) }}.</p>
+            </div>
+            @if(canSend)
+              <a class="botao botao-secundario botao-pequeno" href="/enviar">Enviar outro arquivo</a>
+            @end
+          </div>
+        @end
+      @else
+        <div class="opcoes-texto">
+          <label><input type="checkbox" checked data-alternar-tempo> Mostrar marcação de tempo</label>
+          @if(message.convertedKey)
+            <span>Toque em um trecho para ouvir daquele ponto.</span>
+          @end
+        </div>
+
+        <div class="texto-mensagem" data-texto>
+          @each(segment in segments)
+            <div class="segmento" data-inicio="{{ segment.startMs }}">
+              <span class="tempo">{{ clock(segment.startMs) }}</span>
+              <div><p>{{ segment.text }}</p></div>
+            </div>
+          @else
+            <p>Esta mensagem ainda não tem texto.</p>
+          @end
+        </div>
+      @end
+    </article>
+
+    <aside class="ficha" aria-label="Sobre a mensagem">
+      <dl>
+        <div><dt>Reunião</dt><dd>{{ meetingDay(meeting).toFormat('dd/MM/yyyy') }}</dd></div>
+        @if(message.durationMs)
+          <div><dt>Duração</dt><dd>{{ minutes(message.durationMs) }}</dd></div>
+        @end
+        @if(uploader)
+          <div><dt>Enviada por</dt><dd>{{ uploader.name || uploader.email }}, em {{ fullDate(message.createdAt) }}</dd></div>
+        @end
+      </dl>
+    </aside>
+  </div>
+
+  @if(message.convertedKey)
+    {{-- C17: a URL do áudio vem de /audio por fetch, assinada na hora; nunca fica no HTML. --}}
+    <div class="player" role="region" aria-label="Áudio da mensagem" data-player data-audio="/mensagens/{{ message.id }}/audio">
+      <button class="tocar" type="button" data-tocar aria-pressed="false" aria-label="Tocar" disabled>
+        <svg class="icone-tocar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg>
+        <svg class="icone-pausar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      </button>
+      <div class="barra">
+        <span data-agora>0:00</span>
+        <div class="trilha" data-trilha>
+          <div class="feito" data-feito></div>
+          <span class="cabeca" data-cabeca></span>
+        </div>
+        <span data-total>{{ clock(message.durationMs) }}</span>
+      </div>
+      <label class="sr-only" for="velocidade">Velocidade</label>
+      <select id="velocidade" data-velocidade>
+        <option value="0.75">0,75×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.25">1,25×</option>
+        <option value="1.5">1,5×</option>
+      </select>
+      <p class="player-aviso" data-player-aviso role="status" hidden></p>
+    </div>
+  @end
+
+  <script src="/js/player.js" defer></script>
+  <script src="/js/csrf.js" defer></script>
+  <script src="/js/situacao.js" defer></script>
+@end

@@ -1,0 +1,24 @@
+{{-- O sinal de "processando" (issue #12): barras de som que se deitam em traços de texto. Só CSS, sem estilo inline (C7). --}}
+@if(grande)
+  <div class="onda-bloco" aria-hidden="true">
+    @each(linha in [[23, 26], [0, 34], [0, 20]])
+      <span class="onda onda-grande">
+        @each(i in range(linha[0]))
+          <i></i>
+        @end
+        @each(i in range(linha[1]))
+          <b></b>
+        @end
+      </span>
+    @end
+  </div>
+@else
+  <span class="onda" aria-hidden="true">
+    @each(i in range(9))
+      <i></i>
+    @end
+    @each(i in range(6))
+      <b></b>
+    @end
+  </span>
+@end

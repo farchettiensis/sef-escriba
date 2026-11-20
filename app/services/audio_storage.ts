@@ -123,6 +123,20 @@ export class AudioStorage {
     })
   }
 
+  /**
+   * GET de 1 hora do convertido, para o player (C17). O convertido, não o
+   * original: Opus num Ogg que o navegador toca, sem o que o envio trouxe.
+   * Só depois da consulta de visibilidade (C13).
+   */
+  async playUrl(message: Pick<Message, 'convertedKey'>): Promise<string> {
+    if (!message.convertedKey) throw new Error('message has no converted audio')
+    const key = messageKey(message.convertedKey)
+    return this.disk().getSignedUrl(key, {
+      contentType: contentTypeOfKey(key),
+      expiresIn: READ_EXPIRES_IN,
+    })
+  }
+
   /** O equivalente ao `HEAD` do S3: o objeto existe, e com que tamanho. */
   async inspect(key: string): Promise<Inspection> {
     messageKey(key)

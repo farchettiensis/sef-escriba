@@ -489,7 +489,7 @@ está em vigor.
 
 ## Acervo e papéis
 
-- **C13 · Uma só consulta decide o que cada papel vê, e o que não vê é 404.** *Em vigor no domínio; Fase 1 integra as rotas.*
+- **C13 · Uma só consulta decide o que cada papel vê, e o que não vê é 404.** *Em vigor no domínio, no acervo e na leitura; Fase 1 integra exportação e download.*
 
   `visibleMessages(user)` (`app/services/message_visibility.ts`) devolve a query: revisor e admin veem todas as
   não excluídas; leitor, as não excluídas com versão aprovada, inclusive as que voltaram para revisão, e só a
@@ -497,9 +497,12 @@ está em vigor.
   Desativados não veem nenhuma. `findVisibleOrFail` confere UUID antes da consulta e responde 404 para id
   inválido, inexistente ou fora desse escopo. Testes funcionais cobrem cada papel, lixeira e volta para revisão.
 
-  **Fase 1:** lista, leitura, URL do áudio, exportação e download usam esse escopo; leitura e exportação para
-  leitor usam exclusivamente os segmentos da versão aprovada, nunca o rascunho. Testes HTTP por papel entram
-  com essas rotas. Na Fase 4, a busca também passa pelo escopo.
+  O acervo (`/`), a leitura (`/mensagens/:id`), a situação (`/mensagens/:id/situacao`) e a URL do áudio
+  (`/mensagens/:id/audio`) usam esse escopo (`app/services/archive.ts`): a leitura do leitor usa só os segmentos
+  da versão aprovada, e para ele toda mensagem aparece como aprovada, sem o estado do rascunho. Testes HTTP por
+  papel em `tests/functional/acervo.spec.ts` e `tests/functional/leitura.spec.ts`.
+
+  **Fase 1:** exportação e download usam o mesmo escopo; a exportação para leitor usa só a versão aprovada. Na Fase 4, a busca também passa pelo escopo.
 
   **Impede:** T1, T5.
 
@@ -566,9 +569,12 @@ está em vigor.
 
   **Impede:** T6.
 
-- **C17 · O áudio sai por URL assinada curta, depois da consulta de visibilidade.** *Fase 1.*
+- **C17 · O áudio sai por URL assinada curta, depois da consulta de visibilidade.** *Em vigor para o player; Fase 1 para o download.*
 
-  A URL de GET é assinada a cada pedido, só depois de C13, e vale 1 hora; o player pede outra quando ela expira. A
+  A URL de GET é assinada a cada pedido, só depois de C13, e vale 1 hora; o player pede outra quando ela expira.
+  O player pede a URL do convertido a `GET /mensagens/:id/audio` (JSON, `Cache-Control: no-store`); ela não vai
+  no HTML (`AudioStorage.playUrl`, `public/js/player.js`). Testes conferem a validade de 1 hora, o 404 do leitor
+  num rascunho e que a URL não aparece no HTML nem no log. A
   assinatura fixa o `Content-Type` da resposta (pela extensão guardada, de uma tabela do servidor) e, no download, o
   `Content-Disposition: attachment` com o nome limpo. A URL não é guardada nem registrada em log. O áudio vem da
   origem do S3, nunca da origem do app: mesmo um arquivo que não é áudio não roda como página do Escriba.
@@ -636,14 +642,16 @@ está em vigor.
 
   **Impede:** T2.
 
-- **C20 · Texto de fora é escapado onde aparece.** *Em vigor; Fase 1 acrescenta um teste.*
+- **C20 · Texto de fora é escapado onde aparece.** *Em vigor.*
 
   As views usam `{{ }}`, que escapa. `{{{ }}}` aparece só nos layouts, para o conteúdo das próprias views
   (`resources/views/components/layout/*.edge`). Nenhum JavaScript da página monta HTML com `innerHTML` a partir de
   texto de mensagem.
 
-  **Fase 1:** um teste unitário lê as views e falha se `{{{` aparece fora dos `$slots` dos layouts; o JavaScript do
-  editor e do player usa `textContent`.
+  `tests/unit/views/escape.spec.ts` lê as views e falha se `{{{` aparece fora dos `$slots` dos layouts; testes
+  funcionais conferem título, nome de arquivo e texto com `<script>` escapados no acervo e na leitura. O
+  JavaScript do acervo e do player (`public/js/situacao.js`, `public/js/player.js`) usa `textContent`. **Fase 1:**
+  o JavaScript do editor também.
 
   Para que a transcrição, um título, o nome do arquivo ou o nome do Google virem script. A CSP (C7) é a segunda
   barreira.

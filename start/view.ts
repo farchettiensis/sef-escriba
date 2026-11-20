@@ -14,3 +14,6 @@ edge.global('initials', (text: string) => {
 
 /* A mesma regra das rotas (C14), para mostrar ou esconder um link. Não autoriza nada. */
 edge.global('can', canPerformMessageAction)
+
+/* [0, 1, ..., n - 1], para repetir um elemento n vezes numa view (a onda do "processando"). */
+edge.global('range', (n: number) => Array.from({ length: n }, (_, index) => index))

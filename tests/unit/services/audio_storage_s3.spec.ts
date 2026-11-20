@@ -5,7 +5,7 @@ import { test } from '@japa/runner'
 import { Disk } from '@adonisjs/drive'
 import { S3Driver } from '@adonisjs/drive/drivers/s3'
 import { AudioStorage, OriginalUnavailable, s3ConditionalRead } from '#services/audio_storage'
-import { originalKey } from '#domain/audio_formats'
+import { convertedKey, originalKey } from '#domain/audio_formats'
 import { buildDriveDisk } from '#config/drive'
 
 /*
@@ -63,6 +63,21 @@ test.group('AudioStorage com S3', () => {
       download.searchParams.get('response-content-disposition'),
       `attachment; filename="Mensagem de Sao Joao.m4a"; filename*=UTF-8''Mensagem%20de%20S%C3%A3o%20Jo%C3%A3o.m4a`
     )
+  })
+
+  test('player: GET de 1 hora do convertido, nunca do original (C17)', async ({ assert }) => {
+    const id = randomUUID()
+    const url = new URL(await s3Storage().playUrl({ convertedKey: convertedKey(id) }))
+    assert.equal(url.origin, 'https://sef-escriba-teste.s3.sa-east-1.amazonaws.com')
+    assert.equal(url.pathname, `/mensagens/${id}/convertido.ogg`)
+    assert.equal(url.searchParams.get('X-Amz-Expires'), '3600')
+    assert.equal(url.searchParams.get('response-content-type'), 'audio/ogg')
+    assert.isNull(url.searchParams.get('response-content-disposition'))
+  })
+
+  test('player sem convertido ou com chave fora de mensagens/: recusa', async ({ assert }) => {
+    await assert.rejects(() => s3Storage().playUrl({ convertedKey: null }))
+    await assert.rejects(() => s3Storage().playUrl({ convertedKey: 'outra/coisa.ogg' }))
   })
 
   test('recusa chave fora de mensagens/ e tamanho fora dos limites', async ({ assert }) => {

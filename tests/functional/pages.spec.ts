@@ -279,12 +279,12 @@ test.group('/perfil', () => {
     response.assertTextIncludes('Nome de exibição')
   })
 
-  test('GET / mostra a página inicial com o nome da pessoa', async ({ client }) => {
+  test('GET / é o acervo, com o nome da pessoa no topo', async ({ client }) => {
     const user = await makeUser({ email: 'maria@gmail.com', googleId: 'g-maria', name: 'Maria' })
     const response = await client.get('/').loginAs(user)
     response.assertStatus(200)
     response.assertTextIncludes('Maria')
-    response.assertTextIncludes('Em breve')
+    response.assertTextIncludes('<h1>Acervo</h1>')
   })
 
   test('menu mostra Convites e Pessoas só para admin', async ({ client, assert }) => {
