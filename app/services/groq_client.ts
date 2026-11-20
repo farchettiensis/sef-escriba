@@ -11,7 +11,7 @@ import logger from '@adonisjs/core/services/logger'
 | resposta limitada em tamanho e conferida por esquema. O motor recebe o áudio
 | e nada mais: nem título, nem nome de arquivo, nem quem enviou (ADR 0001).
 |
-| O log leva só o status e o id do pedido da Groq; nunca o corpo da resposta
+| O log leva status, id do pedido, tempo e cabeçalhos de limite da Groq; nunca o corpo da resposta
 | nem a chave (C23).
 |
 */
@@ -144,6 +144,7 @@ export class GroqClient {
 
     const timeout = AbortSignal.timeout(this.options.timeoutMs ?? REQUEST_TIMEOUT_MS)
     const fetch = this.options.fetch ?? globalThis.fetch
+    const startedAt = performance.now()
     let response: Response
     try {
       response = await fetch(GROQ_URL, {
@@ -161,6 +162,25 @@ export class GroqClient {
     }
 
     const requestId = response.headers.get('x-request-id')?.slice(0, 64)
+    // B7, C22, C23: só limites conhecidos e valores curtos no formato de cota.
+    const rateLimits: Record<string, string> = {}
+    for (const dimension of ['audio-seconds', 'requests']) {
+      for (const field of ['limit', 'remaining', 'reset']) {
+        const name = `x-ratelimit-${field}-${dimension}`
+        const value = response.headers.get(name)
+        const format = field === 'reset' ? /^(\d+(\.\d+)?(ms|s|m|h|d))+$/ : /^\d+(\.\d+)?$/
+        if (value && value.length <= 64 && format.test(value)) rateLimits[name] = value
+      }
+    }
+    logger.info(
+      {
+        status: response.status,
+        requestId,
+        elapsedMs: Math.round(performance.now() - startedAt),
+        rateLimits,
+      },
+      'groq respondeu'
+    )
     if (!response.ok) {
       void response.body?.cancel().catch(() => {})
       const limited = response.status === 429

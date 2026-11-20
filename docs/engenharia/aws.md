@@ -78,7 +78,11 @@ aws s3api put-bucket-versioning --bucket $B --region $R --versioning-configurati
 aws s3api put-bucket-encryption --bucket $B --region $R --server-side-encryption-configuration \
   '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
 aws s3api put-bucket-lifecycle-configuration --bucket $B --region $R --lifecycle-configuration \
-  '{"Rules":[{"ID":"envios-incompletos","Status":"Enabled","Filter":{},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}}]}'
+  '{"Rules":[
+    {"ID":"envios-incompletos","Status":"Enabled","Filter":{},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}},
+    {"ID":"healthcheck-versoes-antigas","Status":"Enabled","Filter":{"Prefix":"healthcheck/"},"NoncurrentVersionExpiration":{"NoncurrentDays":1}},
+    {"ID":"healthcheck-marcadores-orfaos","Status":"Enabled","Filter":{"Prefix":"healthcheck/"},"Expiration":{"ExpiredObjectDeleteMarker":true}}
+  ]}'
 ```
 
 CORS: só `PUT`, só da origem do app, expondo o `ETag`. A origem é o `APP_URL` do serviço `web`,
@@ -92,7 +96,11 @@ aws s3api put-bucket-cors --bucket $B --region $R --cors-configuration '{"CORSRu
   "ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
 ```
 
-Bucket criado em 18/11/2026.
+Bucket criado em 18/11/2026. CORS relido em 20/11/2026 (#27): já correspondia exatamente à origem de produção
+acima, sem regras adicionais; foi preservado, sem regravação. Lifecycle atualizado na mesma data: as duas regras
+`healthcheck-*` foram acrescentadas à `envios-incompletos`, preservando também o tamanho mínimo padrão de
+transição (`all_storage_classes_128K`). A releitura confirmou as três regras. Nenhuma versão de `mensagens/`
+é expirada por elas; evitam acumular para sempre os resíduos do `storage:check`.
 
 | O quê | Como fica |
 | --- | --- |
@@ -101,12 +109,21 @@ Bucket criado em 18/11/2026.
 | Política do bucket | nenhuma, de propósito: quem acessa é o usuário IAM, pela política dele |
 | Versionamento | ligado. Arquivo sobrescrito ou apagado guarda a versão anterior |
 | Criptografia | SSE-S3 |
-| Lifecycle | `envios-incompletos`: aborta envio em partes não concluído depois de 1 dia |
+| Lifecycle | `envios-incompletos`: aborta envio em partes não concluído depois de 1 dia. Só em `healthcheck/`: versões não correntes expiram após 1 dia e marcadores órfãos são removidos |
 | CORS | só `PUT`, só da origem do app, expondo `ETag`. **Não é controle de acesso**: quem decide é a assinatura. `localhost` fica de fora: em desenvolvimento o app usa o disco local |
 
 ### 4. O usuário do app: `<usuario-iam-do-app>`
 
-Sem acesso ao console, com uma política inline `midia-do-escriba`:
+Sem acesso ao console, com uma política inline `midia-do-escriba`. Em 20/11/2026 (#27), a política foi
+restrita de `sef-escriba-media/*` para `mensagens/*` e `healthcheck/*`, preservando as três ações e o restante
+do documento. Leitura após a gravação confirmou o resultado. O usuário não tinha políticas gerenciadas nem grupos.
+A simulação IAM com `aws:RequestedRegion=sa-east-1` confirmou as três ações permitidas nesses dois prefixos
+e negadas em `backups/*`.
+
+Antes de **qualquer alteração**, ler a política inline atual e o CORS atual, mostrar a diferença ao responsável
+e montar o documento inteiro a partir do que já existe: `put-user-policy`, `put-bucket-cors` e `put-bucket-lifecycle-configuration` substituem o
+respectivo documento completo. Preservar statements, condições e regras alheios ao ajuste. Os comandos de criação
+abaixo são para uma conta nova, não para sobrescrever cegamente uma instalação existente:
 
 ```bash
 aws iam create-user --user-name <usuario-iam-do-app>
@@ -114,16 +131,19 @@ aws iam put-user-policy --user-name <usuario-iam-do-app> --policy-name midia-do-
   "Version":"2012-10-17",
   "Statement":[{"Sid":"MidiaDoEscriba","Effect":"Allow",
     "Action":["s3:PutObject","s3:GetObject","s3:DeleteObject"],
-    "Resource":"arn:aws:s3:::sef-escriba-media/*"}]}'
+    "Resource":["arn:aws:s3:::sef-escriba-media/mensagens/*",
+      "arn:aws:s3:::sef-escriba-media/healthcheck/*"]}]}'
 aws iam create-access-key --user-name <usuario-iam-do-app>
 ```
 
 - **`PutObject`** envia (inclusive em partes), **`GetObject`** lê e assina a leitura, **`DeleteObject`** é a
   exclusão definitiva do admin (spec, seção 10). Com o versionamento, um `DeleteObject` deixa só um marcador, e a
   versão anterior continua recuperável por quem administra a conta
+- O prefixo `mensagens/*` cobre originais e convertidos; `healthcheck/*`, a escrita, leitura e remoção de prova
+  do `storage:check`. Não há `ListBucket` nem acesso a `backups/*`; o futuro backup usa identidade própria (C30).
 - **A chave aparece uma vez, e o segredo sai na tela.** Rode o `create-access-key` num terminal só seu, nunca numa
   sessão de agente de IA, gravação de tela ou log de CI. Guarde no gerenciador de senhas e ponha nas variáveis do
-  `web` no Railway
+  `web` e do `worker` no Railway (C29)
   (`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET=sef-escriba-media`, `S3_REGION=sa-east-1`)
 - **Trocar a chave**: criar a nova, pôr no Railway, publicar, e só então desativar e apagar a antiga
 
@@ -161,8 +181,9 @@ railway ssh --service web -- node build/ace.js storage:check
 
 Esperado: `armazenamento ok (s3, bucket <nome>, <região>)`, com o nome e a região configurados.
 Em desenvolvimento sem S3: `armazenamento ok (disco local)`. Em produção com disco local, o comando
-falha com código 1 e informa que o S3 não está configurado. O comando grava e lê um arquivo em `healthcheck/` e tenta apagá-lo, mas não
-confere a exclusão; com o versionamento, a versão anterior fica no bucket.
+falha com código 1 e informa que o S3 não está configurado. O comando grava, lê e apaga um arquivo em
+`healthcheck/`; qualquer falha, inclusive na exclusão, termina com código 1, sem anunciar sucesso. Com o
+versionamento, a versão não corrente fica até a limpeza pelo lifecycle após 1 dia, e o marcador órfão é removido.
 
 ## Como o app usa o bucket
 

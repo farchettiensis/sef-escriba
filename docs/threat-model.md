@@ -144,7 +144,9 @@ Em ordem do dano que a perda causa.
   segmentos, versões e a fila, pela rede interna do Railway.
 - **B6 · O arquivo enviado para o processamento.** O worker baixa o original e o abre com ffprobe e ffmpeg, num
   processo que tem as chaves do S3, da Groq e do banco.
-- **B7 · Worker para a Groq.** O áudio convertido e o glossário saem; o texto, os tempos e a confiança voltam.
+- **B7 · Worker para a Groq.** O áudio convertido sai; o texto, os tempos e a confiança voltam. O processo
+  separado está definido no IaC (#27), sem HTTP; ativação e primeira transcrição aguardam verificação em produção.
+  Tempo de resposta e cabeçalhos de limite conhecidos ficam no log, sem conteúdo (C22, C23).
 - **B8 · Worker para a Anthropic** (Fase 3). As transcrições e o glossário saem; sugestões voltam.
 - **B9 · Do código à produção.** GitHub, CI, o build do Railway com Railpack e `npm`, o `preDeploy` que migra o
   banco.
@@ -723,7 +725,9 @@ está em vigor.
   - Duração por arquivo: 90 minutos (C16). Tamanho: 100 MB (C15).
   - "Tentar de novo" e "reprocessar": 5 por mensagem por dia, contados em `attempts_today` com o dia de
     `America/Sao_Paulo` em `attempts_on`, num único UPDATE condicional (`app/services/retry.ts`).
-  - Worker com concorrência 1 e tentativas limitadas (C18).
+  - Worker com concorrência 1 e tentativas limitadas (C18); uma réplica no IaC (#27). O log `groq respondeu`
+    registra tempo até os cabeçalhos e os seis limites conhecidos, presentes e válidos, para acompanhar a cota real
+    sem conteúdo ou credenciais (B7, C23).
   - Cota do dia da Groq esgotada: a mensagem espera a cota voltar, sem gastar tentativas, e a Groq não é chamada antes
     do horário pedido; o máximo é 3 dias de espera, depois `falhou` (C18, `docs/engenharia/groq.md`). A Groq nunca
     é paga duas vezes pelo mesmo áudio: a resposta guardada em `engine_transcripts` é reaproveitada.
@@ -782,8 +786,8 @@ está em vigor.
 
 - **C26 · Segredos fora do repositório, configuração validada no boot.** *Em vigor.*
 
-  `.env.example` só tem nomes; `.railway/railway.ts` só tem nomes, com os valores preservados no Railway
-  (`preserve()`). `start/env.ts` valida tudo no boot; meia configuração do S3 derruba o boot com o nome da variável
+  `.env.example` só tem nomes; `.railway/railway.ts` preserva no Railway os valores do app e os segredos
+  (`preserve()`); o pacote apt `ffmpeg` é configuração literal sem segredo. `start/env.ts` valida tudo no boot; meia configuração do S3 derruba o boot com o nome da variável
   (`config/drive.ts` `buildDriveDisk`), nos dois sentidos: bucket exige região e as duas chaves;
   região ou qualquer chave sem bucket também recusa. Sem nenhuma delas, o boot aceita disco local,
   com envio desligado em produção (C15). `storage:check` identifica disco, bucket e região, sem chaves,
@@ -793,11 +797,16 @@ está em vigor.
 
   **Impede:** T4.
 
-- **C27 · Armazenamento privado.** *Em vigor no app; no bucket quando a issue #5 fechar.*
+- **C27 · Armazenamento privado.** *Em vigor no app e no bucket; configuração conferida em 20/11/2026 (#27).*
 
   O disco é privado e nenhuma rota serve arquivo dele (`config/drive.ts`, `serveFiles: false`). No bucket: os quatro
   bloqueios de acesso público, SSE-S3, versionamento, envios em partes abandonados abortados em 1 dia, e um usuário
-  IAM só com `PutObject`, `GetObject` e `DeleteObject` no bucket (`docs/engenharia/aws.md`).
+  IAM só com `PutObject`, `GetObject` e `DeleteObject` em `mensagens/*` e `healthcheck/*`
+  (`docs/engenharia/aws.md`, restrição aplicada e relida em 20/11/2026, #27). CORS permite só PUT da origem
+  `https://escriba.sefpatobranco.com.br`, sem wildcard; não é autorização. `backups/*` fica fora da identidade do app.
+  Só em `healthcheck/`, versões não correntes expiram após 1 dia e marcadores órfãos são removidos; a regra
+  `envios-incompletos` foi preservada. `storage:check` só anuncia sucesso após gravar, ler e apagar, falhando
+  também se a exclusão for recusada. As regras de limpeza não alcançam `mensagens/`.
 
   Para leitura do acervo sem o app, e perda por sobrescrita ou exclusão dentro do prazo de C24.
 
@@ -815,12 +824,16 @@ está em vigor.
 
   **Impede:** T4, T14, T15.
 
-- **C29 · Cada serviço só tem os segredos de que precisa.** *Em vigor no código (`start/process_env.ts`); as variáveis do serviço `worker` no Railway entram com a #27.*
+- **C29 · Cada serviço só tem os segredos de que precisa.** *Em vigor no código (`start/process_env.ts`) e definido no IaC (#27); aplicação e variáveis do worker em produção ainda pendentes.*
 
   O `worker` recebe `DATABASE_URL`, as variáveis do S3 e `GROQ_API_KEY` (e, na Fase 3, `ANTHROPIC_API_KEY`); não
   recebe `GOOGLE_CLIENT_SECRET` nem a `APP_KEY`. O `web` não recebe `GROQ_API_KEY` nem `ANTHROPIC_API_KEY`. `start/env.ts` exige
   cada chave só no processo que a usa e, em produção, recusa subir com a chave do outro processo. O processo é o
   `worker` quando o comando é `queue:work`; qualquer outro é o `web`.
+
+  O IaC define o worker com uma réplica, sem healthcheck HTTP e sem migração, com ffmpeg por pacote apt
+  do Railpack. As variáveis gerais sem segredo exigidas por `start/env.ts` também são preenchidas no worker
+  (`docs/engenharia/deploy.md`). Não herdar segredos compartilhados do projeto nem duplicar o ambiente do web.
 
   Para que um processo comprometido (C16) leve segredos de outro.
 

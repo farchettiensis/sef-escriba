@@ -1,4 +1,6 @@
 import { test } from '@japa/runner'
+import logger from '@adonisjs/core/services/logger'
+import { LoggerFactory } from '@adonisjs/core/factories/logger'
 import {
   GROQ_MODEL,
   GROQ_URL,
@@ -70,6 +72,86 @@ test.group('cliente da Groq (C21)', () => {
       no_speech_prob: 0.01,
     })
     assert.notProperty(transcript, 'x_groq')
+  })
+
+  test('registra tempo e limites em sucesso e recusa, sem conteúdo ou outros cabeçalhos (C23)', async ({
+    assert,
+    cleanup,
+  }) => {
+    const lines: string[] = []
+    const original = logger.pino
+    logger.pino = new LoggerFactory()
+      .merge({ enabled: true, level: 'info' })
+      .pushLogsTo(lines)
+      .create().pino
+    cleanup(() => {
+      logger.pino = original
+    })
+    const body = await groqFixture('sucesso')
+    for (const status of [200, 429]) {
+      const { client } = fakeGroq(
+        () =>
+          new Response(body, {
+            status,
+            headers: {
+              'x-ratelimit-limit-audio-seconds': '7200',
+              'x-ratelimit-remaining-audio-seconds': '7192',
+              'x-ratelimit-reset-audio-seconds': '4s',
+              'x-ratelimit-limit-requests': '2000',
+              'x-ratelimit-remaining-requests': '1999',
+              'x-ratelimit-reset-requests': '43.2s',
+              'authorization': 'segredo',
+              'x-ratelimit-outro': 'segredo',
+            },
+          })
+      )
+      if (status === 200) await client.transcribe(AUDIO)
+      else await failure(client.transcribe(AUDIO))
+      const entry = lines
+        .map((line) => JSON.parse(line))
+        .find((line) => line.msg === 'groq respondeu' && line.status === status)
+      assert.exists(entry)
+      assert.isAtLeast(entry.elapsedMs, 0)
+      assert.deepEqual(entry.rateLimits, {
+        'x-ratelimit-limit-audio-seconds': '7200',
+        'x-ratelimit-remaining-audio-seconds': '7192',
+        'x-ratelimit-reset-audio-seconds': '4s',
+        'x-ratelimit-limit-requests': '2000',
+        'x-ratelimit-remaining-requests': '1999',
+        'x-ratelimit-reset-requests': '43.2s',
+      })
+    }
+    assert.notInclude(lines.join(''), 'segredo')
+    assert.notInclude(lines.join(''), 'Boa noite')
+    assert.notInclude(lines.join(''), 'gsk_teste')
+  })
+
+  test('omite limites ausentes, inválidos ou longos no log (C23)', async ({ assert, cleanup }) => {
+    const lines: string[] = []
+    const original = logger.pino
+    logger.pino = new LoggerFactory()
+      .merge({ enabled: true, level: 'info' })
+      .pushLogsTo(lines)
+      .create().pino
+    cleanup(() => {
+      logger.pino = original
+    })
+    const body = await groqFixture('sucesso')
+    const { client } = fakeGroq(
+      () =>
+        new Response(body, {
+          headers: {
+            'x-ratelimit-limit-requests': 'segredo',
+            'x-ratelimit-reset-requests': 'x'.repeat(200),
+          },
+        })
+    )
+    await client.transcribe(AUDIO)
+    const entry = lines
+      .map((line) => JSON.parse(line))
+      .find((line) => line.msg === 'groq respondeu')
+    assert.exists(entry)
+    assert.deepEqual(entry.rateLimits, {})
   })
 
   test('429 e 5xx são passageiros; a fila tenta de novo', async ({ assert }) => {

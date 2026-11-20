@@ -8,7 +8,7 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
  *   node ace storage:check
  *
  * Roda depois de configurar o bucket (docs/engenharia/aws.md) para provar que
- * as credenciais e a política IAM permitem gravar e ler; a exclusão é tentada.
+ * as credenciais e a política IAM permitem gravar, ler e apagar.
  */
 export default class StorageCheck extends BaseCommand {
   static override commandName = 'storage:check'
@@ -38,16 +38,23 @@ export default class StorageCheck extends BaseCommand {
         this.exitCode = 1
         return
       }
+    } catch (error) {
+      this.logger.error(`falha no armazenamento: ${(error as Error).message}`)
+      this.exitCode = 1
+    } finally {
+      try {
+        await disk.delete(key)
+      } catch {
+        this.logger.error('falha ao apagar o arquivo de teste no armazenamento')
+        this.exitCode = 1
+      }
+    }
+    if (!this.exitCode) {
       this.logger.success(
         s3Options
           ? `armazenamento ok (s3, bucket ${s3Options.bucket}, ${s3Options.region})`
           : 'armazenamento ok (disco local)'
       )
-    } catch (error) {
-      this.logger.error(`falha no armazenamento: ${(error as Error).message}`)
-      this.exitCode = 1
-    } finally {
-      await disk.delete(key).catch(() => {})
     }
   }
 }

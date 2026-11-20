@@ -81,6 +81,22 @@ test.group('storage:check', (group) => {
     }
   })
 
+  test('falha sem anunciar sucesso quando não consegue apagar o arquivo', async ({ assert }) => {
+    const fake = drive.fake('main')
+    fake.delete = async () => {
+      throw new Error('exclusão recusada')
+    }
+    const command = await ace.create(StorageCheck, [])
+    await command.exec()
+    command.assertFailed()
+    command.assertLogMatches(/falha ao apagar o arquivo de teste/)
+    assert.isFalse(
+      command.logger.getLogs().some(({ message }) => message.includes('armazenamento ok'))
+    )
+    const files = await fake.listAll('healthcheck')
+    assert.lengthOf([...files.objects], 1)
+  })
+
   test('sai com código 1 quando a leitura não bate com o que foi gravado', async () => {
     const fake = drive.fake('main')
     fake.get = async () => 'outra coisa'

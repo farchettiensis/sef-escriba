@@ -1,13 +1,13 @@
 import { defineRailway, github, preserve, project, service } from 'railway/iac'
 
 /**
- * Configuração do deploy do serviço `web`, ambiente production. O Railway não
+ * Configuração do deploy dos serviços `web` e `worker`, ambiente production. O Railway não
  * lê este arquivo ao publicar: `railway config apply` grava a configuração no
  * Railway, e os deploys usam o que está lá (docs/engenharia/deploy.md).
  *
  * Partial com nome, de propósito: um apply do projeto inteiro apaga o que o
  * arquivo omite, e o Postgres fica de fora para nenhum apply tocar no banco.
- * Esta partial é dona só do `web`.
+ * Esta partial é dona do `web` e do `worker`.
  */
 export const partial = 'deploy'
 
@@ -88,5 +88,39 @@ export default defineRailway(() => {
     },
   })
 
-  return project('sef-escriba', { resources: [web] })
+  const worker = service('worker', {
+    // Mesmo app, origem e build do web; só o comando e o ambiente do processo mudam.
+    source: github('farchettiensis/sef-escriba', {
+      checkSuites: true,
+      rootDirectory: null,
+    }),
+    build: {
+      builder: 'RAILPACK',
+      buildCommand: 'npm run build',
+      watchPatterns: WEB_DEPLOYS,
+    },
+    start: 'node build/ace.js queue:work',
+    // Sem HTTP, domínio ou migração: o preDeploy do web é dono do esquema.
+    replicas: { 'us-east4-eqdc4a': 1 },
+    env: {
+      NODE_ENV: preserve(),
+      PORT: preserve(),
+      HOST: preserve(),
+      LOG_LEVEL: preserve(),
+      TZ: preserve(),
+      APP_URL: preserve(),
+      SESSION_DRIVER: preserve(),
+      DATABASE_URL: preserve(),
+      // C29: nenhum segredo de sessão ou OAuth; produção recusa essas chaves.
+      S3_BUCKET: preserve(),
+      S3_REGION: preserve(),
+      S3_ACCESS_KEY_ID: preserve(),
+      S3_SECRET_ACCESS_KEY: preserve(),
+      GROQ_API_KEY: preserve(),
+      // ffmpeg e ffprobe na imagem final, preservando os pacotes padrão do Railpack.
+      RAILPACK_DEPLOY_APT_PACKAGES: '... ffmpeg',
+    },
+  })
+
+  return project('sef-escriba', { resources: [web, worker] })
 })

@@ -9,14 +9,14 @@
 | Projeto Railway | `sef-escriba`, ambiente `production` |
 | Serviço `web` | o app AdonisJS: HTTP, migração antes de subir, healthcheck em `/up` |
 | Serviço `Postgres` | o banco, criado pelo template do Railway, com volume |
-| Região | US East, Virginia (`us-east4-eqdc4a`), a mais próxima do Brasil. O `web` e o Postgres juntos |
-| Worker | ainda não: entra na Fase 1, com a fila e o ffmpeg |
+| Região | US East, Virginia (`us-east4-eqdc4a`), a mais próxima do Brasil. `web`, `worker` e Postgres juntos |
+| Serviço `worker` | definido no IaC (#27); ativação em produção depende de aplicar a configuração e preencher as variáveis |
 
 ## Onde a configuração mora
 
-**`.railway/railway.ts` descreve o serviço `web`**: origem (GitHub, `main`), Railpack, comando
+**`.railway/railway.ts` descreve os serviços `web` e `worker`**: origem (GitHub, `main`), Railpack, comando
 de build, comando de subida, a migração antes de subir, healthcheck, `watchPatterns`, réplicas e os nomes das
-variáveis (os valores ficam no Railway: `preserve()`). É o *Infrastructure as Code* do Railway; o porquê está no
+variáveis (segredos e valores do app ficam no Railway: `preserve()`; o pacote apt é literal). É o *Infrastructure as Code* do Railway; o porquê está no
 [ADR 0002](../adr/0002-configuracao-do-deploy-no-repositorio.md).
 
 **O Railway não lê esse arquivo quando publica.** `railway config apply` compara o arquivo com o que o Railway
@@ -26,7 +26,7 @@ tem, mostra a diferença, pede confirmação e grava. Os deploys usam o que est�
   esperada, e `railway config apply`. Um merge sozinho não muda nada no Railway
 - **`railway config plan` é só leitura**: mostra se o Railway ainda é o que o repositório diz. Uma mudança feita
   no painel aparece ali, e o próximo `apply` a desfaz
-- **O Postgres fica de fora, de propósito.** O arquivo é uma *partial* com nome (`deploy`), dona só do `web`.
+- **O Postgres fica de fora, de propósito.** O arquivo é uma *partial* com nome (`deploy`), dona do `web` e do `worker`.
   Nenhum `apply` toca o banco
 - **Não é `railway.json`** nem Dockerfile: o `railway.json` está descontinuado e o Railway deixa de lê-lo em
   01/12/2026
@@ -42,7 +42,12 @@ tem, mostra a diferença, pede confirmação e grava. Os deploys usam o que est�
    (igual ao `.tool-versions`, `.nvmrc` e `engines`, por teste), `npm install`, `npm run build`
 4. `preDeploy`: `node build/ace.js migration:run --force`, contra o banco de produção. Se falhar, a versão nova
    não sobe e a anterior continua no ar
-5. Sobe `node build/bin/server.js`; a versão nova só recebe tráfego quando `/up` responde 200
+5. O `web` sobe `node build/bin/server.js`; a versão nova só recebe tráfego quando `/up` responde 200
+6. O `worker` constrói o mesmo app, do mesmo repositório e branch, com Railpack e `npm run build`, e sobe
+   `node build/ace.js queue:work`. O pacote apt `ffmpeg` inclui ffprobe na imagem final
+   (`RAILPACK_DEPLOY_APT_PACKAGES="... ffmpeg"`, preservando os pacotes padrão do Railpack). Sem servidor HTTP,
+   domínio, healthcheck HTTP ou `preDeploy`: só o `web` migra o banco. Uma réplica, concorrência 1
+   (`config/queue.ts`, C18, C22); manter as migrações do `web` concluídas antes de iniciar o worker novo
 
 Só publica commit que muda o que vai para o build: `app/`, `bin/`, `commands/`, `config/`, `database/`, `public/`,
 `resources/`, `start/`, e os arquivos da raiz que decidem o build e o Node (`watchPatterns`, lista explícita).
@@ -68,6 +73,59 @@ Documentação, testes e CI não publicam. Pasta nova na raiz que entra no build
 
 Variável nova no app: entra em `start/env.ts`, em `.env.example` e no `env` de `.railway/railway.ts`, e o valor
 no painel do Railway antes do deploy que a exige (o boot valida tudo e falha com o nome da que falta).
+
+## Variáveis do `worker` (C29)
+
+Definir no serviço `worker`, ambiente `production`; não copiar todas as variáveis do `web` nem usar segredos
+compartilhados do projeto. O IaC preserva os valores que o operador preencher.
+
+| Variável | Valor |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `HOST` | `0.0.0.0` |
+| `PORT` | `3333` (exigida pelo esquema comum; nenhum HTTP escuta aqui) |
+| `TZ` | `UTC` |
+| `LOG_LEVEL` | `info` |
+| `APP_URL` | `https://escriba.sefpatobranco.com.br` |
+| `SESSION_DRIVER` | `memory` (exigida pelo esquema comum; não há sessão HTTP) |
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| `S3_BUCKET` | `sef-escriba-media` |
+| `S3_REGION` | `sa-east-1` |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | preencher manualmente com as chaves do usuário `<usuario-iam-do-app>` |
+| `GROQ_API_KEY` | preencher manualmente com a chave própria de produção da organização SEF Escriba |
+| `RAILPACK_DEPLOY_APT_PACKAGES` | `... ffmpeg` (já definido pelo IaC; precisa existir antes do build) |
+
+`HOST`, `PORT`, `APP_URL` e `SESSION_DRIVER` são exigidas por `start/env.ts` também no worker, mesmo sem HTTP.
+`TZ` fixa o fuso do processo. Os únicos segredos são banco, S3 e Groq. **Não definir `APP_KEY` nem
+`GOOGLE_CLIENT_SECRET`**: `start/process_env.ts` recusa o boot com qualquer uma delas preenchida em produção.
+Também exige `S3_BUCKET` e `GROQ_API_KEY`; `config/drive.ts` exige as outras três variáveis S3 com o bucket.
+Não definir `DEV_LOGIN=true`. O `web` recusa `GROQ_API_KEY` em produção. Não é necessária uma variável para
+escolher o papel: o comando `queue:work` o determina antes do boot.
+
+## Ativar o worker e verificar produção (#27)
+
+1. Com a PR mergeada e o `web` atualizado, rodar `railway config plan`. O plano deve apenas criar `worker`,
+   preservando `web` e Postgres. **Obter o ok do responsável antes de qualquer alteração no Railway**, inclusive
+   criação, variáveis ou deploy. O merge sozinho não cria o serviço.
+2. Aplicar o plano autorizado; preencher a tabela acima no worker, com os segredos pelo responsável. Não duplicar
+   o serviço `web`, para não herdar chaves de sessão e OAuth. O primeiro boot pode falhar enquanto faltam valores;
+   completar o ambiente e publicar novamente antes de esperar consumo da fila.
+3. Conferir no build a instalação de ffmpeg; no serviço, `ffmpeg -version` e `ffprobe -version`. Conferir boot
+   sem erro de C29 e o consumo da fila existente, sem reenfileirar o áudio e gerar trabalho duplicado.
+4. `railway ssh --service web -- node build/ace.js storage:check`: deve responder
+   `armazenamento ok (s3, bucket sef-escriba-media, sa-east-1)`. Esse comando é papel `web`; rodá-lo com as
+   variáveis do worker falha na validação por não ter as chaves do web (C29).
+5. Acompanhar `railway logs --service worker`. Cronometrar do início do consumo do áudio até `pronta`, distinguindo
+   a espera anterior na fila, o preparo e a chamada da Groq. O evento `groq respondeu` registra `elapsedMs`
+   (do início do pedido até receber os cabeçalhos), `status`, `requestId` e `rateLimits`, uma lista explícita dos
+   seis cabeçalhos de áudio e pedidos, com valores curtos e validados. Não registra corpo, texto ou credenciais (C23).
+   Só os cabeçalhos presentes e válidos aparecem; ausência não significa cota ilimitada. Guardar na PR o tempo
+   observado e esses limites reais para decidir sobre a Groq (B7, C22, [groq.md](./groq.md)).
+6. Conferir a mensagem `pronta`, tocar e baixar o áudio. Exclusão definitiva é irreversível: ensaiar com uma
+   mensagem descartável autorizada pelo responsável, nunca apagar o primeiro envio real só para verificar a infra.
+
+A aplicação do IaC e a transcrição real ainda precisam ser confirmadas em produção. Uma réplica do worker
+acrescenta consumo de CPU e memória no Railway; a Groq continua no plano gratuito, sem forma de pagamento (C22).
 
 ## Roteiro do primeiro deploy
 
@@ -96,7 +154,7 @@ repo"); o bucket e o usuário IAM ([aws.md](./aws.md)); o cliente OAuth
 
 ## Operação
 
-- **Logs**: `railway logs --service web`, ou o painel
+- **Logs**: `railway logs --service web` e `railway logs --service worker`, ou o painel
 - **Promover ou rebaixar admin**: só pelo comando, `node build/ace.js admin <email> [--revoke]`, num
   `railway ssh`. Uma sessão de admin roubada não cria outro admin
 - **Backups**: o plano Hobby do Railway não faz backup do Postgres. A cópia diária para o S3 entra na Fase 1
