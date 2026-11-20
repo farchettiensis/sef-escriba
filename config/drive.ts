@@ -34,6 +34,13 @@ type S3Key = 'S3_REGION' | 'S3_ACCESS_KEY_ID' | 'S3_SECRET_ACCESS_KEY'
 export function buildDriveDisk(values: DriveEnv, location = app.makePath('storage')) {
   const bucket = values.S3_BUCKET
   if (bucket === undefined || bucket === '') {
+    if (
+      ['S3_REGION', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'].some(
+        (name) => values[name] !== undefined && values[name] !== ''
+      )
+    ) {
+      throw new Error('S3 configuration is incomplete: S3_BUCKET is not set')
+    }
     return {
       kind: 'fs' as const,
       service: () => new FSDriver({ location, visibility: 'private', urlBuilder: localUrlBuilder }),

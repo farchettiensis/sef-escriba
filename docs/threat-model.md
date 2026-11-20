@@ -784,7 +784,10 @@ está em vigor.
 
   `.env.example` só tem nomes; `.railway/railway.ts` só tem nomes, com os valores preservados no Railway
   (`preserve()`). `start/env.ts` valida tudo no boot; meia configuração do S3 derruba o boot com o nome da variável
-  (`config/drive.ts` `buildDriveDisk`). A `APP_KEY` do CI é fixa e não assina nada que alguém apresente.
+  (`config/drive.ts` `buildDriveDisk`), nos dois sentidos: bucket exige região e as duas chaves;
+  região ou qualquer chave sem bucket também recusa. Sem nenhuma delas, o boot aceita disco local,
+  com envio desligado em produção (C15). `storage:check` identifica disco, bucket e região, sem chaves,
+  e falha em produção com disco local para não confirmar S3 ausente. A `APP_KEY` do CI é fixa e não assina nada que alguém apresente.
 
   Para segredo no histórico do git e deploy mal configurado no ar.
 

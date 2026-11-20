@@ -159,13 +159,15 @@ E, com as variáveis já no Railway:
 railway ssh --service web -- node build/ace.js storage:check
 ```
 
-Esperado: `armazenamento ok`. O comando grava e lê um arquivo em `healthcheck/` e tenta apagá-lo, mas não
+Esperado: `armazenamento ok (s3, bucket <nome>, <região>)`, com o nome e a região configurados.
+Em desenvolvimento sem S3: `armazenamento ok (disco local)`. Em produção com disco local, o comando
+falha com código 1 e informa que o S3 não está configurado. O comando grava e lê um arquivo em `healthcheck/` e tenta apagá-lo, mas não
 confere a exclusão; com o versionamento, a versão anterior fica no bucket.
 
 ## Como o app usa o bucket
 
 - `config/drive.ts`: disco único `main`. Com `S3_BUCKET` definido, S3; sem, disco local em `storage/`. Meia
-  configuração (bucket sem região ou sem chave) derruba o boot com o nome da variável que falta
+  configuração (bucket sem região ou sem chave, ou região/chave sem bucket) derruba o boot com o nome da variável que falta
 - `serveFiles: false`: nenhuma rota serve arquivo do disco. O navegador toca e baixa por URL assinada de curta
   duração (Fase 1)
 - Os testes nunca falam com o bucket: usam o disco local ou o fake do Drive

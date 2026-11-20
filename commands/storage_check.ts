@@ -8,7 +8,7 @@ import type { CommandOptions } from '@adonisjs/core/types/ace'
  *   node ace storage:check
  *
  * Roda depois de configurar o bucket (docs/engenharia/aws.md) para provar que
- * as credenciais e a política IAM permitem gravar, ler e apagar.
+ * as credenciais e a política IAM permitem gravar e ler; a exclusão é tentada.
  */
 export default class StorageCheck extends BaseCommand {
   static override commandName = 'storage:check'
@@ -16,6 +16,15 @@ export default class StorageCheck extends BaseCommand {
   static override options: CommandOptions = { startApp: true }
 
   override async run() {
+    const { storageKind, s3Options } = await import('#config/drive')
+    const { default: env } = await import('#start/env')
+    if (storageKind === 'fs' && env.get('NODE_ENV') === 'production') {
+      this.logger.error(
+        'S3 não está configurado: o disco local não serve para conferir o armazenamento em produção'
+      )
+      this.exitCode = 1
+      return
+    }
     const { default: drive } = await import('@adonisjs/drive/services/main')
     const disk = drive.use()
     const key = `healthcheck/${randomUUID()}.txt`
@@ -29,7 +38,11 @@ export default class StorageCheck extends BaseCommand {
         this.exitCode = 1
         return
       }
-      this.logger.success('armazenamento ok')
+      this.logger.success(
+        s3Options
+          ? `armazenamento ok (s3, bucket ${s3Options.bucket}, ${s3Options.region})`
+          : 'armazenamento ok (disco local)'
+      )
     } catch (error) {
       this.logger.error(`falha no armazenamento: ${(error as Error).message}`)
       this.exitCode = 1
