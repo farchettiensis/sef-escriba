@@ -14,7 +14,7 @@
     <div class="tabela-responsiva">
       <table class="tabela">
         <thead>
-          <tr><th>Pessoa</th><th>Papel</th><th class="acoes"><span class="sr-only">Ação</span></th></tr>
+          <tr><th>Pessoa</th><th>Papel</th><th><span class="sr-only">Ação</span></th></tr>
         </thead>
         <tbody>
           @each(user in users)
@@ -26,15 +26,17 @@
                 @end
               </td>
               <td>{{ user.role }}</td>
-              <td class="acoes">
-                @if(user.id === current)
-                  <a class="botao botao-secundario botao-pequeno" href="/">Você já está aqui</a>
-                @else
-                  <form method="POST" action="/dev/entrar/{{ user.id }}">
-                    {{ csrfField() }}
-                    <button class="botao botao-primario botao-pequeno" type="submit">Entrar como</button>
-                  </form>
-                @end
+              <td>
+                <div class="acoes">
+                  @if(user.id === current)
+                    <a class="botao botao-secundario botao-pequeno" href="/">Você já está aqui</a>
+                  @else
+                    <form method="POST" action="/dev/entrar/{{ user.id }}">
+                      {{ csrfField() }}
+                      <button class="botao botao-primario botao-pequeno" type="submit">Entrar como</button>
+                    </form>
+                  @end
+                </div>
               </td>
             </tr>
           @end

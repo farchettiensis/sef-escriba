@@ -1016,6 +1016,11 @@
   margin-bottom: 0.75rem;
 }
 
+/* Um título de seção logo depois de uma tabela abre um bloco novo. */
+.tabela-responsiva + .secao-titulo {
+  margin-top: 2.5rem;
+}
+
 .secao-titulo p {
   color: var(--tinta-fraca);
   font-size: var(--t-sm);
