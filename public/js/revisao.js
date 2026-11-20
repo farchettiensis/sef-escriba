@@ -159,8 +159,13 @@
     if (blocked) return
     dirty.add(element)
     setGroup('editando')
-    var approval = root.querySelector('[data-confirmar="aprovar"]')
-    if (approval) approval.hidden = true
+    /* As confirmações do estado "concluída" falam de um texto que acabou de mudar. */
+    Array.prototype.forEach.call(
+      root.querySelectorAll('[data-confirmar="aprovar"], [data-confirmar="transcricao"]'),
+      function (box) {
+        box.hidden = true
+      }
+    )
     setSaved('Salvando…')
     schedule(PAUSE_MS)
   }
@@ -314,10 +319,18 @@
     data-destino diz para onde o rascunho volta ("versao" ou "transcricao");
     sem ele, o servidor volta à última versão (ou ao motor, sem versão).
   */
+  function setEditable(on) {
+    trechos.forEach(function (element) {
+      element.setAttribute('contenteditable', on ? 'plaintext-only' : 'false')
+    })
+  }
+
   var discardButtons = Array.prototype.slice.call(root.querySelectorAll('[data-descartar]'))
   discardButtons.forEach(function (button) {
     button.addEventListener('click', function () {
       clearTimeout(timer)
+      /* Enquanto descarta, o texto não aceita edição: nada a salvar por cima do descarte. */
+      setEditable(false)
       discardButtons.forEach(function (one) {
         busy(one, true)
       })
@@ -333,6 +346,7 @@
         .then(function () {
           /* Com sucesso a página recarrega; na recusa, os botões voltam. */
           if (!leaving) {
+            setEditable(true)
             discardButtons.forEach(function (one) {
               busy(one, false)
             })

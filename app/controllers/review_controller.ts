@@ -92,6 +92,7 @@ export default class ReviewController {
       latest: summary.latest,
       versionCount: summary.versionCount,
       concluded: summary.concluded,
+      restartable: summary.restartable,
       approvedNumber: message.approvedVersionId ? approved?.number : null,
       holder,
       editing,

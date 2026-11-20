@@ -28,7 +28,8 @@ import { hourMinute } from '#services/format'
 |
 */
 
-export type RefusalReason = 'conflito' | 'assumida' | 'estado' | 'sem_versao' | 'diferente'
+export type RefusalReason =
+  'conflito' | 'assumida' | 'estado' | 'sem_versao' | 'sem_transcricao' | 'diferente'
 
 /** Recusa com o corpo JSON que o editor mostra. Responde sozinha (Adonis chama `handle`). */
 export class DraftRefused extends Exception {
@@ -280,13 +281,15 @@ export async function discardDraft(
     const version = destination === 'versao' ? await latestVersion(message.id, trx) : null
     const target = version ? version.segments : await engineSegments(message.id, trx)
     if (!target) {
-      throw new DraftRefused(422, {
-        motivo: 'sem_versao',
-        erro:
-          destination === 'transcricao'
-            ? 'Não há transcrição automática para onde voltar.'
-            : 'Não há versão nem transcrição automática para onde voltar.',
-      })
+      throw new DraftRefused(
+        422,
+        destination === 'transcricao'
+          ? { motivo: 'sem_transcricao', erro: 'Não há transcrição automática para onde voltar.' }
+          : {
+              motivo: 'sem_versao',
+              erro: 'Não há versão nem transcrição automática para onde voltar.',
+            }
+      )
     }
     await Segment.query({ client: trx }).where('message_id', message.id).delete()
     await Segment.createMany(
@@ -437,12 +440,15 @@ export async function reviewSummary(message: Message) {
   const latest = await latestVersion(message.id)
   const draft = await draftOf(message.id)
   const counted = await Version.query().where('message_id', message.id).count('* as total').first()
+  /* Voltar à transcrição (#50) só aparece se ela existe e não é a própria última versão. */
+  const engine = latest ? await engineSegments(message.id) : null
   return {
     draft,
     latest,
     versionCount: Number(counted?.$extras.total ?? 0),
     /* Igual à última versão: pode aprovar, não há o que concluir nem descartar. */
     concluded: latest ? sameText(draft, latest.segments) : false,
+    restartable: latest && engine ? !sameText(engine, latest.segments) : false,
   }
 }
 

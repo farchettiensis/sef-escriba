@@ -29,7 +29,9 @@
         </div>
         @if(latest)
           <div class="botoes" data-grupo="concluida" {{ html.attrs({ hidden: !concluded }) }}>
-            <button class="botao botao-discreto" type="button" data-abrir="transcricao">Voltar à transcrição automática</button>
+            @if(restartable)
+              <button class="botao botao-discreto" type="button" data-abrir="transcricao">Voltar à transcrição automática</button>
+            @end
             <button class="botao botao-primario" type="button" data-abrir="aprovar">Aprovar</button>
           </div>
         @end
@@ -53,11 +55,15 @@
         automática (data-destino). As versões e a aprovada não mudam.
       --}}
       <div class="aviso aviso-erro revisao-aviso" role="alertdialog" aria-labelledby="descartar-titulo" data-confirmar="descartar" hidden>
-        @if(latest)
+        @if(latest && restartable)
           <p><strong id="descartar-titulo">Descartar as alterações?</strong> Voltando à versão {{ latest.number }}, concluída em {{ dateTime(latest.createdAt) }}, perde-se o que foi mudado desde então. Voltando à transcrição automática, o rascunho volta ao texto que saiu da transcrição e perde-se toda a revisão feita nele. {{ versionCount === 1 ? 'A versão concluída continua' : 'As versões concluídas continuam' }} no histórico{{ approvedNumber ? `, e os leitores continuam vendo a versão ${approvedNumber}, aprovada` : '' }}.</p>
           <button class="botao botao-secundario botao-pequeno" type="button" data-cancelar>Cancelar</button>
           <button class="botao botao-perigo botao-pequeno" type="button" data-descartar data-destino="transcricao">Voltar à transcrição automática</button>
           <button class="botao botao-perigo botao-pequeno" type="button" data-descartar data-destino="versao">Voltar à versão {{ latest.number }}</button>
+        @elseif(latest)
+          <p><strong id="descartar-titulo">Descartar as alterações?</strong> O texto volta à versão {{ latest.number }}, concluída em {{ dateTime(latest.createdAt) }}. O que foi mudado desde então se perde.</p>
+          <button class="botao botao-secundario botao-pequeno" type="button" data-cancelar>Cancelar</button>
+          <button class="botao botao-perigo botao-pequeno" type="button" data-descartar data-destino="versao">Descartar alterações</button>
         @else
           <p><strong id="descartar-titulo">Descartar as alterações?</strong> O texto volta à transcrição automática. O que foi mudado se perde.</p>
           <button class="botao botao-secundario botao-pequeno" type="button" data-cancelar>Cancelar</button>
@@ -65,7 +71,7 @@
         @end
       </div>
 
-      @if(latest)
+      @if(latest && restartable)
         <div class="aviso aviso-erro revisao-aviso" role="alertdialog" aria-labelledby="transcricao-titulo" data-confirmar="transcricao" hidden>
           <p><strong id="transcricao-titulo">Voltar à transcrição automática?</strong> O rascunho volta ao texto que saiu da transcrição, e a revisão feita nele se perde. {{ versionCount === 1 ? 'A versão concluída continua' : 'As versões concluídas continuam' }} no histórico{{ approvedNumber ? `, e os leitores continuam vendo a versão ${approvedNumber}, aprovada` : '' }}. Para aprovar de novo, será preciso concluir a versão {{ latest.number + 1 }}.</p>
           <button class="botao botao-secundario botao-pequeno" type="button" data-cancelar>Cancelar</button>

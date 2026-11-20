@@ -462,7 +462,7 @@ test.group('revisão: descartar (C10, C19)', () => {
 
     const response = await discard(client, user, message, { revisao: 1, destino: 'transcricao' })
     response.assertStatus(422)
-    response.assertBodyContains({ motivo: 'sem_versao' })
+    response.assertBodyContains({ motivo: 'sem_transcricao' })
     assert.deepEqual(await draftTexts(message.id), DRAFT)
     await message.refresh()
     assert.equal(message.draftRevision, 1)
@@ -556,6 +556,7 @@ test.group('revisão: tela do descartar', () => {
   }) => {
     const user = await revisor()
     const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await storeEngine(message)
     await open(client, user, message)
     await expectStatus(conclude(client, user, message, 0), 200)
     await expectStatus(save(client, user, message, 1, 'Mudança.'), 200)
@@ -576,6 +577,7 @@ test.group('revisão: tela do descartar', () => {
   }) => {
     const user = await revisor()
     const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await storeEngine(message)
     await open(client, user, message)
     await expectStatus(conclude(client, user, message, 0), 200)
     await expectStatus(approve(client, user, message, 1, 1), 200)
@@ -590,6 +592,31 @@ test.group('revisão: tela do descartar', () => {
     )
     assert.include(html, 'data-confirmar="transcricao"')
     assert.include(html, 'os leitores continuam vendo a versão 1')
+  })
+
+  test('sem o bruto do motor, ou com a última versão igual a ele, só volta à versão', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const bare = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await open(client, user, bare)
+    await expectStatus(conclude(client, user, bare, 0), 200)
+    await expectStatus(save(client, user, bare, 1, 'Mudança.'), 200)
+    const withoutEngine = await open(client, user, bare)
+    assert.notInclude(withoutEngine.text(), 'data-destino="transcricao"')
+    assert.notInclude(withoutEngine.text(), 'data-abrir="transcricao"')
+    assert.match(withoutEngine.text(), /data-descartar data-destino="versao"/)
+
+    /* A versão 1 é o próprio texto do motor: voltar a ele não mudaria nada. */
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await storeEngine(message)
+    await open(client, user, message)
+    await expectStatus(discard(client, user, message, { revisao: 0, destino: 'transcricao' }), 200)
+    await expectStatus(conclude(client, user, message, 1), 200)
+    const same = await open(client, user, message)
+    assert.notInclude(same.text(), 'data-abrir="transcricao"')
+    assert.notInclude(same.text(), 'data-destino="transcricao"')
   })
 })
 
