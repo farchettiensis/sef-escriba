@@ -1403,8 +1403,8 @@
   cursor: pointer;
 }
 
-/* A onda como sinal do player (issue #12): baixa e parada em repouso, de pé enquanto toca. Com movimento
-   reduzido, fica de pé sem se mexer. */
+/* A onda como sinal do player (issue #12): baixa e parada em repouso, de pé e se mexendo enquanto toca. Com
+   movimento reduzido, a regra geral de app.css tira a animação e ela fica de pé, parada. */
 .player .barra {
   grid-template-columns: auto auto 1fr auto;
 }
@@ -1418,22 +1418,21 @@
   width: 2px;
   animation-name: none;
   transform: scaleY(0.35);
-  transition: transform 0.3s ease-out;
 }
 
 .player:has(.tocar[aria-pressed='true']) .onda-sinal i {
+  animation-name: onda-som;
   transform: none;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .player:has(.tocar[aria-pressed='true']) .onda-sinal i {
-    animation-name: onda-som;
+/* Abaixo de 380 px a onda sai, para a trilha não encolher demais. */
+@media (max-width: 23.75rem) {
+  .onda-sinal {
+    display: none;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  .onda-sinal i {
-    transition: none;
+  .player .barra {
+    grid-template-columns: auto 1fr auto;
   }
 }
 

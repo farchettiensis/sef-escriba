@@ -168,7 +168,10 @@ test.group('leitura: o áudio (C17)', () => {
   }) => {
     const message = await makeMessage({ status: 'processando' })
     const html = await pageText(client, `/mensagens/${message.id}`, await revisor())
-    assert.include(html, '<span class="onda onda-sinal" aria-hidden="true">')
+    const onda = html.match(/<span\b[^>]*\bonda-sinal\b[^>]*>([\s\S]*?)<\/span>/)
+    assert.exists(onda)
+    assert.match(onda![0], /^<span\b[^>]*\baria-hidden="true"/)
+    assert.lengthOf(onda![1].match(/<i><\/i>/g) ?? [], 5)
   })
 })
 

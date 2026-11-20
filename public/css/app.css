@@ -162,6 +162,11 @@ p {
     radial-gradient(closest-side at 65% 60%, rgb(176 202 11 / calc(var(--luz-lima) * 0.45)), transparent);
 }
 
+/* As páginas públicas (layout documento) já têm a luz delas no topo. */
+.doc-topo .marca::before {
+  content: none;
+}
+
 .navegacao {
   display: flex;
   gap: 0.25rem;
