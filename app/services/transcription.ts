@@ -36,7 +36,8 @@ import { failMessage, updateIfStatus } from '#services/message_transition'
 | A cota do dia (#41) não vira falha: a mensagem fica em `processando`,
 | aguardando até `quota_wait_until`, e o job termina sem lançar, sem gastar as
 | tentativas. A varredura a põe de volta na fila quando o horário passa
-| (`app/services/sweep.ts`), e antes disso a Groq não é chamada.
+| (`app/services/sweep.ts`), e antes disso a Groq não é chamada. Depois de
+| esperar uma vez, qualquer 429 com `retry-after` é espera de novo.
 |
 */
 
@@ -102,6 +103,21 @@ async function keep(messageId: string, transcript: GroqTranscript): Promise<Groq
   return (await storedTranscript(messageId))!
 }
 
+/*
+ * A que voltou da espera do dia volta junto com o lote, e o lote passa das 2
+ * horas de áudio por hora. O 429 da hora, para ela, também é espera: volta na
+ * varredura seguinte, em vez de gastar as tentativas da fila e ir para `falhou`.
+ * Sem `retry-after`, não há horário: fica com a fila.
+ */
+function backFromWait(message: Message, error: GroqError): boolean {
+  return (
+    error.kind === 'retry' &&
+    error.status === 429 &&
+    error.waitS !== undefined &&
+    message.quotaWaitSince !== null
+  )
+}
+
 /**
  * Marca a espera pela cota do dia, só se a mensagem ainda estiver em
  * `processando` e fora da lixeira. A espera não passa de 3 dias contados do
@@ -139,8 +155,11 @@ export async function transcribe(messageId: string, options: Options = {}): Prom
         await client.transcribe(audio, { signal: options.signal, durationS })
       )
     } catch (error) {
-      if (!(error instanceof GroqError) || error.kind === 'retry') throw error
-      if (error.kind === 'quota') return waitForQuota(message, error.waitS!)
+      if (!(error instanceof GroqError)) throw error
+      if (error.kind === 'quota' || backFromWait(message, error)) {
+        return waitForQuota(message, error.waitS!)
+      }
+      if (error.kind === 'retry') throw error
       logger.info({ messageId: message.id, kind: error.kind }, 'transcrição recusada')
       await failMessage(message.id, 'processando', GROQ_REASONS[error.kind])
       return 'failed'

@@ -49,8 +49,11 @@ Na cota do dia:
   início da primeira espera. O job termina sem lançar: não gasta as tentativas da fila nem as 5 de "tentar de novo".
   A Groq não é chamada para ela antes do horário.
 - A varredura de hora em hora (`app/services/sweep.ts`) põe as vencidas de volta na fila da transcrição, na ordem de
-  envio. A mensagem volta até 1 hora depois de a cota zerar. Se a cota ainda não deu para todas, as que sobram esperam
-  de novo.
+  envio. A mensagem volta até 1 hora depois de a cota zerar.
+- As vencidas voltam todas de uma vez, e um lote passa das 2 horas de áudio por hora. Por isso, para a mensagem que
+  já esperou, qualquer 429 com `retry-after` é espera de novo, inclusive o da hora: ela volta na varredura seguinte
+  em vez de gastar as tentativas da fila. A cada hora passa o que cabe na cota, na ordem de envio. A mensagem que
+  nunca esperou segue as tentativas de 6 a 40 minutos, como sempre.
 - Nenhuma espera passa de 3 dias contados do início da primeira. Ainda aguardando depois disso, a mensagem vai para
   `falhou`: "O serviço de transcrição ficou sem cota por mais de 3 dias. Tente de novo mais tarde." A que já voltou
   para a fila e está sendo transcrita não é derrubada.

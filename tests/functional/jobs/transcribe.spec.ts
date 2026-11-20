@@ -162,6 +162,38 @@ test.group('transcrição (C18, C21)', (group) => {
     assert.equal(await transcribe(message.id, { groq: client }), 'waiting')
   })
 
+  test('de volta da espera, o 429 da hora também vira espera, sem as tentativas da fila', async ({
+    assert,
+  }) => {
+    /* Voltou da espera do dia junto com o lote, e a hora encheu. */
+    const since = DateTime.now().minus({ hours: 20 })
+    const message = await processing({ durationMs: 750_000, quotaWaitSince: since })
+    const { client } = groqLimited('erro_429_hora')
+    const before = DateTime.now()
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'waiting')
+    await message.refresh()
+    assert.equal(message.status, 'processando')
+    assert.closeTo(
+      message.quotaWaitUntil!.toMillis(),
+      before.plus({ seconds: 425 }).toMillis(),
+      5_000
+    )
+    assert.equal(message.quotaWaitSince!.toMillis(), since.toMillis())
+  })
+
+  test('de volta da espera, 429 sem retry-after fica com a fila', async ({ assert }) => {
+    const message = await processing({
+      durationMs: 750_000,
+      quotaWaitSince: DateTime.now().minus({ hours: 20 }),
+    })
+    const { client } = groqLimited('erro_429_hora', { 'retry-after': '' })
+
+    await assert.rejects(() => transcribe(message.id, { groq: client }))
+    await message.refresh()
+    assert.isNull(message.quotaWaitUntil)
+  })
+
   test('aguardando antes do horário, a Groq não é chamada', async ({ assert }) => {
     const message = await processing({
       quotaWaitUntil: DateTime.now().plus({ hours: 3 }),

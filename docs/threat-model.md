@@ -606,7 +606,8 @@ está em vigor.
     não se repete nem falha: a mensagem continua em
     `processando`, com `quota_wait_until` gravado por atualização condicional (só se ainda estiver em `processando` e
     fora da lixeira). Antes desse horário, nenhum job chama a Groq para ela. A varredura a põe de volta na fila depois
-    do horário, limpando a espera e enfileirando na mesma transação, na ordem de envio.
+    do horário, limpando a espera e enfileirando na mesma transação, na ordem de envio. Para a que já esperou, qualquer
+    429 com `retry-after` é espera de novo, sem as tentativas da fila.
   - Uma mensagem em `processando` sem progresso por 2 horas vai para `falhou` com o motivo, e "tentar de novo"
     reaparece; a que aguarda a cota do dia não conta essas 2 horas, mas vai para `falhou` se ainda aguarda depois de
     3 dias (contados de `quota_wait_since`, o início da primeira espera). Uma em `enviada` parada há 10 minutos volta para a fila; a deduplicação impede
