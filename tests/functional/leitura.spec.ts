@@ -161,6 +161,15 @@ test.group('leitura: o áudio (C17)', () => {
     assert.include(await pageText(client, `/mensagens/${withAudio.id}`, user), 'data-audio=')
     assert.notInclude(await pageText(client, `/mensagens/${without.id}`, user), 'data-audio=')
   })
+
+  test('a onda do player é só enfeite, escondida do leitor de tela (#12)', async ({
+    client,
+    assert,
+  }) => {
+    const message = await makeMessage({ status: 'processando' })
+    const html = await pageText(client, `/mensagens/${message.id}`, await revisor())
+    assert.include(html, '<span class="onda onda-sinal" aria-hidden="true">')
+  })
 })
 
 test.group('leitura: processando e falhou', () => {

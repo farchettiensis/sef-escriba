@@ -5,6 +5,11 @@
     <svg class="icone-pausar" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
   </button>
   <div class="barra">
+    <span class="onda onda-sinal" aria-hidden="true">
+      @each(i in range(5))
+        <i></i>
+      @end
+    </span>
     <span data-agora>0:00</span>
     <div class="trilha" data-trilha>
       <div class="feito" data-feito></div>

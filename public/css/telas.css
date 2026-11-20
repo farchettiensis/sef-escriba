@@ -170,12 +170,22 @@
   color: var(--tinta-suave);
 }
 
+/* O estado vazio é um cartão como o de "processando", com a mesma luz fraca no canto (issue #12). */
 .vazio {
-  max-width: 34rem;
+  position: relative;
+  overflow: hidden;
   display: grid;
   gap: 1rem;
   justify-items: start;
-  padding: 3rem 0;
+  background: var(--folha);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-painel);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.vazio > * {
+  position: relative;
+  max-width: 34rem;
 }
 
 .vazio p {
@@ -1279,8 +1289,9 @@
   padding: clamp(1.5rem, 4vw, 2.5rem);
 }
 
-/* A luz da entrada, bem fraca, atrás da onda (issue #12). */
-.processando::before {
+/* A luz da entrada, bem fraca, atrás da onda e no canto dos estados vazios (issue #12). */
+.processando::before,
+.vazio::before {
   content: '';
   position: absolute;
   inset: -45% auto auto 5%;
@@ -1390,6 +1401,40 @@
 
 .player .trilha {
   cursor: pointer;
+}
+
+/* A onda como sinal do player (issue #12): baixa e parada em repouso, de pé enquanto toca. Com movimento
+   reduzido, fica de pé sem se mexer. */
+.player .barra {
+  grid-template-columns: auto auto 1fr auto;
+}
+
+.onda-sinal {
+  height: 0.9rem;
+  gap: 2px;
+}
+
+.onda-sinal i {
+  width: 2px;
+  animation-name: none;
+  transform: scaleY(0.35);
+  transition: transform 0.3s ease-out;
+}
+
+.player:has(.tocar[aria-pressed='true']) .onda-sinal i {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .player:has(.tocar[aria-pressed='true']) .onda-sinal i {
+    animation-name: onda-som;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onda-sinal i {
+    transition: none;
+  }
 }
 
 .player-aviso {

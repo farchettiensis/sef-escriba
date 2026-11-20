@@ -141,6 +141,27 @@ p {
   align-self: center;
 }
 
+/* A luz da entrada (issue #12), num halo pequeno atrás do símbolo no topo do app. */
+.topo .marca {
+  position: relative;
+  isolation: isolate;
+}
+
+.topo .marca::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -0.75rem;
+  top: 50%;
+  width: 4.5rem;
+  height: 3.5rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 40% 50%, rgb(49 39 131 / calc(var(--luz-indigo) * 0.6)), transparent),
+    radial-gradient(closest-side at 65% 60%, rgb(176 202 11 / calc(var(--luz-lima) * 0.45)), transparent);
+}
+
 .navegacao {
   display: flex;
   gap: 0.25rem;
