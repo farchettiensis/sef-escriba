@@ -44,6 +44,8 @@ type JobChanges = Partial<{
   failureReason: string | null
   convertedKey: string | null
   durationMs: number | null
+  quotaWaitUntil: DateTime | null
+  quotaWaitSince: DateTime | null
 }>
 
 /**

@@ -600,10 +600,16 @@ está em vigor.
   - O resultado bruto do motor é gravado uma vez, imutável, antes de virar segmentos; repetir a etapa reaproveita o
     bruto em vez de chamar a Groq de novo. A transcrição entra na fila na mesma transação que grava o convertido.
   - Tentativas limitadas (3 no preparo; 5 na transcrição, espaçadas para passar da virada da hora do limite da Groq);
-    erro 4xx do fornecedor não se repete (o 429 se repete, com espera).
+    erro 4xx do fornecedor não se repete (o 429 da hora se repete, com espera).
     Resposta fora do esquema também não: a etapa vai para `falhou`.
+  - O 429 da cota do dia da Groq (espera pedida maior que 1 hora) não se repete nem falha: a mensagem continua em
+    `processando`, com `quota_wait_until` gravado por atualização condicional (só se ainda estiver em `processando` e
+    fora da lixeira). Antes desse horário, nenhum job chama a Groq para ela. A varredura a põe de volta na fila depois
+    do horário, limpando a espera e enfileirando na mesma transação, na ordem de envio.
   - Uma mensagem em `processando` sem progresso por 2 horas vai para `falhou` com o motivo, e "tentar de novo"
-    reaparece. Uma em `enviada` parada há 10 minutos volta para a fila; a deduplicação impede um segundo job.
+    reaparece; a que aguarda a cota do dia não conta essas 2 horas, mas vai para `falhou` depois de 3 dias de espera
+    (contados de `quota_wait_since`). Uma em `enviada` parada há 10 minutos volta para a fila; a deduplicação impede
+    um segundo job.
   - Concorrência do worker: 1.
 
   Para o job duplicado que paga ou grava duas vezes, o job que grava por cima da edição, e a mensagem presa.
@@ -653,7 +659,8 @@ está em vigor.
 
   Na Groq: `https://api.groq.com`, sem seguir redirecionamento; 5 minutos por chamada; resposta até 10 MB e 5000
   segmentos, conferida por esquema Vine. O arquivo vai com nome fixo (`audio.ogg`). O log leva só o status e o id do
-  pedido; o motivo guardado é um texto fixo por tipo de falha. Ainda sem glossário: ele chega com a Fase 3.
+  pedido (e, num 429, a espera pedida); o motivo guardado é um texto fixo por tipo de falha. A espera vem só do
+  cabeçalho `retry-after`, nunca do corpo. Ainda sem glossário: ele chega com a Fase 3.
 
   Para a resposta enorme ou malformada, o worker preso, e a chave num erro.
 
@@ -667,6 +674,9 @@ está em vigor.
   - "Tentar de novo" e "reprocessar": 5 por mensagem por dia, contados em `attempts_today` com o dia de
     `America/Sao_Paulo` em `attempts_on`, num único UPDATE condicional (`app/services/retry.ts`).
   - Worker com concorrência 1 e tentativas limitadas (C18).
+  - Cota do dia da Groq esgotada: a mensagem espera a cota voltar, sem gastar tentativas, e a Groq não é chamada antes
+    do horário pedido; o máximo é 3 dias de espera, depois `falhou` (C18, `docs/engenharia/groq.md`). A Groq nunca
+    é paga duas vezes pelo mesmo áudio: a resposta guardada em `engine_transcripts` é reaproveitada.
   - Orçamentos com alerta: AWS (US$ 5, `docs/engenharia/aws.md`). Groq no plano gratuito, sem forma de pagamento: não
     cobra, e o limite de uso do plano é o teto (`docs/engenharia/groq.md`). Passando para o plano pago, limite mensal
     no painel no mesmo dia.

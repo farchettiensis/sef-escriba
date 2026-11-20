@@ -11,10 +11,16 @@ import Segment from '#models/segment'
 import type { MessageStatus } from '#domain/message_status'
 import { convertedKey } from '#domain/audio_formats'
 import { GROQ_REASONS } from '#services/groq_client'
-import { ENGINE, NO_SPEECH, transcribe } from '#services/transcription'
+import { ENGINE, NO_SPEECH, QUOTA_WAIT_LIMIT, transcribe } from '#services/transcription'
 import Transcribe, { GAVE_UP } from '#jobs/transcribe'
 import { makeUser } from '#tests/helpers'
-import { fakeGroq, groqFixture, groqReplying } from '#tests/groq_fake'
+import {
+  fakeGroq,
+  groqFixture,
+  groqLimitResponse,
+  groqLimited,
+  groqReplying,
+} from '#tests/groq_fake'
 
 /*
  * B7, C18, C21. A etapa da transcrição contra respostas gravadas da Groq.
@@ -87,15 +93,90 @@ test.group('transcrição (C18, C21)', (group) => {
     assert.closeTo(segments[1].confidence!, 0.5, 1e-9)
   })
 
-  test('429 sobe para a fila tentar de novo; nada é gravado', async ({ assert }) => {
+  test('429 da hora sobe para a fila tentar de novo; nada é gravado', async ({ assert }) => {
     const message = await processing()
-    const { client } = await groqReplying('erro_429', 429)
+    const { client } = groqLimited('erro_429_hora')
 
     await assert.rejects(() => transcribe(message.id, { groq: client }))
     await message.refresh()
     assert.equal(message.status, 'processando')
     assert.lengthOf(await db.from('engine_transcripts'), 0)
     assert.lengthOf(await db.from('segments'), 0)
+    assert.isNull(message.quotaWaitUntil)
+  })
+
+  test('cota do dia: continua em processando, aguardando até o horário pedido (#41)', async ({
+    assert,
+  }) => {
+    const message = await processing()
+    const { client } = groqLimited('erro_429_dia')
+    const before = DateTime.now()
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'waiting')
+    await message.refresh()
+    assert.equal(message.status, 'processando')
+    assert.isNull(message.failureReason)
+    const expected = before.plus({ seconds: 34650 }).toMillis()
+    assert.closeTo(message.quotaWaitUntil!.toMillis(), expected, 5_000)
+    assert.closeTo(message.quotaWaitSince!.toMillis(), before.toMillis(), 5_000)
+    assert.lengthOf(await db.from('engine_transcripts'), 0)
+  })
+
+  test('esperar de novo mantém o início da espera', async ({ assert }) => {
+    const since = DateTime.now().minus({ days: 1 })
+    const message = await processing({ quotaWaitSince: since })
+    const { client } = groqLimited('erro_429_dia')
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'waiting')
+    await message.refresh()
+    assert.equal(message.quotaWaitSince!.toMillis(), since.toMillis())
+    assert.isAbove(message.quotaWaitUntil!.toMillis(), DateTime.now().toMillis())
+  })
+
+  test('a espera pedida não passa de 3 dias', async ({ assert }) => {
+    const message = await processing()
+    const { client } = groqLimited('erro_429_dia', { 'retry-after': String(30 * 86400) })
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'waiting')
+    await message.refresh()
+    const limit = DateTime.now().plus(QUOTA_WAIT_LIMIT).toMillis()
+    assert.closeTo(message.quotaWaitUntil!.toMillis(), limit, 5_000)
+  })
+
+  test('aguardando antes do horário, a Groq não é chamada', async ({ assert }) => {
+    const message = await processing({
+      quotaWaitUntil: DateTime.now().plus({ hours: 3 }),
+      quotaWaitSince: DateTime.now(),
+    })
+    const { client, calls } = await groqReplying('sucesso')
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'skipped')
+    assert.lengthOf(calls, 0)
+    await message.refresh()
+    assert.equal(message.status, 'processando')
+  })
+
+  test('transcrita, a mensagem sai da espera', async ({ assert }) => {
+    const message = await processing({ quotaWaitSince: DateTime.now().minus({ days: 1 }) })
+    const { client } = await groqReplying('sucesso')
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'transcribed')
+    await message.refresh()
+    assert.equal(message.status, 'pronta')
+    assert.isNull(message.quotaWaitUntil)
+    assert.isNull(message.quotaWaitSince)
+  })
+
+  test('cota do dia para mensagem já na lixeira não marca espera', async ({ assert }) => {
+    const message = await processing()
+    const { client } = fakeGroq(async () => {
+      await db.from('messages').where('id', message.id).update({ deleted_at: new Date() })
+      return groqLimitResponse('erro_429_dia')
+    })
+
+    assert.equal(await transcribe(message.id, { groq: client }), 'skipped')
+    const row = await db.from('messages').where('id', message.id).first()
+    assert.isNull(row.quota_wait_until)
   })
 
   test('400 vira falhou com o motivo, sem lançar', async ({ assert }) => {

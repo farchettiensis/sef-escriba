@@ -1,5 +1,8 @@
 import { DateTime } from 'luxon'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Message from '#models/message'
+import { QUOTA_WAIT_LIMIT } from '#services/transcription'
 import { discardStaleUploads } from '#services/uploads'
 
 /*
@@ -10,9 +13,13 @@ import { discardStaleUploads } from '#services/uploads'
 | O worker roda de hora em hora (`app/jobs/sweep.ts`):
 |
 |   - `processando` sem progresso há 2 horas vira `falhou`, e "tentar de
-|     novo" reaparece;
+|     novo" reaparece. A que aguarda a cota do dia da Groq (#41) não conta as
+|     2 horas: vira `falhou` só depois de 3 dias de espera;
 |   - `enviada` parada há 10 minutos volta para a fila. A fila deduplica pelo
 |     id da mensagem: a que ainda tem job não ganha outro;
+|   - a que aguarda a cota volta para a fila da transcrição quando o horário
+|     previsto passa, na ordem de envio. Como a varredura roda de hora em
+|     hora, volta até 1 hora depois de a cota zerar;
 |   - envios em `enviando` há mais de um dia são descartados (`uploads:cleanup`).
 |
 */
@@ -20,16 +27,79 @@ import { discardStaleUploads } from '#services/uploads'
 export const STUCK_AFTER = { hours: 2 }
 export const REQUEUE_AFTER = { minutes: 10 }
 export const TIMED_OUT = 'Tempo esgotado no processamento. Tente de novo.'
+export const QUOTA_GAVE_UP =
+  'O serviço de transcrição ficou sem cota por mais de 3 dias. Tente de novo mais tarde.'
 
-export type Enqueue = (messageId: string) => Promise<unknown>
+/** Com `trx`, o job entra na transação de quem chama. */
+export type Enqueue = (messageId: string, trx?: TransactionClientContract) => Promise<unknown>
 
+/** As duas: o teto da espera pela cota e as 2 horas sem progresso. */
 export async function failStuck(now = DateTime.now()): Promise<number> {
+  return (await failQuotaWaits(now)) + (await failTimedOut(now))
+}
+
+async function failTimedOut(now: DateTime): Promise<number> {
   const rows = await Message.query()
     .where('status', 'processando')
     .whereNull('deleted_at')
+    .whereNull('quota_wait_until')
     .where('updated_at', '<', now.minus(STUCK_AFTER).toJSDate())
     .update({ status: 'falhou', failureReason: TIMED_OUT, updatedAt: now })
   return Number(rows[0] ?? 0)
+}
+
+/* Conta do início da primeira espera, mesmo que a mensagem já tenha voltado para a fila. */
+async function failQuotaWaits(now: DateTime): Promise<number> {
+  const rows = await Message.query()
+    .where('status', 'processando')
+    .whereNull('deleted_at')
+    .where('quota_wait_since', '<', now.minus(QUOTA_WAIT_LIMIT).toJSDate())
+    .update({
+      status: 'falhou',
+      failureReason: QUOTA_GAVE_UP,
+      quotaWaitUntil: null,
+      updatedAt: now,
+    })
+  return Number(rows[0] ?? 0)
+}
+
+/**
+ * Põe de volta na fila da transcrição as que aguardavam a cota e cujo horário
+ * passou, na ordem de envio. Limpa a espera e enfileira na mesma transação: se
+ * a fila falha, a mensagem continua aguardando e volta na próxima hora.
+ */
+export async function requeueQuotaWaits(
+  enqueue: Enqueue,
+  now = DateTime.now()
+): Promise<{ requeued: number; failed: number }> {
+  const due = await Message.query()
+    .select('id')
+    .where('status', 'processando')
+    .whereNull('deleted_at')
+    .where('quota_wait_until', '<=', now.toJSDate())
+    .orderBy('created_at')
+    .orderBy('id')
+  let requeued = 0
+  let failed = 0
+  for (const message of due) {
+    try {
+      const taken = await db.transaction(async (trx) => {
+        const rows = await Message.query({ client: trx })
+          .where('id', message.id)
+          .where('status', 'processando')
+          .whereNull('deleted_at')
+          .where('quota_wait_until', '<=', now.toJSDate())
+          .update({ quotaWaitUntil: null, updatedAt: now })
+        if (Number(rows[0] ?? 0) !== 1) return false
+        await enqueue(message.id, trx)
+        return true
+      })
+      if (taken) requeued++
+    } catch {
+      failed++
+    }
+  }
+  return { requeued, failed }
 }
 
 /** Uma falha numa mensagem não para as outras; ela fica para a próxima hora. */
@@ -54,14 +124,22 @@ export async function requeueWaiting(
   return { requeued: waiting.length - failed, failed }
 }
 
-export async function sweep(enqueue: Enqueue, now = DateTime.now()) {
-  const timedOut = await failStuck(now)
-  const queue = await requeueWaiting(enqueue, now)
+export async function sweep(
+  enqueue: { prepare: Enqueue; transcribe: Enqueue },
+  now = DateTime.now()
+) {
+  const quotaGaveUp = await failQuotaWaits(now)
+  const timedOut = await failTimedOut(now)
+  const queue = await requeueWaiting(enqueue.prepare, now)
+  const quota = await requeueQuotaWaits(enqueue.transcribe, now)
   const uploads = await discardStaleUploads(now)
   return {
     timedOut,
+    quotaGaveUp,
     requeued: queue.requeued,
     requeueFailed: queue.failed,
+    quotaRequeued: quota.requeued,
+    quotaRequeueFailed: quota.failed,
     discarded: uploads.discarded,
     discardFailed: uploads.failed,
   }

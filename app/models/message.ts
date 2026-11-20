@@ -71,6 +71,14 @@ export default class Message extends BaseModel {
   @column.dateTime()
   declare deletedAt: DateTime | null
 
+  /** Aguardando a cota do dia da Groq até aqui (#41); nula fora da espera. */
+  @column.dateTime()
+  declare quotaWaitUntil: DateTime | null
+
+  /** Quando a espera pela cota começou; o teto de 3 dias conta daqui. */
+  @column.dateTime()
+  declare quotaWaitSince: DateTime | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

@@ -41,6 +41,22 @@ async function failed(status: MessageStatus = 'falhou', overrides: Partial<Messa
 const url = (id: string) => `/mensagens/${id}/tentar-de-novo`
 
 test.group('tentar de novo (C22)', () => {
+  test('limpa a espera pela cota do dia (#41)', async ({ client, assert }) => {
+    const user = await revisor()
+    const message = await failed('falhou', {
+      quotaWaitUntil: DateTime.now().plus({ hours: 2 }),
+      quotaWaitSince: DateTime.now().minus({ days: 3 }),
+    })
+
+    const response = await client.post(url(message.id)).loginAs(user).withCsrfToken()
+    response.assertStatus(200)
+
+    await message.refresh()
+    assert.equal(message.status, 'enviada')
+    assert.isNull(message.quotaWaitUntil)
+    assert.isNull(message.quotaWaitSince)
+  })
+
   test('volta para enviada, conta a tentativa, audita e enfileira o preparo', async ({
     client,
     assert,

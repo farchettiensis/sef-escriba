@@ -1,0 +1,21 @@
+{
+  "status": 429,
+  "headers": {
+    "content-type": "application/json",
+    "retry-after": "34650",
+    "x-ratelimit-limit-audio-seconds": "7200",
+    "x-ratelimit-remaining-audio-seconds": "5300",
+    "x-ratelimit-reset-audio-seconds": "15m50s",
+    "x-ratelimit-limit-requests": "2000",
+    "x-ratelimit-remaining-requests": "1962",
+    "x-ratelimit-reset-requests": "27m21.6s",
+    "x-request-id": "req_erro_429_dia"
+  },
+  "body": {
+    "error": {
+      "message": "Rate limit reached for model `whisper-large-v3` in organization `org_fixture` on seconds of audio per day (ASPD): Limit 28800, Used 28500, Requested 750. Please try again in 9h37m30s.",
+      "type": "tokens",
+      "code": "rate_limit_exceeded"
+    }
+  }
+}

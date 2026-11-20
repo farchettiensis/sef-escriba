@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import env from '#start/env'
@@ -29,7 +30,13 @@ import { failMessage, updateIfStatus } from '#services/message_transition'
 |
 | Falha da Groq que não muda se repetida agora (4xx, resposta fora do
 | esquema) leva a `falhou` com o motivo, e o job termina sem lançar. Erro
-| passageiro (rede, 429, 5xx, banco) é lançado, para a fila tentar de novo.
+| passageiro (rede, 429 da hora, 5xx, banco) é lançado, para a fila tentar de
+| novo.
+|
+| A cota do dia (#41) não vira falha: a mensagem fica em `processando`,
+| aguardando até `quota_wait_until`, e o job termina sem lançar, sem gastar as
+| tentativas. A varredura a põe de volta na fila quando o horário passa
+| (`app/services/sweep.ts`), e antes disso a Groq não é chamada.
 |
 */
 
@@ -37,7 +44,10 @@ export const ENGINE = 'groq-whisper-large-v3'
 
 export const NO_SPEECH = 'Não há fala que se possa transcrever neste áudio.'
 
-export type Transcription = 'transcribed' | 'failed' | 'skipped'
+/** Até quando uma mensagem espera a cota do dia, contando da primeira espera (#41). */
+export const QUOTA_WAIT_LIMIT = { days: 3 }
+
+export type Transcription = 'transcribed' | 'failed' | 'skipped' | 'waiting'
 
 type Options = {
   signal?: AbortSignal
@@ -92,6 +102,23 @@ async function keep(messageId: string, transcript: GroqTranscript): Promise<Groq
   return (await storedTranscript(messageId))!
 }
 
+/**
+ * Marca a espera pela cota do dia, só se a mensagem ainda estiver em
+ * `processando` e fora da lixeira. A espera não passa de 3 dias: um
+ * `retry-after` maior que isso só levaria a mensagem a `falhou` mais tarde.
+ */
+async function waitForQuota(message: Message, waitS: number): Promise<Transcription> {
+  const now = DateTime.now()
+  const until = DateTime.min(now.plus({ seconds: waitS }), now.plus(QUOTA_WAIT_LIMIT))
+  const marked = await updateIfStatus(message.id, 'processando', {
+    quotaWaitUntil: until,
+    quotaWaitSince: message.quotaWaitSince ?? now,
+  })
+  if (!marked) return 'skipped'
+  logger.info({ messageId: message.id, waitS }, 'transcrição aguardando a cota do dia')
+  return 'waiting'
+}
+
 export async function transcribe(messageId: string, options: Options = {}): Promise<Transcription> {
   const storage = options.storage ?? audioStorage
   const client = options.groq ?? groq
@@ -101,11 +128,14 @@ export async function transcribe(messageId: string, options: Options = {}): Prom
 
   let transcript = await storedTranscript(message.id)
   if (!transcript) {
+    /* Um job que sobrou não chama a Groq antes de a cota voltar. */
+    if (message.quotaWaitUntil && message.quotaWaitUntil > DateTime.now()) return 'skipped'
     try {
       const audio = await storage.readConverted(message.convertedKey)
       transcript = await keep(message.id, await client.transcribe(audio, options.signal))
     } catch (error) {
       if (!(error instanceof GroqError) || error.kind === 'retry') throw error
+      if (error.kind === 'quota') return waitForQuota(message, error.waitS!)
       logger.info({ messageId: message.id, kind: error.kind }, 'transcrição recusada')
       await failMessage(message.id, 'processando', GROQ_REASONS[error.kind])
       return 'failed'
@@ -122,7 +152,7 @@ export async function transcribe(messageId: string, options: Options = {}): Prom
     const moved = await updateIfStatus(
       message.id,
       'processando',
-      { status: 'pronta', failureReason: null },
+      { status: 'pronta', failureReason: null, quotaWaitUntil: null, quotaWaitSince: null },
       trx
     )
     /* Chegou tarde: alguém já tirou a mensagem de `processando`. */

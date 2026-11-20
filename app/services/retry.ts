@@ -50,6 +50,9 @@ export async function retryMessage(user: User, messageId: string): Promise<Retry
           /* O preparo pega `enviada` e refaz o convertido. */
           converted_key: null,
           duration_ms: null,
+          /* Sai da espera pela cota do dia, se estava nela (#41). */
+          quota_wait_until: null,
+          quota_wait_since: null,
           attempts_today: trx.knexRawQuery(
             'CASE WHEN attempts_on = ? THEN attempts_today + 1 ELSE 1 END',
             [day]

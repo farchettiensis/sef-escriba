@@ -5,9 +5,10 @@ import {
   GroqClient,
   GroqError,
   MAX_RESPONSE_BYTES,
+  QUOTA_AFTER_S,
   parseTranscript,
 } from '#services/groq_client'
-import { fakeGroq, groqFixture, groqReplying } from '#tests/groq_fake'
+import { fakeGroq, groqFixture, groqLimited, groqReplying } from '#tests/groq_fake'
 
 /* B7, C21: o cliente da Groq contra respostas gravadas. */
 
@@ -72,12 +73,56 @@ test.group('cliente da Groq (C21)', () => {
   })
 
   test('429 e 5xx são passageiros; a fila tenta de novo', async ({ assert }) => {
-    const limited = await groqReplying('erro_429', 429)
+    const limited = groqLimited('erro_429_hora')
     const error = await failure(limited.client.transcribe(AUDIO))
     assert.equal(error.kind, 'retry')
     assert.equal(error.status, 429)
+    assert.equal(error.waitS, 425)
 
     const down = fakeGroq(() => new Response('<html>bad gateway</html>', { status: 502 }))
+    assert.equal(await kindOf(down.client.transcribe(AUDIO)), 'retry')
+  })
+
+  test('429 com espera de mais de 1 hora é a cota do dia (#41)', async ({ assert }) => {
+    const daily = groqLimited('erro_429_dia')
+    const error = await failure(daily.client.transcribe(AUDIO))
+    assert.equal(error.kind, 'quota')
+    assert.equal(error.status, 429)
+    assert.equal(error.waitS, 34650)
+    /* O corpo cita o limite; o erro não (C23). */
+    assert.notInclude(error.message, 'ASPD')
+    assert.notInclude(error.message, 'org_fixture')
+  })
+
+  test('1 hora em ponto ainda é a cota da hora', async ({ assert }) => {
+    const limited = groqLimited('erro_429_dia', { 'retry-after': String(QUOTA_AFTER_S) })
+    const error = await failure(limited.client.transcribe(AUDIO))
+    assert.equal(error.kind, 'retry')
+    assert.equal(error.waitS, QUOTA_AFTER_S)
+  })
+
+  test('retry-after em data HTTP vira segundos', async ({ assert }) => {
+    const later = new Date(Date.now() + 10 * 3600_000).toUTCString()
+    const limited = groqLimited('erro_429_hora', { 'retry-after': later })
+    const error = await failure(limited.client.transcribe(AUDIO))
+    assert.equal(error.kind, 'quota')
+    assert.closeTo(error.waitS!, 10 * 3600, 2)
+  })
+
+  test('sem retry-after válido, é a cota da hora; o corpo nunca decide', async ({ assert }) => {
+    /* O corpo da fixture do dia diz "9h37m30s"; sem o cabeçalho, não vale. */
+    for (const value of ['', 'logo', '-30', '1e9x', 'NaN']) {
+      const limited = groqLimited('erro_429_dia', { 'retry-after': value })
+      const error = await failure(limited.client.transcribe(AUDIO))
+      assert.equal(error.kind, 'retry', `retry-after: ${value}`)
+      assert.isUndefined(error.waitS, `retry-after: ${value}`)
+    }
+  })
+
+  test('retry-after fora de um 429 não muda nada', async ({ assert }) => {
+    const down = fakeGroq(
+      () => new Response('{}', { status: 503, headers: { 'retry-after': '86400' } })
+    )
     assert.equal(await kindOf(down.client.transcribe(AUDIO)), 'retry')
   })
 

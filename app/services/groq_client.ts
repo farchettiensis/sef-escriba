@@ -32,23 +32,34 @@ export const MAX_SEGMENTS = 5000
 /** O Whisper às vezes fecha o último segmento um pouco depois do fim do áudio. */
 export const END_TOLERANCE_S = 2
 
+/** Espera pedida acima disto, num 429, é a cota do dia (#41). */
+export const QUOTA_AFTER_S = 3600
+
 /**
- * Por que a chamada não deu certo. `retry` é passageiro (rede, tempo, 429,
- * 5xx): a fila tenta de novo. Os outros não mudam se repetidos agora.
+ * Por que a chamada não deu certo. `retry` é passageiro (rede, tempo, 429 da
+ * hora, 5xx): a fila tenta de novo. `quota` é o 429 da cota do dia: a mensagem
+ * espera a cota voltar (`app/services/transcription.ts`). Os outros não mudam
+ * se repetidos agora.
  */
-export type GroqFailure = 'retry' | 'refused' | 'unauthorized' | 'malformed' | 'unconfigured'
+export type GroqFailure =
+  'retry' | 'quota' | 'refused' | 'unauthorized' | 'malformed' | 'unconfigured'
 
 export class GroqError extends Error {
+  /**
+   * @param waitS a espera pedida num 429, em segundos, lida do `retry-after`;
+   * nunca do corpo (C23).
+   */
   constructor(
     readonly kind: GroqFailure,
-    readonly status?: number
+    readonly status?: number,
+    readonly waitS?: number
   ) {
     super(status ? `groq ${kind} (${status})` : `groq ${kind}`)
   }
 }
 
 /** O texto que a pessoa lê em `failure_reason` para cada falha que não se repete. */
-export const GROQ_REASONS: Record<Exclude<GroqFailure, 'retry'>, string> = {
+export const GROQ_REASONS: Record<Exclude<GroqFailure, 'retry' | 'quota'>, string> = {
   refused: 'O serviço de transcrição recusou este áudio.',
   unauthorized: 'O serviço de transcrição recusou o acesso do Escriba. Avise o administrador.',
   malformed: 'O serviço de transcrição respondeu de um jeito inesperado. Tente de novo mais tarde.',
@@ -144,8 +155,10 @@ export class GroqClient {
     const requestId = response.headers.get('x-request-id')?.slice(0, 64)
     if (!response.ok) {
       void response.body?.cancel().catch(() => {})
-      logger.warn({ status: response.status, requestId }, 'groq recusou o pedido')
-      throw new GroqError(failureFor(response.status), response.status)
+      const waitS =
+        response.status === 429 ? retryAfter(response.headers.get('retry-after')) : undefined
+      logger.warn({ status: response.status, requestId, waitS }, 'groq recusou o pedido')
+      throw new GroqError(failureFor(response.status, waitS), response.status, waitS)
     }
 
     let text: string
@@ -174,10 +187,27 @@ export class GroqClient {
   }
 }
 
-function failureFor(status: number): GroqFailure {
+/*
+ * Os cabeçalhos `x-ratelimit-*` da Groq só descrevem a janela de uma hora
+ * (docs/engenharia/groq.md); nenhum fala da cota do dia. O que separa as duas
+ * é o tamanho da espera: a da hora nunca passa de 1 hora.
+ */
+function failureFor(status: number, waitS: number | undefined): GroqFailure {
+  if (status === 429 && waitS !== undefined && waitS > QUOTA_AFTER_S) return 'quota'
   if (status === 429 || status === 408 || status >= 500) return 'retry'
   if (status === 401 || status === 403) return 'unauthorized'
   return 'refused'
+}
+
+/** `retry-after` em segundos ou em data HTTP; qualquer outra coisa é nenhuma espera. */
+export function retryAfter(value: string | null, now = Date.now()): number | undefined {
+  if (value === null) return undefined
+  const text = value.trim()
+  if (/^\d+(\.\d+)?$/.test(text)) return Number(text)
+  if (!/[a-z]/i.test(text)) return undefined
+  const at = Date.parse(text)
+  if (Number.isNaN(at)) return undefined
+  return Math.max(0, Math.round((at - now) / 1000))
 }
 
 /** Lê o corpo até `limit` bytes; passou disso, para de ler e lança `malformed`. */
