@@ -24,6 +24,7 @@ const AdminUsersController = () => import('#controllers/admin/users_controller')
 const UploadsController = () => import('#controllers/uploads_controller')
 const MessagesController = () => import('#controllers/messages_controller')
 const ReviewController = () => import('#controllers/review_controller')
+const ExportsController = () => import('#controllers/exports_controller')
 
 /* Saúde para o Railway: sem auth, sem banco. */
 router.get('/up', ({ response }) => response.type('text/plain').send('ok'))
@@ -68,6 +69,12 @@ router
         router.get('/mensagens/:id', [MessagesController, 'show'])
         router.get('/mensagens/:id/situacao', [MessagesController, 'status'])
         router.get('/mensagens/:id/audio', [MessagesController, 'audio'])
+
+        /* Exportação e download (C13, C17, C25): o controlador decide o rascunho e a ação. */
+        router.get('/mensagens/:id/audio/original', [ExportsController, 'original'])
+        router.get('/mensagens/:id/exportar.txt', [ExportsController, 'txt'])
+        router.get('/mensagens/:id/exportar.docx', [ExportsController, 'docx'])
+        router.get('/mensagens/:id/exportar.srt', [ExportsController, 'srt'])
       })
       .where('id', { match: UUID })
 

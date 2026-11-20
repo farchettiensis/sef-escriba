@@ -10,6 +10,7 @@ export const controllers = {
   },
   Auth: () => import('#controllers/auth_controller'),
   DevLogin: () => import('#controllers/dev_login_controller'),
+  Exports: () => import('#controllers/exports_controller'),
   LocalFiles: () => import('#controllers/local_files_controller'),
   Messages: () => import('#controllers/messages_controller'),
   Profile: () => import('#controllers/profile_controller'),

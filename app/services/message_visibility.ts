@@ -23,6 +23,11 @@ export function visibleMessages(user: User, { trash = false }: VisibilityOptions
   return query.whereRaw('false')
 }
 
+/** O 404 de toda mensagem que a pessoa não vê, não existe ou não pode receber assim (C13). */
+export function messageNotFound(): Exception {
+  return new Exception('Mensagem não encontrada', { status: 404, code: 'E_MESSAGE_NOT_FOUND' })
+}
+
 export async function findVisibleOrFail(
   user: User,
   id: string,
@@ -32,5 +37,5 @@ export async function findVisibleOrFail(
     const message = await visibleMessages(user, options).where('messages.id', id).first()
     if (message) return message
   }
-  throw new Exception('Mensagem não encontrada', { status: 404, code: 'E_MESSAGE_NOT_FOUND' })
+  throw messageNotFound()
 }

@@ -394,6 +394,17 @@
   opacity: 0;
 }
 
+/* O rádio é invisível: o foco aparece no rótulo. */
+.formato:has(input:focus-visible) {
+  box-shadow: var(--foco);
+}
+
+.menu-exportar .ajuda {
+  margin: 0;
+  font-size: var(--t-xs);
+  color: var(--tinta-fraca);
+}
+
 .menu-exportar .opcao {
   display: flex;
   align-items: center;

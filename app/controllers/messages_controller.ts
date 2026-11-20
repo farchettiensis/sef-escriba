@@ -64,6 +64,9 @@ export default class MessagesController {
       retriesPerDay: RETRIES_PER_DAY,
       canSend: canPerformMessageAction(user, 'enviar'),
       canReview: canReview(message, user),
+      /* Exportar só quando há texto (C25); o servidor confere de novo o rascunho. */
+      canExport: !status.pending && message.status !== 'falhou' && segments.length > 0,
+      canDownload: canPerformMessageAction(user, 'baixar_audio'),
       longDate,
       fullDate,
       dateTime,

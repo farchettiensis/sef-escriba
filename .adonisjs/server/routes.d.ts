@@ -20,6 +20,10 @@ export type ScannedRoutes = {
     'messages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.original': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.txt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.docx': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.srt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'uploads.store': { paramsTuple?: []; params?: {} }
     'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -54,6 +58,10 @@ export type ScannedRoutes = {
     'messages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.original': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.txt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.docx': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.srt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'review.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'review.versions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -73,6 +81,10 @@ export type ScannedRoutes = {
     'messages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.audio': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.original': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.txt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.docx': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'exports.srt': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'uploads.show': { paramsTuple?: []; params?: {} }
     'review.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'review.versions': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

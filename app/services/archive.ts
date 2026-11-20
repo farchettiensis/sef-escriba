@@ -1,6 +1,5 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
-import { Exception } from '@adonisjs/core/exceptions'
 import Meeting from '#models/meeting'
 import type Message from '#models/message'
 import Segment from '#models/segment'
@@ -8,7 +7,7 @@ import type User from '#models/user'
 import Version, { type VersionSegment } from '#models/version'
 import { canPerformMessageAction } from '#domain/permissions'
 import type { MessageStatus } from '#domain/message_status'
-import { findVisibleOrFail, visibleMessages } from '#services/message_visibility'
+import { findVisibleOrFail, messageNotFound, visibleMessages } from '#services/message_visibility'
 import { retryHelps } from '#services/failure_reasons'
 import { RETRIES_PER_DAY } from '#services/retry'
 import { today } from '#services/uploads'
@@ -170,7 +169,7 @@ export async function archivePage(user: User, page: number): Promise<ArchivePage
 export async function findReadableOrFail(user: User, id: string): Promise<Message> {
   const message = await findVisibleOrFail(user, id)
   if (message.status === 'enviando') {
-    throw new Exception('Mensagem não encontrada', { status: 404, code: 'E_MESSAGE_NOT_FOUND' })
+    throw messageNotFound()
   }
   return message
 }
@@ -181,19 +180,18 @@ export function pageNumber(value: unknown): number {
   return Number.isSafeInteger(page) && page > 0 ? page : 1
 }
 
-/**
- * O texto que a pessoa lê (C13): o leitor, a versão aprovada; revisor e
- * admin, o rascunho atual.
- */
-export async function readingSegments(message: Message, user: User): Promise<VersionSegment[]> {
-  if (!seesDrafts(user)) {
-    if (!message.approvedVersionId) return []
-    const version = await Version.query()
-      .where('id', message.approvedVersionId)
-      .where('message_id', message.id)
-      .firstOrFail()
-    return [...version.segments].sort((a, b) => a.position - b.position)
-  }
+/** O texto da versão aprovada, na ordem; vazio se ainda não há. */
+async function approvedSegments(message: Message): Promise<VersionSegment[]> {
+  if (!message.approvedVersionId) return []
+  const version = await Version.query()
+    .where('id', message.approvedVersionId)
+    .where('message_id', message.id)
+    .firstOrFail()
+  return [...version.segments].sort((a, b) => a.position - b.position)
+}
+
+/** O rascunho atual, na tabela `segments`. */
+async function draftSegments(message: Message): Promise<VersionSegment[]> {
   const segments = await Segment.query().where('message_id', message.id).orderBy('position')
   return segments.map(({ position, startMs, endMs, text, confidence }) => ({
     position,
@@ -202,6 +200,30 @@ export async function readingSegments(message: Message, user: User): Promise<Ver
     text,
     confidence,
   }))
+}
+
+/**
+ * O texto que a pessoa lê (C13): o leitor, a versão aprovada; revisor e
+ * admin, o rascunho atual.
+ */
+export async function readingSegments(message: Message, user: User): Promise<VersionSegment[]> {
+  return seesDrafts(user) ? draftSegments(message) : approvedSegments(message)
+}
+
+/**
+ * O texto que sai numa exportação (C13, C25): a versão aprovada; o rascunho
+ * só quando pedido, e só para quem pode exportá-lo. `null` quando não há o
+ * que exportar para esta pessoa: a rota responde 404, como o que não se vê.
+ */
+export async function exportSegments(
+  message: Message,
+  user: User,
+  draft: boolean
+): Promise<VersionSegment[] | null> {
+  if (draft) {
+    return canPerformMessageAction(user, 'exportar_rascunho') ? draftSegments(message) : null
+  }
+  return message.approvedVersionId ? approvedSegments(message) : null
 }
 
 export async function meetingOf(message: Message): Promise<Meeting> {
