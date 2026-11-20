@@ -171,7 +171,11 @@ export default class UsersController {
     id: string,
     trx: TransactionClientContract
   ): Promise<User> {
-    const row = await User.query({ client: trx }).where('id', id).forUpdate().firstOrFail()
+    const query = User.query({ client: trx }).where('id', id)
+    // Serializa mudanças na pessoa sem bloquear a FK do ator na auditoria
+    // de um salvamento que já trava a mensagem (ordem inversa à desativação).
+    query.knexQuery.forNoKeyUpdate()
+    const row = await query.firstOrFail()
     if (row.isRemoved) response.abort('Os dados desta pessoa foram removidos.', 409)
     return row
   }
