@@ -10,7 +10,7 @@
 | Serviço `web` | o app AdonisJS: HTTP, migração antes de subir, healthcheck em `/up` |
 | Serviço `Postgres` | o banco, criado pelo template do Railway, com volume |
 | Região | US East, Virginia (`us-east4-eqdc4a`), a mais próxima do Brasil. `web`, `worker` e Postgres juntos |
-| Serviço `worker` | definido no IaC (#27); ativação em produção depende de aplicar a configuração e preencher as variáveis |
+| Serviço `worker` | criado em produção em 20/11/2026 (#27); configuração comum aplicada, aguardando as chaves S3 e Groq do responsável |
 
 ## Onde a configuração mora
 
@@ -124,7 +124,9 @@ escolher o papel: o comando `queue:work` o determina antes do boot.
 6. Conferir a mensagem `pronta`, tocar e baixar o áudio. Exclusão definitiva é irreversível: ensaiar com uma
    mensagem descartável autorizada pelo responsável, nunca apagar o primeiro envio real só para verificar a infra.
 
-A aplicação do IaC e a transcrição real ainda precisam ser confirmadas em produção. Uma réplica do worker
+IaC aplicado em produção em 20/11/2026 (#27), com plano sem diferenças após a aplicação. O `web` atualizado
+passou no `storage:check` (escrita, leitura e exclusão no bucket). O build do worker confirmou ffmpeg instalado;
+a transcrição real ainda aguarda as três chaves preenchidas pelo responsável. Uma réplica do worker
 acrescenta consumo de CPU e memória no Railway; a Groq continua no plano gratuito, sem forma de pagamento (C22).
 
 ## Roteiro do primeiro deploy

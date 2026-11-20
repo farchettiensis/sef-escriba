@@ -145,7 +145,7 @@ Em ordem do dano que a perda causa.
 - **B6 · O arquivo enviado para o processamento.** O worker baixa o original e o abre com ffprobe e ffmpeg, num
   processo que tem as chaves do S3, da Groq e do banco.
 - **B7 · Worker para a Groq.** O áudio convertido sai; o texto, os tempos e a confiança voltam. O processo
-  separado está definido no IaC (#27), sem HTTP; ativação e primeira transcrição aguardam verificação em produção.
+  separado foi criado no Railway (#27), sem HTTP; a primeira transcrição aguarda as chaves S3/Groq de produção.
   Tempo de resposta e cabeçalhos de limite conhecidos ficam no log, sem conteúdo (C22, C23).
 - **B8 · Worker para a Anthropic** (Fase 3). As transcrições e o glossário saem; sugestões voltam.
 - **B9 · Do código à produção.** GitHub, CI, o build do Railway com Railpack e `npm`, o `preDeploy` que migra o
@@ -824,7 +824,7 @@ está em vigor.
 
   **Impede:** T4, T14, T15.
 
-- **C29 · Cada serviço só tem os segredos de que precisa.** *Em vigor no código (`start/process_env.ts`) e definido no IaC (#27); aplicação e variáveis do worker em produção ainda pendentes.*
+- **C29 · Cada serviço só tem os segredos de que precisa.** *Em vigor no código (`start/process_env.ts`); worker criado e configuração comum aplicada no Railway (#27), aguardando as chaves S3/Groq do responsável.*
 
   O `worker` recebe `DATABASE_URL`, as variáveis do S3 e `GROQ_API_KEY` (e, na Fase 3, `ANTHROPIC_API_KEY`); não
   recebe `GOOGLE_CLIENT_SECRET` nem a `APP_KEY`. O `web` não recebe `GROQ_API_KEY` nem `ANTHROPIC_API_KEY`. `start/env.ts` exige
