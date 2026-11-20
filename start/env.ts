@@ -46,8 +46,9 @@ const env = await Env.create(new URL('../', import.meta.url), {
   GROQ_API_KEY: Env.schema.secret.optional(),
 
   /*
-  | Armazenamento (docs/engenharia/aws.md). Sem S3_BUCKET, disco local em
-  | storage/. Com S3_BUCKET, as outras três são obrigatórias (config/drive.ts).
+  | Armazenamento (docs/engenharia/aws.md). Sem nenhuma das quatro, disco local
+  | em storage/. Com S3_BUCKET, as outras três são obrigatórias; qualquer outra
+  | sem S3_BUCKET também derruba o boot (config/drive.ts).
   */
   S3_BUCKET: Env.schema.string.optional(),
   S3_REGION: Env.schema.string.optional(),
