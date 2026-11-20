@@ -118,6 +118,8 @@
   var timer = null
   var inFlight = null
   var blocked = false
+  /* Descarte em curso: nada muda o texto nem agenda gravação até a resposta. */
+  var discarding = false
 
   /* O servidor grava o texto sem espaços nas pontas; a página compara do mesmo jeito. */
   function textOf(element) {
@@ -156,7 +158,7 @@
   }
 
   function changed(element) {
-    if (blocked) return
+    if (blocked || discarding) return
     dirty.add(element)
     setGroup('editando')
     /* As confirmações do estado "concluída" falam de um texto que acabou de mudar. */
@@ -330,6 +332,7 @@
     button.addEventListener('click', function () {
       clearTimeout(timer)
       /* Enquanto descarta, o texto não aceita edição: nada a salvar por cima do descarte. */
+      discarding = true
       setEditable(false)
       discardButtons.forEach(function (one) {
         busy(one, true)
@@ -346,6 +349,7 @@
         .then(function () {
           /* Com sucesso a página recarrega; na recusa, os botões voltam. */
           if (!leaving) {
+            discarding = false
             setEditable(true)
             discardButtons.forEach(function (one) {
               busy(one, false)
@@ -468,14 +472,14 @@
     show(current - 1)
   })
   finder.querySelector('[data-substituir]').addEventListener('click', function () {
-    if (current < 0 || blocked) return
+    if (current < 0 || blocked || discarding) return
     var match = matches[current]
     replaceIn(match.element, match.index, match.length)
     find(current)
     if (matches.length) show(current)
   })
   replaceAllButton.addEventListener('click', function () {
-    if (!matches.length || blocked) return
+    if (!matches.length || blocked || discarding) return
     /* De trás para a frente, para os índices do mesmo trecho continuarem valendo. */
     for (var i = matches.length - 1; i >= 0; i--) {
       replaceIn(matches[i].element, matches[i].index, matches[i].length)
