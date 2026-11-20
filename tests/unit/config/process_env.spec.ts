@@ -74,3 +74,26 @@ test.group('worker', () => {
     assert.doesNotThrow(() => assertProcessEnv('worker', { NODE_ENV: 'production', ...worker }))
   })
 })
+
+test.group('entrada de desenvolvimento (ADR 0011)', () => {
+  test('DEV_LOGIN=true em produção é erro de boot; fora dela, ou desligada, passa', ({
+    assert,
+  }) => {
+    assert.deepEqual(
+      processEnvProblems('web', { NODE_ENV: 'production', ...google, DEV_LOGIN: true }),
+      ['DEV_LOGIN não pode estar ligada em produção (ADR 0011)']
+    )
+    assert.deepEqual(
+      processEnvProblems('web', { NODE_ENV: 'production', ...google, DEV_LOGIN: false }),
+      []
+    )
+    assert.deepEqual(
+      processEnvProblems('web', { NODE_ENV: 'development', ...google, DEV_LOGIN: true }),
+      []
+    )
+    assert.deepEqual(
+      processEnvProblems('worker', { NODE_ENV: 'production', ...worker, DEV_LOGIN: true }),
+      ['DEV_LOGIN não pode estar ligada em produção (ADR 0011)']
+    )
+  })
+})

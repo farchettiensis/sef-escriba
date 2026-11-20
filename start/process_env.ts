@@ -55,6 +55,11 @@ export function processEnvProblems(role: ProcessRole, values: Values): string[] 
     if (present(values, name)) problems.push(`${name} não pode estar no ${role} (C29)`)
   }
 
+  /* ADR 0011: a entrada sem Google abriria qualquer conta. Em produção, nunca. */
+  if (production && values.DEV_LOGIN === true) {
+    problems.push('DEV_LOGIN não pode estar ligada em produção (ADR 0011)')
+  }
+
   if (role === 'web') {
     require('APP_KEY')
     require('GOOGLE_CLIENT_ID')

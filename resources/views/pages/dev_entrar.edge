@@ -1,0 +1,62 @@
+@layout.base({ title: 'Entrada de desenvolvimento', styles: ['telas'] })
+  <main class="pagina">
+    <div class="cabecalho-pagina">
+      <div>
+        <h1>Entrada de desenvolvimento</h1>
+        <p>Só em desenvolvimento (ADR 0011): entra como uma pessoa cadastrada, sem Google. Esta página não existe em produção.</p>
+      </div>
+    </div>
+
+    @if(error)
+      <div class="aviso aviso-erro" role="alert"><p>{{ error }}</p></div>
+    @end
+
+    <div class="tabela-responsiva">
+      <table class="tabela">
+        <thead>
+          <tr><th>Pessoa</th><th>Papel</th><th class="acoes"><span class="sr-only">Ação</span></th></tr>
+        </thead>
+        <tbody>
+          @each(user in users)
+            <tr>
+              <td>
+                {{ user.name || user.email }}
+                @if(user.name)
+                  <small class="fraco">{{ user.email }}</small>
+                @end
+              </td>
+              <td>{{ user.role }}</td>
+              <td class="acoes">
+                @if(user.id === current)
+                  <a class="botao botao-secundario botao-pequeno" href="/">Você já está aqui</a>
+                @else
+                  <form method="POST" action="/dev/entrar/{{ user.id }}">
+                    {{ csrfField() }}
+                    <button class="botao botao-primario botao-pequeno" type="submit">Entrar como</button>
+                  </form>
+                @end
+              </td>
+            </tr>
+          @end
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="secao-titulo">Criar pessoa de teste</h2>
+    <form class="form-convite" method="POST" action="/dev/entrar">
+      {{ csrfField() }}
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" required>
+      </div>
+      <div class="campo">
+        <label for="papel">Papel</label>
+        <select id="papel" name="papel">
+          <option value="leitor">leitor</option>
+          <option value="revisor">revisor</option>
+        </select>
+      </div>
+      <button class="botao botao-secundario" type="submit">Criar</button>
+    </form>
+  </main>
+@end

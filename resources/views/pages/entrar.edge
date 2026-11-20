@@ -12,4 +12,7 @@
   @!googleButton()
 
   <p class="entrada-nota">Não tem conta Google? Fale com um administrador da SEF.</p>
+  @if(devLogin)
+    <p class="entrada-nota"><a href="/dev/entrar">Entrar sem Google (só em desenvolvimento)</a></p>
+  @end
 @end

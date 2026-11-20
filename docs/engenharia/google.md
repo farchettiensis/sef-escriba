@@ -77,3 +77,11 @@ Feito em 19/11/2026 (#7). A tela do Google mostra "Escriba" no lugar do domínio
 
 Requisitos do Google: [Brand verification requirements](https://support.google.com/cloud/answer/13464321) e
 [Manage app verification](https://support.google.com/cloud/answer/15549049).
+
+## Entrar sem Google no desenvolvimento
+
+O Google recusa entrar num navegador automatizado, e ver uma tela como leitor exigiria um convite aceito. Com
+`DEV_LOGIN=true` no `.env`, `/dev/entrar` (ligada também em `/entrar`) lista as pessoas do banco local para entrar
+como uma delas, e cria pessoas de teste revisor ou leitor. Admin, só com `node ace admin <email>`. Em produção a
+página não existe, e `DEV_LOGIN=true` impede o app de subir
+([ADR 0011](../adr/0011-entrada-de-desenvolvimento.md), C33 no [modelo de ameaças](../threat-model.md)).

@@ -26,6 +26,12 @@ const env = await Env.create(new URL('../', import.meta.url), {
   // Banco
   DATABASE_URL: Env.schema.string(),
 
+  /*
+  | Entrada sem Google, só para desenvolvimento (ADR 0011). Em produção,
+  | ligada é erro de boot (start/process_env.ts).
+  */
+  DEV_LOGIN: Env.schema.boolean.optional(),
+
   // Sessão
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),
 
@@ -65,6 +71,7 @@ assertProcessEnv(currentProcessRole(), {
   GOOGLE_CLIENT_SECRET: env.get('GOOGLE_CLIENT_SECRET'),
   GROQ_API_KEY: env.get('GROQ_API_KEY'),
   S3_BUCKET: env.get('S3_BUCKET'),
+  DEV_LOGIN: env.get('DEV_LOGIN'),
 })
 
 export default env

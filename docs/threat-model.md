@@ -184,7 +184,7 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
   forjar um cookie sem a `APP_KEY`; um retorno do Google forjado (CSRF no OAuth).
 - O e-mail de um admin pré-autorizado (criado pelo comando, ainda sem `google_id`) é vinculado no primeiro login
   com Google nesse e-mail.
-- **Impedida por:** C2, C3, C4, C5, C6, C9, C11.
+- **Impedida por:** C2, C3, C4, C5, C6, C9, C11, C33.
 - **Lacuna por desenho:** sair encerra a sessão naquele navegador, mas uma cópia do cookie continua valendo até
   ficar 2 horas sem uso, porque a sessão mora no próprio cookie. Desativar a pessoa (C5) encerra todas. Aceita na
   [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md).
@@ -341,7 +341,8 @@ está em vigor.
 
 - **C1 · A área logada é um grupo de rotas com sessão e usuário ativo.** *Em vigor.*
 
-  Tudo fora de `/up`, `/entrar`, `/convite/:token`, `/auth/google/*` e `/sair` está no grupo com
+  Tudo fora de `/up`, `/entrar`, `/convite/:token`, `/auth/google/*`, `/sair` e, só no desenvolvimento,
+  `/dev/entrar` (C33) está no grupo com
   `middleware.auth()` e `middleware.activeUser()`; o painel, num subgrupo com `middleware.role(['admin'])`
   (`start/routes.ts`).
 
@@ -809,6 +810,21 @@ está em vigor.
   Para que o modelo, ou uma frase dita no áudio, altere o texto oficial.
 
   **Impede:** T2, T13.
+
+## Desenvolvimento
+
+- **C33 · Entrada sem Google só no desenvolvimento.** *Em vigor.*
+
+  `/dev/entrar` abre a sessão de uma pessoa cadastrada e ativa, sem Google, e cria pessoas de teste revisor ou
+  leitor, nunca admin (C4). Os POST passam pelo CSRF (C6) e entrar grava auditoria. As rotas só são registradas
+  com `DEV_LOGIN=true` e `NODE_ENV` diferente de `production` (`app/services/dev_login.ts`), e `DEV_LOGIN=true`
+  em produção é erro de boot (`start/process_env.ts`). Testes unitários cobrem as três travas; o teste de C12
+  declara as rotas com o motivo ([ADR 0011](adr/0011-entrada-de-desenvolvimento.md)).
+
+  Para que o atalho de desenvolvimento vire, em produção, um jeito de entrar como qualquer pessoa. Não para, por
+  desenho, quem alcança a porta do servidor de desenvolvimento, que só tem dados de teste.
+
+  **Impede:** T1, T3.
 
 # Fora do escopo
 

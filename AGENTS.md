@@ -16,6 +16,9 @@ Do mais rápido ao mais completo:
 
 Nenhuma tarefa está pronta sem o passo 2 verde.
 
+Para ver uma tela logada no navegador sem Google, em qualquer papel: `DEV_LOGIN=true` no `.env` e
+`/dev/entrar` ([ADR 0011](docs/adr/0011-entrada-de-desenvolvimento.md)).
+
 ## Regras do projeto
 
 - Node `26.12.1` em `.nvmrc`, `mise.toml` e `.tool-versions`; `engines.node >=26.0.0`.

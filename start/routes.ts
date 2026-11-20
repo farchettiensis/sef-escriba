@@ -15,6 +15,7 @@ import { UUID } from '#domain/ids'
 import env from '#start/env'
 import { storageKind } from '#config/drive'
 import { registerLocalFileRoutes } from '#services/local_files'
+import { registerDevLoginRoutes } from '#services/dev_login'
 
 const AuthController = () => import('#controllers/auth_controller')
 const ProfileController = () => import('#controllers/profile_controller')
@@ -39,6 +40,12 @@ router.get('/sobre', ({ view }) => view.render('pages/sobre'))
  * assinatura (ADR 0010, C15). Com S3, ou em produção, não existem.
  */
 registerLocalFileRoutes(router, { disk: storageKind, nodeEnv: env.get('NODE_ENV') })
+
+/*
+ * Entrada sem Google para o desenvolvimento (ADR 0011): só com DEV_LOGIN e
+ * fora da produção. Em produção, DEV_LOGIN ligada nem deixa o app subir.
+ */
+registerDevLoginRoutes(router, { nodeEnv: env.get('NODE_ENV'), flag: env.get('DEV_LOGIN') })
 
 /* Entrada */
 router.get('/entrar', [AuthController, 'showSignIn'])

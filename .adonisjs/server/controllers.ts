@@ -9,6 +9,7 @@ export const controllers = {
     Users: () => import('#controllers/admin/users_controller'),
   },
   Auth: () => import('#controllers/auth_controller'),
+  DevLogin: () => import('#controllers/dev_login_controller'),
   LocalFiles: () => import('#controllers/local_files_controller'),
   Messages: () => import('#controllers/messages_controller'),
   Profile: () => import('#controllers/profile_controller'),

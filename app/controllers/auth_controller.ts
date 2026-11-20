@@ -3,6 +3,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { GoogleOAuth } from '#services/google_oauth'
 import { resolveSignIn, type SignInFailure } from '#services/sign_in_service'
 import { findInvitationByToken } from '#services/invitation_service'
+import { devLoginEnabled } from '#services/dev_login'
+import env from '#start/env'
 
 export { profileFromAlly } from '#services/google_oauth'
 
@@ -33,6 +35,7 @@ export default class AuthController {
       ? SIGN_IN_ERRORS[reason as keyof typeof SIGN_IN_ERRORS]
       : null
     return view.render('pages/entrar', {
+      devLogin: devLoginEnabled({ nodeEnv: env.get('NODE_ENV'), flag: env.get('DEV_LOGIN') }),
       errorMessage,
       signedOut: session.flashMessages.has('saiu'),
     })

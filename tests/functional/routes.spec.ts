@@ -19,6 +19,9 @@ const PUBLIC: Record<string, string> = {
   'POST /sair': 'só `auth`: quem foi desativado também precisa conseguir sair',
   'PUT /arquivos/local/*': 'ADR 0010: o papel do S3 fora da produção; a URL assinada autoriza',
   'GET /arquivos/local/*': 'ADR 0010: o papel do S3 fora da produção; a URL assinada autoriza',
+  'GET /dev/entrar': 'ADR 0011: entrada sem Google, só com DEV_LOGIN fora da produção',
+  'POST /dev/entrar': 'ADR 0011: cria pessoa de teste, só com DEV_LOGIN fora da produção',
+  'POST /dev/entrar/:id': 'ADR 0011: entra como a pessoa, só com DEV_LOGIN fora da produção',
 }
 
 /** Rotas da área logada e os papéis que entram. `todos` é sem `role`. */
