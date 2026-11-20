@@ -4,7 +4,9 @@ const revision = vine.number({ strict: true }).withoutDecimals().min(0)
 
 /*
  * O que o editor manda (#23). `revisao` é o `draft_revision` que o editor
- * leu (C19); os trechos são só os que mudaram, por posição.
+ * leu (C19); os trechos são só os que mudaram, por posição. Um trecho vazio
+ * chega como `null` (o bodyparser converte "" e só espaços) e é aceito: é
+ * assim que o revisor tira um trecho do texto.
  */
 export const saveDraftValidator = vine.create({
   revisao: revision,
@@ -12,7 +14,7 @@ export const saveDraftValidator = vine.create({
     .array(
       vine.object({
         posicao: vine.number({ strict: true }).withoutDecimals().min(0),
-        texto: vine.string().maxLength(20_000),
+        texto: vine.string().maxLength(20_000).nullable(),
       })
     )
     .minLength(1)

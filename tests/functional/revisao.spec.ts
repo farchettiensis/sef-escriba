@@ -236,6 +236,25 @@ test.group('revisão: salvar o rascunho (C19)', () => {
     assert.notInclude(JSON.stringify(event.data), 'Kardec')
   })
 
+  test('esvaziar um trecho o grava vazio e o tira da leitura', async ({ client, assert }) => {
+    const user = await revisor()
+    const message = await makeMessage({ status: 'pronta', draft: DRAFT })
+    await open(client, user, message)
+
+    /* O bodyparser converte "" e só espaços em null; os dois valem como trecho vazio. */
+    const empty = await save(client, user, message, 0, '')
+    empty.assertStatus(200)
+    const blank = await save(client, user, message, 1, '   ')
+    blank.assertStatus(200)
+    assert.deepEqual(await draftTexts(message.id), ['Primeiro trecho.', '', 'Terceiro trecho.'])
+
+    const reading = await client.get(`/mensagens/${message.id}`).loginAs(user)
+    reading.assertStatus(200)
+    assert.include(reading.text(), 'Primeiro trecho.')
+    assert.include(reading.text(), 'Terceiro trecho.')
+    assert.equal(reading.text().match(/class="segmento"/g)?.length, 2)
+  })
+
   test('conflito: revisão antiga recebe 409 e nada é gravado por cima', async ({
     client,
     assert,

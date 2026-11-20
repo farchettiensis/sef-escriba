@@ -120,7 +120,9 @@ export default class ReviewController {
     if (!allowed) return
     const input = await this.input(ctx, saveDraftValidator)
     if (!input) return
-    const saved = await saveDraft(allowed.user, allowed.messageId, input.revisao, input.trechos)
+    /* Trecho esvaziado chega como null (bodyparser) e é gravado vazio. */
+    const changes = input.trechos.map(({ posicao, texto }) => ({ posicao, texto: texto ?? '' }))
+    const saved = await saveDraft(allowed.user, allowed.messageId, input.revisao, changes)
     return ctx.response.ok({ revisao: saved.revision, salvoAs: hourMinute(saved.savedAt) })
   }
 

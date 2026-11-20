@@ -207,7 +207,9 @@ async function draftSegments(message: Message): Promise<VersionSegment[]> {
  * admin, o rascunho atual.
  */
 export async function readingSegments(message: Message, user: User): Promise<VersionSegment[]> {
-  return seesDrafts(user) ? draftSegments(message) : approvedSegments(message)
+  const segments = seesDrafts(user) ? await draftSegments(message) : await approvedSegments(message)
+  /* Trecho esvaziado na revisão sai da leitura, como já sai das exportações. */
+  return segments.filter((segment) => segment.text.length > 0)
 }
 
 /**
