@@ -461,9 +461,9 @@ está em vigor.
   concedido e revogado pelo comando, sem ator. Envio confirmado (`message_uploaded`), sem o nome do arquivo.
   Reprocessar (`message_retried`). Revisão (`app/services/drafts.ts`): abrir (`message_review_started`), assumir
   (`message_review_taken`, com quem revisava), cada gravação do rascunho (`message_draft_saved`, com a revisão e
-  as posições), descartar (`message_draft_discarded`), concluir edição (`message_version_created`), aprovar
-  (`message_approved`) e voltar para revisão (`message_reopened`). Dados de uma pessoa removidos
-  (`user.data_removed`), só com os ids.
+  as posições), descartar (`message_draft_discarded`, com o destino que valeu, `versao` ou `transcricao`, e o número
+  da versão), concluir edição (`message_version_created`), aprovar (`message_approved`) e voltar para revisão
+  (`message_reopened`). Dados de uma pessoa removidos (`user.data_removed`), só com os ids.
 
   **Fase 1:** renomear, excluir, restaurar, excluir de vez. O registro guarda ids e o que mudou de estado, nunca o texto da mensagem.
 
@@ -667,10 +667,11 @@ está em vigor.
   a linha da mensagem (`FOR UPDATE`) e só seguem se ela está em revisão, se quem pede é quem revisa
   (`editing_by`: um revisor por vez; assumir é explícito e auditado) e se a revisão confere; cada escrita
   incrementa a revisão na mesma transação. Senão, 409 sem gravar nada, e a tela marca os trechos não salvos e
-  oferece copiá-los. "Concluir edição" grava a versão seguinte, com o instantâneo e o autor. Aprovar exige a
+  oferece copiá-los. Descartar volta à última versão ou, a pedido (#50), à transcrição automática, reconstruída do
+  bruto imutável em `engine_transcripts`; as versões e a aprovada não mudam. "Concluir edição" grava a versão seguinte, com o instantâneo e o autor. Aprovar exige a
   última versão, igual ao rascunho, e grava o vínculo e o estado na mesma transação; o texto oficial vem sempre
   da versão inteira, nunca dos segmentos em edição. Testes em `tests/functional/revisao.spec.ts`: conflito,
-  revisão assumida, versão imutável, aprovar sem versão ou com rascunho diferente, e reabrir, concluir e aprovar
+  revisão assumida, versão imutável, descartar para a transcrição sem mexer nas versões, aprovar sem versão ou com rascunho diferente, e reabrir, concluir e aprovar
   apontando para a versão nova.
 
   Para a aprovação alterada no lugar e a edição perdida sem aviso.
