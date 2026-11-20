@@ -19,7 +19,12 @@ import {
   versionByNumber,
   versionsOf,
 } from '#services/drafts'
-import { approveValidator, revisionValidator, saveDraftValidator } from '#validators/draft'
+import {
+  approveValidator,
+  discardValidator,
+  revisionValidator,
+  saveDraftValidator,
+} from '#validators/draft'
 import { clock, dateTime, hourMinute, longDate, minutes, since } from '#services/format'
 
 /*
@@ -118,13 +123,18 @@ export default class ReviewController {
     return ctx.response.ok({ revisao: saved.revision, salvoAs: hourMinute(saved.savedAt) })
   }
 
-  /** POST /mensagens/:id/rascunho/descartar */
+  /** POST /mensagens/:id/rascunho/descartar: à última versão ou, com `destino: 'transcricao'`, ao motor. */
   async discard(ctx: HttpContext) {
     const allowed = await this.authorize(ctx, 'editar')
     if (!allowed) return
-    const input = await this.input(ctx, revisionValidator)
+    const input = await this.input(ctx, discardValidator)
     if (!input) return
-    const discarded = await discardDraft(allowed.user, allowed.messageId, input.revisao)
+    const discarded = await discardDraft(
+      allowed.user,
+      allowed.messageId,
+      input.revisao,
+      input.destino
+    )
     return ctx.response.ok({ revisao: discarded.revision })
   }
 

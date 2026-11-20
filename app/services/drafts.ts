@@ -261,16 +261,31 @@ export async function saveDraft(
   })
 }
 
-/** Descartar: o rascunho volta à última versão, ou ao resultado do motor sem versão. */
-export async function discardDraft(user: User, messageId: string, revision: number) {
+/**
+ * Para onde descartar leva o rascunho: `versao` é a última versão (sem versão,
+ * o motor, como antes); `transcricao` é sempre o resultado bruto do motor, e as
+ * versões e a aprovada ficam como estão (#50).
+ */
+export type DiscardTarget = 'versao' | 'transcricao'
+
+/** Descartar: o rascunho volta à última versão ou à transcrição automática. */
+export async function discardDraft(
+  user: User,
+  messageId: string,
+  revision: number,
+  destination: DiscardTarget = 'versao'
+) {
   return db.transaction(async (trx) => {
     const message = await lockForEditing(trx, user, messageId, revision)
-    const version = await latestVersion(message.id, trx)
+    const version = destination === 'versao' ? await latestVersion(message.id, trx) : null
     const target = version ? version.segments : await engineSegments(message.id, trx)
     if (!target) {
       throw new DraftRefused(422, {
         motivo: 'sem_versao',
-        erro: 'Não há versão nem transcrição automática para onde voltar.',
+        erro:
+          destination === 'transcricao'
+            ? 'Não há transcrição automática para onde voltar.'
+            : 'Não há versão nem transcrição automática para onde voltar.',
       })
     }
     await Segment.query({ client: trx }).where('message_id', message.id).delete()
@@ -292,7 +307,12 @@ export async function discardDraft(user: User, messageId: string, revision: numb
         actorId: user.id,
         subjectType: 'message',
         subjectId: message.id,
-        data: { revision: next, toVersion: version?.number ?? null },
+        /* O destino que valeu: sem versão, `versao` também cai no motor. */
+        data: {
+          revision: next,
+          destino: version ? 'versao' : 'transcricao',
+          toVersion: version?.number ?? null,
+        },
       },
       trx
     )

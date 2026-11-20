@@ -309,18 +309,36 @@
     })
   }
 
-  /* Descartar não grava o que está na tela: espera só a gravação em curso. */
-  var discardButton = root.querySelector('[data-descartar]')
-  discardButton.addEventListener('click', function () {
-    clearTimeout(timer)
-    busy(discardButton, true)
-    Promise.resolve(inFlight)
-      .catch(function () {})
-      .then(function () {
-        return act(discardButton, '/rascunho/descartar', function () {
-          return { revisao: revision }
-        })
+  /*
+    Descartar não grava o que está na tela: espera só a gravação em curso.
+    data-destino diz para onde o rascunho volta ("versao" ou "transcricao");
+    sem ele, o servidor volta à última versão (ou ao motor, sem versão).
+  */
+  var discardButtons = Array.prototype.slice.call(root.querySelectorAll('[data-descartar]'))
+  discardButtons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      clearTimeout(timer)
+      discardButtons.forEach(function (one) {
+        busy(one, true)
       })
+      Promise.resolve(inFlight)
+        .catch(function () {})
+        .then(function () {
+          return act(button, '/rascunho/descartar', function () {
+            var body = { revisao: revision }
+            if (button.dataset.destino) body.destino = button.dataset.destino
+            return body
+          })
+        })
+        .then(function () {
+          /* Com sucesso a página recarrega; na recusa, os botões voltam. */
+          if (!leaving) {
+            discardButtons.forEach(function (one) {
+              busy(one, false)
+            })
+          }
+        })
+    })
   })
 
   /* ---------- Localizar e substituir ---------- */

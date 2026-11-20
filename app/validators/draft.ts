@@ -21,6 +21,12 @@ export const saveDraftValidator = vine.create({
 
 export const revisionValidator = vine.create({ revisao: revision })
 
+/* Descartar (#50): sem destino, volta à última versão, como antes. */
+export const discardValidator = vine.create({
+  revisao: revision,
+  destino: vine.enum(['versao', 'transcricao'] as const).optional(),
+})
+
 export const approveValidator = vine.create({
   revisao: revision,
   versao: vine.number({ strict: true }).withoutDecimals().min(1),
