@@ -599,7 +599,8 @@ está em vigor.
     revisão, nenhum job escreve no texto.
   - O resultado bruto do motor é gravado uma vez, imutável, antes de virar segmentos; repetir a etapa reaproveita o
     bruto em vez de chamar a Groq de novo. A transcrição entra na fila na mesma transação que grava o convertido.
-  - Tentativas limitadas (3, com espera crescente); erro 4xx do fornecedor não se repete (o 429 se repete, com espera).
+  - Tentativas limitadas (3 no preparo; 5 na transcrição, espaçadas para passar da virada da hora do limite da Groq);
+    erro 4xx do fornecedor não se repete (o 429 se repete, com espera).
     Resposta fora do esquema também não: a etapa vai para `falhou`.
   - Uma mensagem em `processando` sem progresso por 2 horas vai para `falhou` com o motivo, e "tentar de novo"
     reaparece. Uma em `enviada` parada há 10 minutos volta para a fila; a deduplicação impede um segundo job.

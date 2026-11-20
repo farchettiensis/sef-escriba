@@ -8,9 +8,12 @@ A transcrição primária ([ADR 0001](../adr/0001-fornecedores-e-dados.md), B7, 
 - Organização **SEF Escriba** no [console da Groq](https://console.groq.com), separada da conta pessoal de quem a
   criou. Projeto `Default Project`.
 - Plano gratuito, **sem forma de pagamento cadastrada**: a Groq não cobra nada, e os limites de uso do plano fazem o
-  papel de teto de gasto (C22). O limite do `whisper-large-v3` na organização está em Settings → Limits. Quando ele
-  é atingido, a Groq responde 429 e o job tenta de novo com espera; esgotadas as tentativas, a mensagem vai para
-  `falhou` e "tentar de novo" reaparece.
+  papel de teto de gasto (C22). Para o `whisper-large-v3`, em Settings → Limits, em 2026-11-19: 20 pedidos por
+  minuto, 2 mil por dia, **7.200 segundos de áudio por hora e 28.800 por dia** (2 e 8 horas de áudio).
+- Uma semana normal (umas 8 mensagens) fica longe disso. Um lote do acervo antigo passa das 2 horas por hora: a Groq
+  responde 429, e o job espera 6, 12, 24 e 40 minutos entre as tentativas (`app/jobs/transcribe.ts`), o que sempre
+  passa da virada da hora. O limite do dia não vira em tempo: as mensagens além das 8 horas vão para `falhou`, e
+  "tentar de novo" no dia seguinte resolve. Mandar o acervo antigo em lotes de até umas 8 horas por dia.
 - Se um dia a conta passar para o plano Developer (pago), no mesmo dia: Settings → Billing → Limits, um limite mensal
   em dólares com alertas em 50%, 75% e 90%. Atingido o limite, a Groq recusa os pedidos até o dia 1º do mês seguinte.
   Atualizar C22 e esta página.

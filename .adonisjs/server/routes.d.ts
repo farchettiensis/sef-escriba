@@ -16,6 +16,7 @@ export type ScannedRoutes = {
     'uploads.show': { paramsTuple?: []; params?: {} }
     'uploads.store': { paramsTuple?: []; params?: {} }
     'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.index': { paramsTuple?: []; params?: {} }
     'admin_invitations.store': { paramsTuple?: []; params?: {} }
     'admin_invitations.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -55,6 +56,7 @@ export type ScannedRoutes = {
     'profile.update': { paramsTuple?: []; params?: {} }
     'uploads.store': { paramsTuple?: []; params?: {} }
     'uploads.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'messages.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.store': { paramsTuple?: []; params?: {} }
     'admin_invitations.revoke': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin_invitations.reissue': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
