@@ -16,7 +16,7 @@ fornecedor que os recebe precisa estar escrito, com o que recebe e em que condi�
 | **AWS (S3, `sa-east-1`)** | Os áudios originais e as exportações | Fase 0 (bucket), Fase 1 (áudios) | Armazenamento; não há modelo |
 | **Google** | O login: o Google sabe que a pessoa entrou no Escriba. O Escriba recebe nome, e-mail e foto | Fase 0 | Não se aplica |
 | **GitHub** | O código. Nenhum dado de produção | Fase 0 | Não se aplica |
-| **Groq** | O áudio (convertido) e o glossário, para a transcrição primária | Fase 1 | Pela API, não usa os dados para treinar modelos |
+| **Groq** | O áudio (convertido) e o glossário, para a transcrição primária | Fase 1 | Pela API, não usa os dados para treinar modelos. Retenção zero ligada na organização em 2026-11-19: não guarda entradas nem saídas ([groq.md](../engenharia/groq.md)) |
 | **Anthropic** | O texto das transcrições e o glossário, para a reconciliação | Fase 3 | Pela API, não usa os dados para treinar modelos |
 | **Motor secundário** (escolhido no teste da Fase 2) | O áudio (convertido), para a segunda transcrição e a diarização | Fase 3 | Condição de escolha: pela API, não treina com os dados |
 | **Resend** | E-mail e link dos convites | Fase 4, quando houver domínio | Não se aplica |

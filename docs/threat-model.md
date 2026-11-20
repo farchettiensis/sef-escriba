@@ -77,8 +77,8 @@ Perguntas em aberto:
   entra na Fase 1.
 - Quem tem acesso ao projeto do Railway, à conta AWS, ao projeto Google Cloud e ao repositório, e todos usam
   verificação em duas etapas?
-- O que a Groq guarda de um áudio enviado pela API, e por quanto tempo? Conferir nos termos em vigor antes de
-  ligar a Fase 1 ([ADR 0001](adr/0001-fornecedores-e-dados.md)).
+- ~~O que a Groq guarda de um áudio enviado pela API, e por quanto tempo?~~ Nada: a retenção zero está ligada na
+  organização desde 2026-11-19 ([groq.md](engenharia/groq.md)). Sem ela, até 30 dias.
 - ~~Qual a base legal da SEF para tratar o dado sensível (convicção religiosa) de médiuns e doutrinadores?~~ O
   consentimento específico de cada participante, colhido pela SEF (LGPD, art. 11, I), como diz a política de
   privacidade em `/privacidade`.
@@ -258,11 +258,12 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
 
 **Média** · B4, B5, B7 · Divulgação de informação · sem atacante · A1, A4
 
-- Um áudio apagado continua como versão anterior no bucket (o versionamento está ligado), nos backups do Railway, na
-  Groq, nos logs. Uma pessoa removida continua na auditoria.
+- Um áudio apagado continua como versão anterior no bucket (o versionamento está ligado), nos backups do Railway,
+  nos logs. Uma pessoa removida continua na auditoria.
 - Vira problema num pedido de exclusão pela LGPD, ou num vazamento de cópia esquecida.
 - **Impedida por:** C23, C24.
-- **Lacuna por desenho:** o que a Groq e a Anthropic guardam depois do envio, nos termos delas; os backups do
+- **Lacuna por desenho:** o que a Anthropic guarda depois do envio, nos termos dela (a Groq, com retenção zero, não
+  guarda nada); os backups do
   Railway até expirarem; a auditoria guarda o id de quem agiu e, nos convites, o e-mail convidado. Aceitas na
   [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md).
 
@@ -657,7 +658,7 @@ está em vigor.
 
   **Impede:** T12, T13.
 
-- **C22 · Limites de gasto.** *Em vigor, menos o limite no painel da Groq, que espera a chave.*
+- **C22 · Limites de gasto.** *Em vigor.*
 
   - Envios: 15 arquivos por pessoa por dia (C9), contados quando o pedido passa na validação, numa janela de 24 h
     (`start/limiter.ts`). Uma reunião rende uns 8 áudios; o acervo antigo entra em lotes.
@@ -665,8 +666,9 @@ está em vigor.
   - "Tentar de novo" e "reprocessar": 5 por mensagem por dia, contados em `attempts_today` com o dia de
     `America/Sao_Paulo` em `attempts_on`, num único UPDATE condicional (`app/services/retry.ts`).
   - Worker com concorrência 1 e tentativas limitadas (C18).
-  - Orçamentos com alerta: AWS (US$ 5, em vigor, `docs/engenharia/aws.md`); limite de gasto no painel da Groq, quando
-    a chave existir.
+  - Orçamentos com alerta: AWS (US$ 5, `docs/engenharia/aws.md`). Groq no plano gratuito, sem forma de pagamento: não
+    cobra, e o limite de uso do plano é o teto (`docs/engenharia/groq.md`). Passando para o plano pago, limite mensal
+    no painel no mesmo dia.
 
   Para envio em laço, etapa que repete sem fim e conta que cresce sem ninguém ver.
 
