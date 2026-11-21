@@ -7,10 +7,74 @@
       <header class="leitura-cabecalho">
         <p class="data"><a href="/">Acervo</a> / {{ longDate(meetingDay(meeting)) }}</p>
         <h1>{{ message.title }}</h1>
-        @if(seesDrafts)
-          <p class="arquivo-original">{{ message.originalFilename }}</p>
-        @end
         <p><span class="estado {{ status.css }}">{{ status.label }}</span></p>
+        <div class="acoes-leitura" role="group" aria-label="Ações da mensagem">
+          @if(canReview)
+            <a class="botao botao-primario" href="/mensagens/{{ message.id }}/revisao">Editar transcrição</a>
+          @end
+          @if(canDownload)
+            <a class="botao botao-discreto" href="/mensagens/{{ message.id }}/audio/original">Baixar o áudio original</a>
+          @end
+          @if(can(auth.user, 'renomear'))
+            <a class="botao botao-discreto" href="/mensagens/{{ message.id }}/renomear">Renomear</a>
+          @end
+          @if(can(auth.user, 'excluir'))
+            @!confirmacao({
+              action: '/mensagens/' + message.id + '/excluir',
+              label: 'Mover para a lixeira',
+              question: 'Mover esta mensagem para a lixeira?',
+              target: message.title,
+              consequence: 'A mensagem sai do acervo. Um administrador pode restaurá-la pela Lixeira.',
+              triggerClass: 'botao botao-discreto acao-lixeira'
+            })
+          @end
+        </div>
+
+        @if(exporting.canExport)
+          <details class="exportacao-leitura" data-exportacao>
+            <summary>Exportar texto (DOCX, TXT, SRT)</summary>
+            {{-- C13, C25: cada formato tem sua rota, e o servidor verifica a versão escolhida. --}}
+            <form class="menu-exportar" method="GET" action="/mensagens/{{ message.id }}/exportar.docx">
+              @if(exporting.draft === 'sempre')
+                <input type="hidden" name="rascunho" value="1">
+                <p><strong>Rascunho em revisão.</strong> Ainda não há versão aprovada.</p>
+              @elseif(exporting.draft === 'opcional')
+                <label class="opcao-versao">
+                  Versão para exportar
+                  <select name="rascunho">
+                    <option value="0">Versão aprovada</option>
+                    <option value="1">Rascunho em revisão</option>
+                  </select>
+                </label>
+              @else
+                <p><strong>Versão aprovada</strong></p>
+              @end
+              <label class="opcao"><input type="checkbox" name="tempo" value="1"> Incluir marcação de tempo no DOCX e TXT</label>
+              <div class="formatos-exportacao" role="group" aria-label="Formato para baixar">
+                <button class="botao botao-secundario" type="submit">Word (DOCX)</button>
+                <button class="botao botao-secundario" type="submit" formaction="/mensagens/{{ message.id }}/exportar.txt">Texto (TXT)</button>
+                <button class="botao botao-secundario" type="submit" formaction="/mensagens/{{ message.id }}/exportar.srt">Legendas (SRT)</button>
+              </div>
+              <p class="ajuda">O SRT sempre inclui marcação de tempo.</p>
+            </form>
+          </details>
+        @end
+
+        <details class="ficha-leitura">
+          <summary>Sobre a mensagem</summary>
+          <dl>
+            @if(seesDrafts)
+              <div><dt>Arquivo original</dt><dd>{{ message.originalFilename }}</dd></div>
+            @end
+            @if(message.durationMs)
+              <div><dt>Duração</dt><dd>{{ minutes(message.durationMs) }}</dd></div>
+            @end
+            @if(uploader)
+              <div><dt>Enviada por</dt><dd>{{ uploader.name || uploader.email }}, em {{ fullDate(message.createdAt) }}</dd></div>
+            @end
+            <div><dt>Reunião</dt><dd>{{ meetingDay(meeting).toFormat('dd/MM/yyyy') }}</dd></div>
+          </dl>
+        </details>
       </header>
 
       @if(status.pending)
@@ -98,63 +162,13 @@
         </div>
       @end
     </article>
-
-    <aside class="ficha" aria-label="Sobre a mensagem">
-      <dl>
-        <div><dt>Reunião</dt><dd>{{ meetingDay(meeting).toFormat('dd/MM/yyyy') }}</dd></div>
-        @if(message.durationMs)
-          <div><dt>Duração</dt><dd>{{ minutes(message.durationMs) }}</dd></div>
-        @end
-        @if(uploader)
-          <div><dt>Enviada por</dt><dd>{{ uploader.name || uploader.email }}, em {{ fullDate(message.createdAt) }}</dd></div>
-        @end
-      </dl>
-      <div class="acoes-ficha">
-        @if(can(auth.user, 'renomear'))
-          <a class="botao botao-secundario" href="/mensagens/{{ message.id }}/renomear">Renomear</a>
-          <form method="POST" action="/mensagens/{{ message.id }}/excluir" data-confirmar="Mover esta mensagem para a lixeira? Ela sai do acervo. Um administrador poderá restaurá-la.">
-            {{ csrfField() }}<button class="botao botao-discreto" type="submit">Excluir mensagem</button>
-          </form>
-        @end
-        @if(canReview)
-          {{-- #23: o revisor chega à revisão pela leitura (e pelo acervo, nas que esperam revisão). --}}
-          <a class="botao botao-secundario" href="/mensagens/{{ message.id }}/revisao">Revisar</a>
-        @end
-        @if(exporting.canExport)
-          <button class="botao botao-secundario" type="button" aria-expanded="false" aria-controls="menu-exportar" data-abrir-exportar>Exportar texto</button>
-        @end
-        @if(canDownload)
-          <a class="botao botao-discreto" href="/mensagens/{{ message.id }}/audio/original">Baixar o áudio original</a>
-        @end
-      </div>
-
-      @if(exporting.canExport)
-        {{-- C13, C25: o servidor escolhe o texto; o leitor nunca recebe o rascunho. O JS troca o formato na action. --}}
-        <form class="menu-exportar" id="menu-exportar" method="get" action="/mensagens/{{ message.id }}/exportar.docx" data-exportar="/mensagens/{{ message.id }}/exportar" hidden>
-          <fieldset>
-            <legend>Formato</legend>
-            <label class="formato"><input type="radio" name="formato" value="docx" checked> DOCX</label>
-            <label class="formato"><input type="radio" name="formato" value="txt"> TXT</label>
-            <label class="formato"><input type="radio" name="formato" value="srt"> SRT</label>
-          </fieldset>
-          <label class="opcao"><input type="checkbox" name="tempo" value="1" data-tempo> Com marcação de tempo</label>
-          @if(exporting.draft === 'sempre')
-            <input type="hidden" name="rascunho" value="1">
-            <p class="ajuda">Ainda não há versão aprovada: o arquivo sai com o rascunho.</p>
-          @elseif(exporting.draft === 'opcional')
-            <label class="opcao"><input type="checkbox" name="rascunho" value="1"> O rascunho em revisão, não a versão aprovada</label>
-          @end
-          <button class="botao botao-primario botao-pequeno" type="submit" data-baixar>Baixar DOCX</button>
-        </form>
-      @end
-    </aside>
   </div>
 
   @if(message.convertedKey)
     @!player({ message, clock })
   @end
 
-  <script src="/js/admin.js" defer></script>
+  <script src="/js/confirmacao.js" defer></script>
   <script src="/js/player.js" defer></script>
   <script src="/js/csrf.js" defer></script>
   <script src="/js/situacao.js" defer></script>

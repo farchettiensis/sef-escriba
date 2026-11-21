@@ -95,10 +95,14 @@
                         </form>
                       @end
                       @if(row.canRevoke)
-                        <form method="POST" action="/admin/convites/{{ row.id }}/revogar" data-confirmar="Revogar o convite de {{ row.email }}? O link deixa de funcionar.">
-                          {{ csrfField() }}
-                          <button class="botao botao-discreto botao-pequeno" type="submit">Revogar</button>
-                        </form>
+                        @!confirmacao({
+                          action: "/admin/convites/" + row.id + "/revogar",
+                          label: 'Revogar convite',
+                          question: 'Revogar este convite?',
+                          target: row.email,
+                          consequence: 'O link deixa de funcionar.',
+                          triggerClass: 'botao botao-discreto botao-pequeno'
+                        })
                       @end
                     </div>
                   </td>
@@ -110,5 +114,6 @@
       @end
     </section>
   </div>
+  <script src="/js/confirmacao.js" defer></script>
   <script src="/js/admin.js" defer></script>
 @end

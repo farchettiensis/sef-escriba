@@ -21,9 +21,14 @@
                   <form method="POST" action="/admin/lixeira/{{ row.message.id }}/restaurar">
                     {{ csrfField() }}<button class="botao botao-discreto botao-pequeno" type="submit">Restaurar</button>
                   </form>
-                  <form method="POST" action="/admin/lixeira/{{ row.message.id }}/excluir-de-vez" data-confirmar="Excluir de vez esta mensagem? O texto, as versões e os áudios serão apagados. Não há como desfazer pelo Escriba. As versões anteriores dos áudios expiram no S3 após 30 dias. A auditoria guarda só identificadores.">
-                    {{ csrfField() }}<button class="botao botao-discreto botao-pequeno" type="submit">Excluir de vez</button>
-                  </form>
+                  @!confirmacao({
+                    action: "/admin/lixeira/" + row.message.id + "/excluir-de-vez",
+                    label: 'Excluir de vez',
+                    question: 'Excluir de vez esta mensagem?',
+                    target: row.message.title,
+                    consequence: 'O texto, as versões e os áudios serão apagados. A exclusão é definitiva. As versões anteriores dos áudios expiram no S3 após 30 dias. A auditoria guarda só identificadores.',
+                    triggerClass: 'botao botao-discreto botao-pequeno'
+                  })
                 </div></td>
               </tr>
             @end
@@ -34,5 +39,5 @@
       <section class="vazio"><h2>A lixeira está vazia</h2><p>Quando um revisor exclui uma mensagem, ela fica aqui até um administrador restaurar ou excluir de vez.</p></section>
     @end
   </div>
-  <script src="/js/admin.js" defer></script>
+  <script src="/js/confirmacao.js" defer></script>
 @end

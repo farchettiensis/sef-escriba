@@ -866,18 +866,19 @@ test.group('revisão: caminhos até ela', () => {
   }) => {
     const message = await makeMessage({ status: 'aprovada', draft: DRAFT, approved: DRAFT })
     const review = await client.get(`/mensagens/${message.id}`).loginAs(await revisor())
-    assert.include(review.text(), `href="/mensagens/${message.id}/revisao"`)
+    assert.include(review.text(), `href="/mensagens/${message.id}/revisao">Editar transcrição</a>`)
     const read = await client.get(`/mensagens/${message.id}`).loginAs(await leitor())
     assert.notInclude(read.text(), '/revisao')
   })
 
-  test('no acervo, a pronta e a em revisão abrem a revisão para o revisor', async ({
+  test('no acervo, a pronta oferece leitura e atalho para a revisão', async ({
     client,
     assert,
   }) => {
     const ready = await makeMessage({ status: 'pronta', draft: DRAFT })
     const approved = await makeMessage({ status: 'aprovada', draft: DRAFT, approved: DRAFT })
     const page = await client.get('/').loginAs(await revisor())
+    assert.include(page.text(), `href="/mensagens/${ready.id}"`)
     assert.include(page.text(), `href="/mensagens/${ready.id}/revisao"`)
     assert.include(page.text(), `href="/mensagens/${approved.id}"`)
     assert.notInclude(page.text(), `href="/mensagens/${approved.id}/revisao"`)

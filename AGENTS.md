@@ -2,7 +2,8 @@
 
 App de transcrição, revisão e acervo das mensagens mediúnicas da SEF.
 O produto, os papéis e as fases: `docs/produto.md`. Decisões: `docs/adr/`. Ameaças e controles:
-`docs/threat-model.md` (cite os IDs nas PRs que cruzam uma fronteira).
+`docs/threat-model.md` (cite os IDs nas PRs que cruzam uma fronteira). Para implementar ou revisar interfaces, consulte
+o [guia de design](DESIGN.md).
 
 ## Verificação
 

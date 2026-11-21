@@ -342,7 +342,8 @@ test.group('admin: pessoas', () => {
 
     assert.include(page.text(), `/admin/usuarios/${disabled.id}/remover-dados`)
     assert.notInclude(page.text(), `/admin/usuarios/${active.id}/remover-dados`)
-    page.assertTextIncludes('Remover os dados de Maria Silva?')
+    page.assertTextIncludes('Remover os dados desta pessoa?')
+    page.assertTextIncludes('class="confirmacao-alvo">Maria Silva</p>')
   })
 
   test('depois da remoção, não se reativa nem muda o papel → 409', async ({ client, assert }) => {

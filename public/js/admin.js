@@ -1,4 +1,4 @@
-/* Painel de admin: copiar link, confirmar ações, salvar papel ao escolher. */
+/* Painel de admin: copiar link e salvar papel ao escolher. */
 document.addEventListener('click', function (event) {
   var copy = event.target.closest('[data-copiar]')
   if (copy) {
@@ -11,11 +11,6 @@ document.addEventListener('click', function (event) {
       }, 2000)
     })
   }
-})
-
-document.addEventListener('submit', function (event) {
-  var message = event.target.dataset.confirmar
-  if (message && !window.confirm(message)) event.preventDefault()
 })
 
 document.addEventListener('change', function (event) {

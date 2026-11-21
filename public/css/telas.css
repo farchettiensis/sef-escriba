@@ -84,14 +84,19 @@
 
 .mensagem {
   display: grid;
-  grid-template-columns: minmax(12rem, 2fr) minmax(10rem, 1.4fr) minmax(8rem, 1fr) 4.5rem 16rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(9rem, 1fr) auto minmax(8rem, auto);
   gap: 1rem;
   align-items: center;
   padding: 0.85rem 0;
   border-bottom: 1px solid var(--linha);
 }
 
+.mensagem:has(.renomear-linha) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(9rem, 1fr) auto minmax(8rem, auto) auto;
+}
+
 .mensagem-titulo {
+  overflow-wrap: anywhere;
   font-family: var(--serifa);
   font-size: var(--t-base);
   color: var(--tinta);
@@ -127,6 +132,32 @@
 
 .mensagem .estado {
   justify-self: start;
+}
+
+.mensagem .renomear-linha {
+  justify-self: end;
+  font-size: var(--t-sm);
+}
+
+.form-renomear-linha {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio-painel);
+  background: var(--folha);
+}
+
+.form-renomear-linha .campo {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.form-renomear-linha .aviso {
+  flex-basis: 100%;
 }
 
 .resultado-resumo {
@@ -347,14 +378,11 @@
 /* ---------- leitura ---------- */
 
 .leitura {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 17rem;
-  gap: clamp(2rem, 5vw, 4rem);
-  align-items: start;
+  max-width: 54rem;
 }
 
 .leitura-cabecalho {
-  margin-bottom: 2rem;
+  margin-bottom: 1.25rem;
   display: grid;
   gap: 0.5rem;
 }
@@ -365,6 +393,7 @@
 }
 
 .leitura-cabecalho h1 {
+  overflow-wrap: anywhere;
   font-size: var(--t-2xl);
   line-height: 1.12;
 }
@@ -418,6 +447,57 @@
   justify-content: flex-start;
 }
 
+.acoes-leitura,
+.formatos-exportacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+}
+
+.acoes-leitura .botao {
+  padding-inline: 0.65rem;
+  font-size: var(--t-sm);
+  white-space: normal;
+}
+
+.acoes-leitura .acao-lixeira {
+  color: var(--vermelho);
+}
+
+.acoes-leitura .acao-lixeira:hover {
+  background: var(--vermelho-fundo);
+}
+
+.ficha-leitura,
+.exportacao-leitura {
+  font-size: var(--t-sm);
+}
+
+.ficha-leitura summary,
+.exportacao-leitura summary {
+  width: fit-content;
+  padding-block: 0.55rem;
+  cursor: pointer;
+  color: var(--azul);
+}
+
+.ficha-leitura dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 0.5rem;
+}
+
+.ficha-leitura dt {
+  color: var(--tinta-fraca);
+}
+
+.ficha-leitura dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .menu-exportar {
   border: 1px solid var(--linha);
   border-radius: var(--raio-painel);
@@ -427,43 +507,10 @@
   gap: 0.75rem;
 }
 
-.menu-exportar fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.menu-exportar legend {
-  font-size: var(--t-xs);
-  color: var(--tinta-fraca);
-  margin-bottom: 0.35rem;
-}
-
-.formato {
-  border: 1px solid var(--linha-controle);
-  border-radius: var(--raio-campo);
-  padding: 0.2rem 0.6rem;
-  font-size: var(--t-sm);
-  cursor: pointer;
-}
-
-.formato:has(input:checked) {
-  background: var(--azul-fundo);
-  border-color: var(--azul);
-  color: var(--azul);
-}
-
-.formato input {
-  position: absolute;
-  opacity: 0;
-}
-
-/* O rádio é invisível: o foco aparece no rótulo. */
-.formato:has(input:focus-visible) {
-  box-shadow: var(--foco);
+.menu-exportar .opcao-versao {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 20rem;
 }
 
 .menu-exportar .ajuda {
@@ -1067,10 +1114,6 @@
     max-height: none;
   }
 
-  .leitura {
-    grid-template-columns: 1fr;
-  }
-
   .ficha {
     position: static;
     border-top: 1px solid var(--linha);
@@ -1115,8 +1158,9 @@
 }
 
 @media (max-width: 52rem) {
-  .mensagem {
-    grid-template-columns: 1fr auto;
+  .mensagem,
+  .mensagem:has(.renomear-linha) {
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.35rem 1rem;
   }
 
@@ -1135,7 +1179,11 @@
   }
 
   .mensagem .estado {
-    grid-column: 1 / -1;
+    grid-column: 1;
+  }
+
+  .mensagem .renomear-linha {
+    grid-column: 2;
   }
 
   .arquivo {
@@ -1412,11 +1460,6 @@
   font-size: var(--t-xs);
 }
 
-.leitura-cabecalho .arquivo-original {
-  color: var(--tinta-fraca);
-  font-size: var(--t-sm);
-}
-
 /* O player fixo não cobre o fim do texto. */
 .com-player .pagina {
   padding-bottom: 7rem;
@@ -1512,4 +1555,37 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* Confirmações de lixeira e administração. */
+.confirmacao {
+  width: min(31rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.5rem;
+  color: var(--tinta);
+  background: var(--folha);
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--raio-painel);
+  overflow-wrap: anywhere;
+}
+
+.confirmacao::backdrop {
+  background: rgb(0 0 0 / 0.55);
+}
+
+.confirmacao h2 {
+  margin-bottom: 0.75rem;
+  font-size: var(--t-lg);
+}
+
+.confirmacao-alvo {
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+
+.confirmacao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
 }

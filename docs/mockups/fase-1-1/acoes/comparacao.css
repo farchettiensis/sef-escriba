@@ -1,0 +1,30 @@
+:root { scroll-padding-top: 1rem; }
+main > section { margin-bottom: 4rem; }
+main > p, main li { margin-block: 0.8rem; }
+section h2 { border-bottom: 1px solid var(--linha-controle); padding-bottom: 0.5rem; }
+.amostra-lista { list-style: none; padding: 0; }
+.amostra-lista li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.5rem 1rem;
+  align-items: start;
+  border-bottom: 1px solid var(--linha);
+  padding: 0.65rem 0;
+}
+.amostra-lista input { min-width: 0; width: 100%; }
+article { max-width: 55rem; }
+article h1 { margin-block: 0.4rem; }
+article p { margin-block: 0.55rem; }
+.data { color: var(--tinta-suave); font-size: var(--t-sm); }
+.comandos { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+article details, .principal { margin-top: 0.4rem; }
+summary { cursor: pointer; color: var(--azul); padding-block: 0.5rem; }
+.opcoes { background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio-painel); padding: 1rem; }
+.opcoes label { display: block; margin-bottom: 0.5rem; }
+@media (max-width: 52rem) {
+  .amostra-lista li { grid-template-columns: minmax(0, 1fr) auto; }
+  .amostra-lista li > a { grid-column: 1 / -1; }
+  .amostra-lista li > details { justify-self: end; }
+  .amostra-lista li:has(details[open]) details { grid-column: 1 / -1; justify-self: stretch; }
+  .comandos .botao { padding-inline: 0.55rem; font-size: var(--t-sm); }
+}

@@ -21,11 +21,14 @@ export default class MessageManagementController {
 
   async rename({ auth, params, request, response, session, view }: HttpContext) {
     const input = { title: request.input('titulo'), date: request.input('dataReuniao') }
+    const titleOnly = request.input('somenteTitulo') === true
+    const user = auth.getUserOrFail()
     try {
-      await manageMessage(auth.getUserOrFail(), params.id, 'renomear', input)
+      await manageMessage(user, params.id, 'renomear', titleOnly ? { title: input.title } : input)
     } catch (error) {
       if (!(error instanceof Exception) || error.status !== 422) throw error
-      const message = await findReadableOrFail(auth.getUserOrFail(), params.id)
+      if (titleOnly) return response.unprocessableEntity({ erro: error.message })
+      const message = await findReadableOrFail(user, params.id)
       return response.status(422).send(
         await view.render('pages/renomear', {
           message,
@@ -36,6 +39,7 @@ export default class MessageManagementController {
         })
       )
     }
+    if (titleOnly) return response.ok({ titulo: input.title.trim() })
     session.flash('aviso', 'Título e data da reunião atualizados.')
     return response.redirect(`/mensagens/${params.id}`)
   }

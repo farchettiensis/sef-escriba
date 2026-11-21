@@ -1,0 +1,13 @@
+<form method="POST" action="{{ action }}" data-confirmacao>
+  {{ csrfField() }}
+  <button class="{{ triggerClass }}" type="button" aria-haspopup="dialog" data-abrir-confirmacao hidden>{{ label }}</button>
+  <dialog class="confirmacao" aria-labelledby="{{ action }}-pergunta" aria-describedby="{{ action }}-alvo {{ action }}-efeito">
+    <h2 id="{{ action }}-pergunta">{{ question }}</h2>
+    <p id="{{ action }}-alvo" class="confirmacao-alvo">{{ target }}</p>
+    <p id="{{ action }}-efeito">{{ consequence }}</p>
+    <div class="confirmacao-acoes">
+      <button class="botao botao-secundario" type="button" data-cancelar-confirmacao autofocus>Cancelar</button>
+      <button class="botao botao-perigo" type="submit">{{ label }}</button>
+    </div>
+  </dialog>
+</form>

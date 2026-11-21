@@ -23,9 +23,12 @@
             @each(message in group.messages)
               @let(status = statusOf(message))
               <li class="mensagem" data-mensagem>
-                <a href="{{ linkOf(message) }}" class="mensagem-titulo">{{ message.title }}</a>
+                <a href="/mensagens/{{ message.id }}" class="mensagem-titulo" id="titulo-{{ message.id }}">{{ message.title }}</a>
                 <span class="mensagem-meta">{{ seesDrafts ? message.originalFilename : '' }}</span>
                 <span class="mensagem-temas" data-acoes>
+                  @if(showEditorLink(message))
+                    <a class="botao botao-discreto botao-pequeno" href="/mensagens/{{ message.id }}/revisao">Editar transcrição</a>
+                  @end
                   @if(status.pending)
                     @!onda({ grande: false })
                   @end
@@ -39,6 +42,20 @@
                   data-rotulo
                   {{ html.attrs({ 'data-situacao': status.pending ? `/mensagens/${message.id}/situacao` : undefined }) }}
                 >{{ status.label }}</span>
+                @if(can(auth.user, 'renomear'))
+                  <a class="botao botao-discreto renomear-linha" id="renomear-{{ message.id }}" aria-labelledby="renomear-{{ message.id }} titulo-{{ message.id }}" href="/mensagens/{{ message.id }}/renomear" data-renomear-linha>Renomear</a>
+                  <form class="form-renomear-linha" id="form-renomear-{{ message.id }}" action="/mensagens/{{ message.id }}/renomear" method="POST" data-form-renomear hidden>
+                    <div class="campo">
+                      <label for="entrada-{{ message.id }}">Título</label>
+                      <input id="entrada-{{ message.id }}" name="titulo" value="{{ message.title }}" maxlength="120" required>
+                    </div>
+                    <div class="acoes">
+                      <button class="botao botao-primario" type="submit">Salvar título</button>
+                      <button class="botao botao-discreto" type="button" data-cancelar-renomear>Cancelar</button>
+                    </div>
+                    <p class="aviso aviso-erro" role="alert" hidden></p>
+                  </form>
+                @end
               </li>
             @end
           </ul>
@@ -66,13 +83,14 @@
 
     <script src="/js/csrf.js" defer></script>
     <script src="/js/situacao.js" defer></script>
+    @if(can(auth.user, 'renomear'))
+      <p class="sr-only" role="status" data-status-renomear></p>
+      <script src="/js/acervo.js" defer></script>
+    @end
   @elseif(seesDrafts)
     <section class="vazio">
       <h2>Nenhuma mensagem no acervo ainda</h2>
       <p>Envie a gravação de uma reunião. O Escriba transcreve e avisa quando estiver pronta para revisão.</p>
-      @if(can(auth.user, 'enviar'))
-        <a class="botao botao-secundario" href="/enviar">Enviar áudios</a>
-      @end
     </section>
   @else
     <section class="vazio">

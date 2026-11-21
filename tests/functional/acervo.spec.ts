@@ -90,6 +90,7 @@ test.group('acervo', () => {
     assert.notInclude(html, 'espera')
     assert.include(html, '2 mensagens aprovadas de 1 reunião.')
     assert.notInclude(html, 'href="/enviar"')
+    assert.notInclude(html, 'data-renomear-linha')
   })
 
   test('acervo vazio: revisor é convidado a enviar; leitor, a esperar', async ({ client }) => {
@@ -100,6 +101,43 @@ test.group('acervo', () => {
     await makeMessage({ status: 'pronta' })
     const asLeitor = await client.get('/').loginAs(await leitor())
     asLeitor.assertTextIncludes('Nenhuma mensagem aprovada ainda')
+  })
+
+  test('renomear pela lista preserva a reunião e a posição mesmo se enviar uma data', async ({
+    client,
+    assert,
+  }) => {
+    const message = await makeMessage({ title: 'Gravação' })
+    message.position = 4
+    await message.save()
+    const path = `/mensagens/${message.id}/renomear`
+    const user = await revisor()
+    const payload = { titulo: '  Novo título  ', somenteTitulo: true, dataReuniao: '2026-10-28' }
+
+    const archive = await client.get('/').loginAs(user)
+    archive.assertTextIncludes('data-renomear-linha')
+    archive.assertTextIncludes(`href="/mensagens/${message.id}"`)
+
+    const denied = await client
+      .post(path)
+      .loginAs(await leitor())
+      .withCsrfToken()
+      .json(payload)
+    denied.assertStatus(403)
+    const invalid = await client
+      .post(path)
+      .loginAs(user)
+      .withCsrfToken()
+      .json({ ...payload, titulo: '  ' })
+    invalid.assertStatus(422)
+    const saved = await client.post(path).loginAs(user).withCsrfToken().json(payload)
+    saved.assertStatus(200)
+    saved.assertBody({ titulo: 'Novo título' })
+    const meetingId = message.meetingId
+    await message.refresh()
+    assert.equal(message.title, 'Novo título')
+    assert.equal(message.meetingId, meetingId)
+    assert.equal(message.position, 4)
   })
 
   test('tentar de novo só quando adianta e ainda cabe no dia (C22)', async ({ client, assert }) => {

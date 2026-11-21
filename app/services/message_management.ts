@@ -13,11 +13,12 @@ import { today, ZONE } from '#services/uploads'
 import { UPLOAD_EXPIRES_IN } from '#services/audio_storage'
 import { convertedKey } from '#domain/audio_formats'
 
-export function validMetadata(title: unknown, date: unknown) {
+function validTitle(title: unknown): title is string {
+  return typeof title === 'string' && title.trim().length > 0 && [...title.trim()].length <= 120
+}
+
+function validMeetingDate(date: unknown): date is string {
   return (
-    typeof title === 'string' &&
-    title.trim().length > 0 &&
-    [...title.trim()].length <= 120 &&
     typeof date === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(date) &&
     DateTime.fromFormat(date, 'yyyy-MM-dd', { zone: ZONE }).isValid &&
@@ -31,7 +32,7 @@ export async function manageMessage(
   user: User,
   id: string,
   action: MessageAction,
-  metadata?: { title: string; date: string }
+  metadata?: { title: unknown; date?: unknown }
 ) {
   if (!canPerformMessageAction(user, action)) throw new Exception('Sem permissão.', { status: 403 })
   const keys = await db.transaction(async (trx) => {
@@ -46,26 +47,32 @@ export async function manageMessage(
     message.useTransaction(trx)
     let auditAction: string
     if (action === 'renomear') {
-      if (!metadata || !validMetadata(metadata.title, metadata.date))
-        throw new Exception(
-          'Informe um título de até 120 caracteres e uma data de reunião válida, entre 2000 e hoje.',
-          { status: 422 }
+      if (!metadata || !validTitle(metadata.title)) {
+        throw new Exception('Informe um título de até 120 caracteres.', { status: 422 })
+      }
+      // O Acervo altera só o título da linha. A ficha também pode transferir a mensagem.
+      if ('date' in metadata) {
+        if (!validMeetingDate(metadata.date)) {
+          throw new Exception('Informe uma data de reunião válida, entre 2000 e hoje.', {
+            status: 422,
+          })
+        }
+        await trx.rawQuery(
+          `INSERT INTO meetings (id, held_on, created_at, updated_at) VALUES (?, ?, now(), now()) ON CONFLICT (held_on) DO NOTHING`,
+          [randomUUID(), metadata.date]
         )
-      await trx.rawQuery(
-        `INSERT INTO meetings (id, held_on, created_at, updated_at) VALUES (?, ?, now(), now()) ON CONFLICT (held_on) DO NOTHING`,
-        [randomUUID(), metadata.date]
-      )
-      const meeting = await Meeting.query({ client: trx })
-        .where('held_on', metadata.date)
-        .forUpdate()
-        .firstOrFail()
-      if (message.meetingId !== meeting.id) {
-        const [last] = await trx
-          .from('messages')
-          .where('meeting_id', meeting.id)
-          .max('position as max')
-        message.position = Number(last?.max ?? -1) + 1
-        message.meetingId = meeting.id
+        const meeting = await Meeting.query({ client: trx })
+          .where('held_on', metadata.date)
+          .forUpdate()
+          .firstOrFail()
+        if (message.meetingId !== meeting.id) {
+          const [last] = await trx
+            .from('messages')
+            .where('meeting_id', meeting.id)
+            .max('position as max')
+          message.position = Number(last?.max ?? -1) + 1
+          message.meetingId = meeting.id
+        }
       }
       message.title = metadata.title.trim()
       auditAction = 'message_renamed'

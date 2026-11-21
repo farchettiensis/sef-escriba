@@ -73,17 +73,25 @@
                       {{ csrfField() }}
                       <button class="botao botao-discreto botao-pequeno" type="submit">Reativar</button>
                     </form>
-                    <form method="POST" action="/admin/usuarios/{{ row.user.id }}/remover-dados" data-confirmar="Remover os dados de {{ row.user.name || row.user.email }}? Apagamos o nome, o e-mail, a foto e o vínculo com a conta Google, também nos convites. As versões editadas por essa pessoa continuam no acervo, com a autoria “pessoa removida”. Não há como desfazer: para voltar a entrar, será preciso um novo convite.">
-                      {{ csrfField() }}
-                      <button class="botao botao-discreto botao-pequeno" type="submit">Remover dados</button>
-                    </form>
+                    @!confirmacao({
+                      action: "/admin/usuarios/" + row.user.id + "/remover-dados",
+                      label: 'Remover dados',
+                      question: 'Remover os dados desta pessoa?',
+                      target: row.user.name || row.user.email,
+                      consequence: 'Apagamos o nome, o e-mail, a foto e o vínculo com a conta Google, também nos convites. As versões editadas por essa pessoa continuam no acervo, com a autoria “pessoa removida”. A remoção é definitiva. Para voltar a entrar, será preciso um novo convite.',
+                      triggerClass: 'botao botao-discreto botao-pequeno'
+                    })
                   </div>
                 @else
                   <div class="acoes">
-                    <form method="POST" action="/admin/usuarios/{{ row.user.id }}/desativar" data-confirmar="Desativar {{ row.user.name || row.user.email }}? A sessão é encerrada agora e o acesso fica bloqueado. As mensagens enviadas e revisadas por essa pessoa continuam no acervo.">
-                      {{ csrfField() }}
-                      <button class="botao botao-discreto botao-pequeno" type="submit">Desativar</button>
-                    </form>
+                    @!confirmacao({
+                      action: "/admin/usuarios/" + row.user.id + "/desativar",
+                      label: 'Desativar',
+                      question: 'Desativar esta pessoa?',
+                      target: row.user.name || row.user.email,
+                      consequence: 'A sessão é encerrada agora e o acesso fica bloqueado. As mensagens enviadas e revisadas por essa pessoa continuam no acervo. Um administrador pode reativar o acesso.',
+                      triggerClass: 'botao botao-discreto botao-pequeno'
+                    })
                   </div>
                 @end
               </td>
@@ -93,5 +101,6 @@
       </table>
     </div>
   </div>
+  <script src="/js/confirmacao.js" defer></script>
   <script src="/js/admin.js" defer></script>
 @end

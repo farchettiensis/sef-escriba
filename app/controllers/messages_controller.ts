@@ -31,11 +31,9 @@ export default class MessagesController {
       archive,
       summary: archiveSummary(archive, user),
       statusOf: (message: Parameters<typeof statusView>[0]) => statusView(message, user),
-      /* #23: a que espera revisão abre direto na revisão; o resto, na leitura. */
-      linkOf: (message: Parameters<typeof statusView>[0]) =>
-        canReview(message, user) && message.status !== 'aprovada'
-          ? `/mensagens/${message.id}/revisao`
-          : `/mensagens/${message.id}`,
+      /* Mantém o atalho da revisão nas mensagens em edição ou prontas para revisar. */
+      showEditorLink: (message: Parameters<typeof statusView>[0]) =>
+        canReview(message, user) && message.status !== 'aprovada',
       seesDrafts: seesDrafts(user),
       longDate,
       meetingDay,
