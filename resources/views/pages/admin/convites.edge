@@ -20,10 +20,11 @@
         </div>
         <div class="campo">
           <label for="papel">Papel</label>
-          <select id="papel" name="role">
-            <option value="leitor" {{ input.role === 'revisor' ? '' : 'selected' }}>Leitor: lê, ouve e exporta mensagens aprovadas</option>
-            <option value="revisor" {{ input.role === 'revisor' ? 'selected' : '' }}>Revisor: também envia, revisa e aprova</option>
+          <select id="papel" name="role" aria-describedby="ajuda-papel">
+            <option value="leitor" {{ input.role === 'revisor' ? '' : 'selected' }}>Leitor</option>
+            <option value="revisor" {{ input.role === 'revisor' ? 'selected' : '' }}>Revisor</option>
           </select>
+          <span id="ajuda-papel" class="ajuda">O leitor lê, ouve e exporta mensagens aprovadas. O revisor também envia, revisa e aprova.</span>
           @if(fieldErrors.role)
             <span class="erro-campo">{{ fieldErrors.role }}</span>
           @end

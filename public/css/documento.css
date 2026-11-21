@@ -38,7 +38,7 @@
 .doc p, .doc li { color: var(--tinta); }
 .doc p + p, .doc p + ul, .doc ul + p { margin-top: 0.85rem; }
 .doc ul { padding-left: 1.25rem; display: grid; gap: 0.4rem; }
-.doc a { color: var(--azul); }
+.doc a { color: var(--azul); overflow-wrap: anywhere; }
 
 .resumo {
   margin-top: 2rem;

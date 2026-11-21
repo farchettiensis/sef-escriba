@@ -117,6 +117,7 @@ p {
 
 .topo {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 2rem;
   padding: 0.75rem clamp(1rem, 4vw, 2.5rem);
@@ -325,6 +326,7 @@ p {
 
 .campo {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
 }
 
