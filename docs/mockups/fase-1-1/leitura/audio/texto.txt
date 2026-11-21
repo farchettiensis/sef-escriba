@@ -1,0 +1,522 @@
+# Texto da mensagem de demonstração dos mock-ups da Fase 1.1 (#68, #72).
+# Original, escrito para o mock-up: não vem de nenhuma reunião e não tem dados pessoais.
+# Uma linha é um segmento, como o motor entrega. "~ 2.5" é a pausa, em segundos, antes do segmento seguinte.
+# "falado | transcrito": o áudio diz a primeira parte, o texto mostra a segunda (um erro do motor para corrigir).
+# Os segmentos imitam o Whisper: frases que atravessam segmentos, segmentos de uma palavra, vírgula no fim,
+# minúscula no começo e ponto final esquecido.
+
+Boa noite, meus irmãos.
+~ 1.8
+Que a paz do Senhor esteja com todos nesta casa.
+~ 2.4
+Venho
+esta noite
+falar de uma coisa simples,
+tão simples que muitas vezes passa por nós sem que a percebamos.
+~ 1.2
+Venho falar da paciência.
+~ 2.6
+Não daquela paciência que espera de braços cruzados,
+mas da paciência que trabalha em silêncio,
+que semeia hoje sabendo que a colheita pertence a outro tempo.
+~ 1.4
+Quantas vezes, meus amigos, pedimos ao Alto que as coisas mudem depressa
+e nos esquecemos de que a semente precisa da terra escura
+antes de conhecer a luz do sol.
+~ 2.0
+A dor que hoje vos visita
+não é castigo.
+~ 0.9
+É chamado.
+~ 2.2
+É o convite para que olheis para dentro
+e encontreis ali a força que julgáveis não possuir
+~ 1.1
+e essa força existe, ela foi depositada em cada um de nós pelo Pai
+desde o primeiro instante da criação.
+~ 2.8
+Lembrai-vos do lavrador.
+~ 0.8
+Ele não arranca a planta para ver se a raiz cresceu.
+~ 0.7
+Ele rega,
+~ 0.5
+protege,
+~ 0.5
+espera.
+~ 1.6
+E quando a estação chega, colhe sem pressa
+aquilo que o tempo amadureceu.
+~ 2.4
+Assim também é a reforma íntima.
+~ 1.0
+Ninguém se transforma de um dia para o outro,
+e quem promete a si mesmo a perfeição imediata
+acaba desanimando diante da primeira queda.
+~ 1.9
+Não desanimeis.
+~ 1.2
+A queda faz parte do caminho de quem aprende a andar.
+~ 2.5
+Observai as crianças que dão os primeiros passos.
+Elas caem muitas vezes,
+mas ninguém lhes diz que desistam.
+~ 0.9
+Ao contrário, os braços se abrem, as vozes encorajam,
+e a criança se levanta, porque sente que é amada.
+~ 2.1
+Assim também vos olham os amigos espirituais
+~ 0.6
+que acompanham cada esforço vosso,
+por menor que vos pareça.
+~ 3.0
+E agora quero falar-vos
+do trabalho.
+~ 1.4
+Há quem pense que servir é tarefa para os fortes,
+para os que já venceram as próprias lutas.
+~ 1.0
+Não é assim.
+~ 1.3
+O serviço ao próximo é justamente o remédio
+para quem ainda luta,
+~ 0.8
+porque ao estender a mão ao irmão que sofre,
+esquecemos por um momento o peso que carregamos
+e descobrimos que ele era menor do que imaginávamos.
+~ 2.3
+Um copo de água oferecido com amor,
+uma palavra de ânimo dita no momento certo,
+uma visita ao enfermo que ninguém mais lembra,
+~ 1.1
+são sementes
+que o Pai recolhe com carinho.
+~ 2.6
+Não vos preocupeis com o tamanho da obra.
+~ 0.9
+Preocupai-vos com o amor que colocais nela.
+~ 2.0
+Muitos buscam grandes realizações
+e se esquecem das pequenas oportunidades que o dia oferece,
+~ 0.7
+o sorriso ao companheiro de trabalho,
+a paciência com o idoso que repete a mesma história,
+a atenção ao filho que deseja ser ouvido.
+~ 2.4
+É nessas pequenas coisas
+~ 0.6
+que o caráter se forma
+e que a alma vai aprendendo, pouco a pouco, a linguagem do amor.
+~ 3.2
+Meus irmãos,
+~ 1.0
+falo-vos também da oração.
+~ 1.5
+A oração não é um pedido que se faz para que o Alto resolva os nossos problemas
+no nosso lugar.
+~ 1.1
+Ela é uma conversa.
+~ 0.9
+É o momento em que a criatura se lembra do Criador
+e se coloca à disposição para aprender.
+~ 2.2
+Orai com simplicidade.
+~ 0.8
+Não são necessárias palavras bonitas,
+nem frases decoradas.
+~ 1.2
+O Pai conhece o vosso coração
+antes mesmo que a boca se abra.
+~ 2.0
+O que importa é a sinceridade,
+é o desejo verdadeiro de melhorar,
+~ 0.7
+de ser hoje um pouco melhor do que ontem.
+~ 2.9
+E quando a oração parecer não ter resposta,
+~ 1.0
+esperai.
+~ 1.4
+Muitas vezes a resposta já veio,
+mas não tinha a forma que esperávamos
+~ 0.9
+e por isso não a reconhecemos
+~ 2.3
+Penso agora nos que perderam alguém querido.
+~ 1.5
+Sei que a saudade aperta,
+que a casa parece vazia
+e que certas datas trazem de volta a lembrança com mais força.
+~ 2.0
+Mas vos digo, com a certeza de quem já atravessou esse caminho,
+~ 0.8
+que a vida continua.
+~ 1.6
+Aqueles que partiram não deixaram de amar.
+~ 0.9
+Eles vos acompanham,
+torcem por vós,
+e se alegram quando vos veem retomar a caminhada.
+~ 2.4
+Não os prendais com lágrimas de revolta.
+~ 1.0
+Enviai-lhes pensamentos de paz,
+~ 0.6
+lembrai os momentos felizes,
+e segui adiante,
+porque o reencontro virá no tempo certo.
+~ 3.1
+Quero lembrar também a importância do perdão.
+~ 1.3
+Perdoar não é esquecer o que aconteceu,
+nem fingir que a ofensa não doeu.
+~ 1.0
+Perdoar é decidir que aquela dor não vai mais governar a vossa vida.
+~ 2.2
+Quem guarda mágoa
+carrega um fardo pesado
+~ 0.8
+que não fere o ofensor,
+fere a si mesmo.
+~ 1.8
+Soltai esse fardo.
+~ 1.1
+Não de uma vez, se não conseguirdes,
+mas um pouco a cada dia,
+~ 0.7
+com a ajuda da oração e com a ajuda do tempo.
+~ 2.7
+E se vos parecer difícil demais,
+lembrai-vos do Mestre,
+~ 0.9
+que do alto da cruz
+pediu ao Pai que perdoasse aqueles
+que não sabiam o que faziam.
+~ 3.0
+Agora,
+meus amigos,
+falo-vos da humildade.
+~ 1.6
+A humildade não é diminuir-se diante dos outros,
+nem negar os dons que o Pai vos concedeu.
+~ 1.0
+É reconhecer que tudo o que temos nos foi emprestado
+e que um dia prestaremos contas do uso que fizemos desses empréstimos.
+~ 2.1
+O talento que recebestes
+não é para ser enterrado.
+~ 0.8
+É para ser multiplicado
+em benefício de todos.
+~ 2.4
+Por isso vos peço que não escondais a vossa luz,
+~ 0.7
+por menor que ela vos pareça.
+~ 1.3
+Uma vela acesa num quarto escuro
+faz toda a diferença
+para quem está ali dentro.
+~ 2.9
+Penso também nos jovens que nos ouvem.
+~ 1.2
+A juventude é tempo de escolhas,
+e cada escolha
+desenha um pouco do caminho que virá.
+~ 1.0
+Não tenhais medo de errar,
+mas tende coragem de reconhecer o erro
+e de recomeçar.
+~ 2.2
+O mundo vos oferece muitas vozes,
+muitas promessas fáceis.
+~ 0.9
+Escutai com atenção a voz que fala baixinho dentro de vós,
+~ 0.6
+a voz da consciência.
+~ 1.5
+Ela raramente grita,
+mas nunca se engana.
+~ 3.0
+Quero falar-vos agora da gratidão.
+~ 1.2
+Quantas bênçãos recebemos a cada dia
+sem que nos lembremos de agradecer.
+~ 0.9
+O pão sobre a mesa,
+o teto que nos abriga,
+a saúde que nos permite trabalhar,
+~ 0.8
+os amigos que nos estendem a mão.
+~ 1.7
+A gratidão abre portas que a queixa mantém fechadas.
+~ 1.1
+Quem agradece
+aprende a enxergar o bem que já existe
+e se torna capaz de multiplicá-lo.
+~ 1.0
+Quem só se queixa
+vê apenas o que lhe falta,
+e por isso vive sempre com fome, mesmo diante da mesa farta.
+~ 2.6
+Fazei, cada noite, um pequeno exercício.
+~ 0.9
+Antes de dormir,
+lembrai três coisas boas que vos aconteceram durante o dia
+~ 0.8
+por menores que sejam,
+e agradecei por elas
+~ 1.6
+Vereis que, com o tempo, o olhar se transforma
+e a vida passa a parecer mais leve,
+~ 0.7
+não porque os problemas desapareceram,
+mas porque aprendestes a vê-los ao lado das bênçãos.
+~ 3.1
+Falo-vos também da família.
+~ 1.2
+A família não se forma por acaso.
+~ 0.8
+Os espíritos que se reúnem sob o mesmo teto
+trazem compromissos uns com os outros,
+~ 0.7
+compromissos que muitas vezes vêm de longe,
+de outras existências,
+~ 0.6
+e que agora se apresentam como oportunidade de reconciliação.
+~ 2.0
+Por isso, quando a convivência se tornar difícil,
+~ 0.8
+não penseis em fugir.
+~ 1.1
+Pensai em compreender.
+~ 1.4
+O irmão que vos irrita,
+o filho que não vos escuta,
+o pai que parece não vos compreender,
+~ 0.9
+são, muitas vezes, os professores
+que mais têm a vos ensinar.
+~ 2.5
+Tende paciência uns com os outros.
+~ 1.0
+Conversai mais
+e julgai menos.
+~ 0.9
+Sentai-vos à mesa juntos sempre que possível,
+~ 0.7
+e fazei do lar um lugar onde todos se sintam esperados.
+~ 3.2
+Agora quero vos lembrar da vigilância.
+~ 1.3
+Vigiai os vossos pensamentos,
+~ 0.8
+porque é deles que nascem as palavras,
+e das palavras nascem as ações.
+~ 1.5
+Um pensamento de raiva cultivado por muito tempo
+acaba se transformando em palavra áspera,
+~ 0.7
+e a palavra áspera fere
+mais do que imaginamos.
+~ 2.1
+Quando perceberdes que o pensamento escurece,
+não lutai contra ele com violência.
+~ 0.9
+Substituí-o.
+~ 1.2
+Trocai a lembrança amarga por uma prece,
+a crítica por uma tentativa de compreender,
+~ 0.8
+o desânimo por um pequeno gesto de serviço.
+~ 2.4
+E cuidado com a palavra que fala dos ausentes.
+~ 1.0
+A maledicência parece inofensiva,
+uma conversa à toa,
+~ 0.7
+mas ela espalha sombras
+que depois ninguém consegue recolher.
+~ 1.6
+Antes de falar de alguém,
+perguntai a vós mesmos
+~ 0.6
+se diríeis o mesmo na presença dessa pessoa,
+e se aquilo que ides dizer
+é verdadeiro,
+é necessário
+e é bondoso.
+~ 3.0
+Penso também nos que sofrem no corpo.
+~ 1.3
+A doença
+~ 0.8
+é uma visita que ninguém deseja,
+mas que muitas vezes traz lições que a saúde não conseguiu ensinar.
+~ 1.4
+No leito, a criatura aprende a depender,
+aprende a receber,
+~ 0.7
+aprende o valor de cada dia sem dor.
+~ 2.0
+Não vos revolteis contra a enfermidade.
+~ 0.9
+Cuidai do corpo com zelo,
+procurai os médicos da Terra,
+~ 0.8
+que também são instrumentos do Pai,
+e ao mesmo tempo cuidai da alma
+com a oração e com a confiança.
+~ 2.3
+E vós que cuidais dos enfermos,
+~ 0.9
+sabei que cada noite mal dormida
+cada gesto de cuidado
+fica registrado no livro da vida.
+~ 1.2
+Nada se perde.
+~ 3.1
+Falo-vos ainda do trabalho de cada dia.
+~ 1.2
+O trabalho honesto dignifica a criatura
+~ 0.8
+e é também uma forma de oração.
+~ 1.3
+O pedreiro que levanta a parede com cuidado,
+a professora que ensina com paciência,
+o agricultor que cuida da terra,
+~ 0.9
+todos colaboram com a obra do Criador.
+~ 2.2
+Não desprezeis nenhum trabalho,
+por mais simples que pareça.
+~ 1.0
+E fazei o vosso com amor,
+como se fosse para o próprio Mestre,
+~ 0.7
+porque, de certo modo,
+é.
+~ 2.8
+E quando o cansaço chegar,
+~ 0.9
+descansai sem culpa.
+~ 1.1
+O descanso também faz parte do caminho,
+e o corpo que trabalha precisa de repouso
+para servir por mais tempo.
+~ 3.0
+Por fim, antes de seguir,
+quero falar-vos da fé.
+~ 1.4
+Não da fé que aceita tudo sem pensar,
+~ 0.8
+mas da fé que raciocina,
+que pergunta,
+que estuda,
+~ 0.9
+e que por isso se torna firme
+diante das tempestades.
+~ 1.8
+A fé que nasce do entendimento
+não se abala com qualquer vento.
+~ 1.0
+Ela sabe por que crê,
+e por isso consegue esperar.
+~ 2.5
+Estudai, meus irmãos.
+~ 1.0
+Lede com atenção,
+discuti com respeito,
+~ 0.7
+e guardai no coração aquilo que vos parecer verdadeiro.
+~ 3.3
+Meus irmãos,
+o tempo que vos é dado nesta encarnação é precioso.
+~ 1.2
+Não o desperdiceis com lamentações.
+~ 1.0
+Cada manhã é uma página em branco
+que o Pai vos entrega
+para que escrevais nela uma história de amor.
+~ 2.6
+Escrevei com cuidado.
+~ 0.9
+Apagai o que for preciso,
+corrigi o que estiver errado,
+~ 0.8
+mas não deixeis a página em branco por medo de errar.
+~ 2.4
+E agora vos falo do amor que serve
+@alvo
+sem esperar recompensa. | sem esperar a compensa.
+~ 1.4
+Esse amor é raro,
+~ 0.7
+mas é ele que sustenta o mundo.
+~ 1.6
+É o amor da mãe que vela o sono do filho doente,
+é o amor do amigo que permanece quando todos se afastam,
+~ 0.8
+é o amor do desconhecido
+que estende a mão na hora da necessidade.
+~ 2.5
+Esse amor não faz alarde.
+~ 1.0
+Não precisa ser visto,
+nem reconhecido,
+~ 0.7
+e justamente por isso
+tem tanto valor diante do Pai.
+~ 2.8
+Cultivai esse amor nas pequenas coisas.
+~ 1.1
+Começai pela vossa casa,
+pelos que estão mais perto,
+~ 0.8
+que muitas vezes são os mais difíceis de amar.
+~ 2.0
+É fácil ser gentil com quem vemos uma vez por ano.
+~ 0.9
+O desafio está em ser paciente
+com quem divide conosco a mesa todos os dias.
+~ 3.0
+Não vos assusteis com as dificuldades do caminho.
+~ 1.1
+Elas existem para vos fortalecer,
+~ 0.7
+assim como o vento forte
+faz a árvore aprofundar as raízes.
+~ 2.3
+Lembrai-vos de que nenhuma prova é maior do que a vossa capacidade de vencê-la.
+~ 1.2
+O Pai não erra na medida.
+~ 2.6
+E quando vos sentirdes sozinhos,
+~ 1.0
+fechai os olhos por um instante
+e lembrai-vos de que nunca estais sós.
+~ 1.4
+Há sempre um amigo invisível ao vosso lado,
+esperando apenas que lhe abrais o coração.
+~ 3.4
+Antes de partir, quero agradecer
+a cada um de vós
+pela dedicação a esta casa
+~ 1.0
+e pelo carinho com que recebeis os que aqui chegam
+em busca de consolo.
+~ 2.1
+Continuai.
+~ 1.0
+O trabalho é grande,
+os trabalhadores são poucos,
+~ 0.8
+mas cada um que se dispõe a servir
+multiplica as bênçãos que descem sobre todos.
+~ 2.6
+Que a paz do Mestre permaneça convosco,
+~ 0.9
+hoje e sempre.
+~ 2.0
+Fiquem com Deus.
+~ 1.5
+Um amigo.

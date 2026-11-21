@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leitura, escuta e edição · mock-ups da Fase 1.1 · Escriba</title>
+  <script src="../../../../public/js/tema.js"></script>
+  <link rel="stylesheet" href="../../../../public/css/tokens.css">
+  <link rel="stylesheet" href="../../../../public/css/app.css">
+  <link rel="stylesheet" href="../../../../public/css/telas.css">
+  <style>
+    .indice { max-width: 50rem; display: grid; gap: 1.75rem; }
+    .indice h2 { font-size: var(--t-lg); margin-bottom: 0.5rem; }
+    .indice p, .indice li { color: var(--tinta-suave); }
+    .indice ol, .indice ul { padding-left: 1.25rem; display: grid; gap: 0.4rem; }
+    .alternativas { list-style: none; padding: 0 !important; display: grid; gap: 0 !important; }
+    .alternativas li { display: grid; grid-template-columns: 13rem 1fr; gap: 1rem; padding: 0.9rem 0; border-bottom: 1px solid var(--linha); }
+    .alternativas strong { font-family: var(--serifa); font-size: var(--t-md); font-weight: 500; color: var(--tinta); display: block; }
+    .alternativas .links { display: flex; gap: 0.75rem; flex-wrap: wrap; font-size: var(--t-sm); }
+    .escolha { border-left: 3px solid var(--verde); padding-left: 1rem; }
+    .escolha strong { color: var(--verde); }
+    @media (max-width: 40rem) { .alternativas li { grid-template-columns: 1fr; gap: 0.25rem; } }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="../../index.html"><img src="../../../../public/img/sef-simbolo.png" alt="" width="28" height="28">Escriba <small>mock-ups</small></a>
+    <span style="flex:1"></span>
+    <button class="tema" type="button" data-tema>Tema escuro</button>
+  </header>
+  <main class="pagina indice">
+    <div>
+      <p class="data"><a href="../../index.html">Mock-ups</a> / Fase 1.1</p>
+      <h1>Leitura em parágrafos, escuta por trecho e retomada</h1>
+      <p>Issues #68 e #72. Uma mensagem fictícia de 17 minutos, com áudio local de voz sintética (gerado por <code>audio/gerar.mjs</code> a partir de <code>audio/texto.txt</code>, sem dados pessoais) e tempos exatos por segmento. No trecho de 14:07 o motor “errou”: o áudio diz “sem esperar recompensa” e o texto mostra “sem esperar a compensa”.</p>
+    </div>
+
+    <section class="escolha">
+      <h2>Escolhida: <strong>A</strong>, sem a repetição</h2>
+      <p data-decisao>A leitura em parágrafos com o próprio trecho como alvo de escuta mantém o texto limpo, deixa ouvir de qualquer frase por toque, mouse e teclado (com uma parada de Tab só para o texto inteiro) e continua funcionando com as marcações ocultas. A edição mantém uma linha por segmento, agrupadas nos mesmos parágrafos, porque cada linha é a unidade que o servidor grava e confere (C19) e porque o editor em linha da B perde trechos esvaziados e prende o cursor em cada segmento. “Repetir trecho” (D) fica adiada: ver abaixo.</p>
+    </section>
+
+    <section>
+      <h2>Alternativas</h2>
+      <ul class="alternativas">
+        <li><div><strong>A · Trecho como alvo</strong><span class="links"><a href="a-leitura.html">Leitura</a><a href="a-edicao.html">Edição</a></span></div>
+          <p>Parágrafos com o tempo do início na margem. Apontar ou focar um trecho mostra “Ouvir a partir de 14:07”; tocar ou Enter ouve. Teclado: uma parada de Tab no texto, ← → de trecho em trecho, ↑ ↓ de parágrafo em parágrafo. Edição em linhas por segmento, agrupadas nos mesmos parágrafos, com o botão “▶ 14:07” em cada linha.</p></li>
+        <li><div><strong>B · Botão por parágrafo</strong><span class="links"><a href="b-leitura.html">Leitura</a><a href="b-edicao.html">Edição</a></span></div>
+          <p>Um botão “▶ tempo” por parágrafo; o toque no texto ouve do trecho tocado, mas pelo teclado só se chega ao início do parágrafo. Edição no próprio parágrafo, com cada segmento editável em linha: lê melhor, mas cada segmento vira uma parada de Tab, as setas não passam de um para o outro e um segmento esvaziado quase some.</p></li>
+        <li><div><strong>C · Tempo no texto</strong><span class="links"><a href="c-leitura.html">Leitura</a><a href="c-edicao.html">Edição</a></span></div>
+          <p>Uma marcação de tempo antes de cada segmento, que é o botão de ouvir. Explícito e acessível, mas o texto fica salpicado de números (um a cada 3 a 8 segundos), e cada marca é uma parada de Tab. Ocultas, viram “▸”. Edição igual à A.</p></li>
+        <li><div><strong>D · A com “Repetir trecho”</strong><span class="links"><a href="d-leitura.html">Leitura</a><a href="d-edicao.html">Edição</a></span></div>
+          <p>Experimento. Na edição, cada linha ganha “Repetir”: o segmento toca de novo, com folga de 0,25 s e pausa de 0,8 s entre as voltas (ajustáveis na caixa Demonstração), até “Parar a repetição”, Esc, outra escuta ou um clique na trilha. Pausar suspende a repetição; tocar retoma.</p></li>
+        <li><div><strong>Outra mensagem</strong><span class="links"><a href="outra-leitura.html">Leitura</a><a href="outra-edicao.html">Edição</a></span></div>
+          <p>Mensagem diferente, na alternativa A, para conferir que o ponto de uma não aparece na outra.</p></li>
+        <li><div><strong>Agrupamento</strong><span class="links"><a href="agrupamento.html">Comparar</a></span></div>
+          <p>Pausa e pontuação (escolhida), só pausas e janela de 45 s, lado a lado, com os segmentos sublinhados e os parágrafos que começam no meio da frase em vermelho.</p></li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Percurso de aceite (#72)</h2>
+      <ol>
+        <li>Abra a leitura de uma alternativa. Na caixa Demonstração, “Tocar a partir de 14:07”, ou role até 14:07 e toque no trecho.</li>
+        <li>Deixe tocar uns segundos ou pause. Siga “Editar transcrição”.</li>
+        <li>A edição abre no mesmo trecho, marcado por alguns segundos, com o player parado no mesmo instante e o foco no botão de ouvir daquela linha.</li>
+        <li>Corrija “a compensa” para “recompensa”. Confira com ▶ ou com o botão de tocar do player.</li>
+        <li>Siga “Ver como leitura”: a leitura volta à mesma passagem, já com a correção, e o player no ponto em que ficou na edição.</li>
+        <li>Recarregue qualquer das duas, ou use Voltar do navegador: a passagem se mantém. Abra a outra mensagem: ela começa do início.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Como experimentar</h2>
+      <ul>
+        <li><strong>Desktop, mouse:</strong> passe o ponteiro sobre o texto da leitura para ver “Ouvir a partir de”; clique para ouvir; clique de novo no trecho que toca para pausar.</li>
+        <li><strong>Desktop, teclado:</strong> Tab até o texto; ← → e ↑ ↓ andam; Enter ou Espaço ouvem ou pausam; Tab segue para “Editar transcrição”. Na edição, Tab alterna entre o botão ▶ e o texto de cada linha; na D, Esc encerra a repetição.</li>
+        <li><strong>Celular:</strong> sirva a pasta (por exemplo <code>npx serve docs/mockups</code> na raiz do repositório, ou <code>python3 -m http.server</code>) e abra no aparelho pela rede local, ou use a emulação do navegador. Toque num trecho para ouvir; a caixa Demonstração começa recolhida.</li>
+        <li><strong>Marcações ocultas:</strong> desmarque “Mostrar marcação de tempo”; a escuta e o destaque continuam.</li>
+        <li><strong>Sem contexto:</strong> a caixa Demonstração abre a outra tela direto (como quem chega pelo acervo ou por um link) e esquece o contexto e as correções da aba.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Repetir trecho: adiado</h2>
+      <p data-repeticao>O mecanismo funciona: início e fim aparecem no player e na linha, encerra por toque, Esc ou qualquer outra escuta, e convive com o play e a pausa. Ficou fora da Fase 1.1 por três motivos. Os limites do Whisper erram por algumas centenas de milissegundos e cortam a primeira ou a última palavra, e a folga certa só se acerta ouvindo gravações reais da SEF, o que este teste com voz sintética não permite. Repetir sozinho enquanto se digita pede uma pausa entre as voltas que ainda não sabemos calibrar, e, sem ela, a voz atropela a digitação. E o estado de repetição se cruza com a retomada e com a renovação da URL do áudio (C17), que esta entrega já muda. O experimento fica em <a href="d-edicao.html">D · edição</a> para o teste com áudio real.</p>
+    </section>
+  </main>
+</body>
+</html>

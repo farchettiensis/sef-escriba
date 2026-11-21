@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agrupamento em parágrafos · Escriba (mock-up)</title>
+  <script src="../../../../public/js/tema.js"></script>
+  <link rel="stylesheet" href="../../../../public/css/tokens.css">
+  <link rel="stylesheet" href="../../../../public/css/app.css">
+  <link rel="stylesheet" href="../../../../public/css/telas.css">
+  <link rel="stylesheet" href="prototipo.css">
+  <style>
+    .colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: 1.5rem; margin-top: 1.5rem; }
+    .coluna { background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio-painel); padding: 1rem 1.25rem; }
+    .coluna h2 { font-size: var(--t-md); }
+    .coluna .numeros { font-size: var(--t-xs); color: var(--tinta-suave); margin: 0.25rem 0 1rem; }
+    .coluna .texto-mensagem { font-size: 1rem; }
+    .coluna .paragrafo { grid-template-columns: 3rem 1fr; gap: 0.5rem; }
+    /* Cada segmento do motor com um sublinhado alternado, para ver onde ele começa e termina. */
+    .trecho:nth-child(odd) { text-decoration: underline 2px var(--linha-controle); text-underline-offset: 4px; }
+    .trecho.meio-de-frase-quebrado { background: var(--vermelho-fundo); }
+    .controles { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; font-size: var(--t-sm); }
+    .escolhida { color: var(--verde); font-weight: 500; }
+    .casos { color: var(--tinta-suave); font-size: var(--t-sm); max-width: 50rem; display: grid; gap: 0.4rem; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="index.html"><img src="../../../../public/img/sef-simbolo.png" alt="" width="28" height="28">Escriba</a>
+    <span style="flex:1"></span>
+    <button class="tema" type="button" data-tema>Tema escuro</button>
+  </header>
+  <main class="pagina">
+    <p class="data"><a href="index.html">Mock-ups da leitura</a></p>
+    <h1>Agrupar segmentos em parágrafos</h1>
+    <div class="casos">
+      <p>O mesmo trecho da mensagem de demonstração, agrupado de três jeitos. Cada segmento do motor aparece com sublinhado alternado. Em vermelho, um parágrafo que começa no meio de uma frase.</p>
+      <p>Casos da mensagem: segmentos de uma palavra (“Venho”, “esta noite”, “esperai.”), frases que atravessam três segmentos, pausas no meio da frase (“Meus irmãos, … falo-vos”), ponto final esquecido (“e por isso não a reconhecemos”) e segmento que começa em minúscula.</p>
+    </div>
+    <p class="controles" style="margin-top:1rem">
+      <label>Trecho <select data-janela>
+        <option value="0-240">Início (0:00 a 4:00)</option>
+        <option value="600-900" selected>Meio, perto de 14:07 (10:00 a 15:00)</option>
+        <option value="0-99999">A mensagem inteira</option>
+      </select></label>
+    </p>
+    <div class="colunas" data-colunas></div>
+  </main>
+  <script src="mensagem.js"></script>
+  <script src="agrupar.js"></script>
+  <script>
+    ;(function () {
+      var STRATEGIES = [
+        { key: 'pausaEPontuacao', title: 'Pausa e pontuação', note: 'Escolhida. Fim de frase com pausa de 1,5 s, ou parágrafo acima de 90 palavras. Sem ponto, só pausa de 3 s num parágrafo já longo.' },
+        { key: 'soPausas', title: 'Só pausas', note: 'Qualquer silêncio de 1 s abre parágrafo, com ou sem ponto.' },
+        { key: 'janela', title: 'Janela de 45 s', note: 'Primeiro fim de frase depois de 45 s de parágrafo. Ignora as pausas.' },
+      ]
+      var END = /[.!?…]["'”’»)\]]*$/u
+      var columns = document.querySelector('[data-colunas]')
+      var select = document.querySelector('[data-janela]')
+      function clock(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
+      function render() {
+        var range = select.value.split('-').map(Number)
+        var segments = window.MENSAGEM.segmentos.filter(function (s) { return s.inicioMs / 1000 >= range[0] && s.inicioMs / 1000 < range[1] })
+        columns.textContent = ''
+        STRATEGIES.forEach(function (strategy) {
+          var groups = window.Agrupar[strategy.key](segments)
+          var broken = 0
+          var col = document.createElement('section')
+          col.className = 'coluna'
+          var h = document.createElement('h2')
+          h.textContent = strategy.title
+          if (strategy.key === 'pausaEPontuacao') h.className = 'escolhida'
+          var words = groups.map(function (g) { return g.map(function (s) { return s.texto }).join(' ').split(/\s+/).length })
+          var text = document.createElement('div')
+          text.className = 'texto-mensagem'
+          groups.forEach(function (group, i) {
+            var p = document.createElement('div')
+            p.className = 'paragrafo'
+            var t = document.createElement('span')
+            t.className = 'tempo'
+            t.textContent = clock(group[0].inicioMs / 1000)
+            var body = document.createElement('p')
+            group.forEach(function (s, j) {
+              if (j) body.appendChild(document.createTextNode(' '))
+              var span = document.createElement('span')
+              span.className = 'trecho'
+              span.textContent = s.texto
+              if (j === 0 && i > 0 && !END.test(groups[i - 1][groups[i - 1].length - 1].texto.trim())) {
+                span.classList.add('meio-de-frase-quebrado')
+                broken++
+              }
+              body.appendChild(span)
+            })
+            p.appendChild(t)
+            p.appendChild(body)
+            text.appendChild(p)
+          })
+          var numbers = document.createElement('p')
+          numbers.className = 'numeros'
+          numbers.textContent = groups.length + ' parágrafos · ' + Math.min.apply(null, words) + ' a ' + Math.max.apply(null, words) + ' palavras · ' + broken + ' começam no meio da frase'
+          var note = document.createElement('p')
+          note.className = 'numeros'
+          note.textContent = strategy.note
+          col.appendChild(h)
+          col.appendChild(note)
+          col.appendChild(numbers)
+          col.appendChild(text)
+          columns.appendChild(col)
+        })
+      }
+      select.addEventListener('change', render)
+      render()
+    })()
+  </script>
+</body>
+</html>

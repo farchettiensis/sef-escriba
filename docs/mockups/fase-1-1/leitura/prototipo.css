@@ -1,0 +1,308 @@
+/*
+  Proposta de CSS para a leitura em parágrafos e a escuta por trecho (#68, #72).
+  A parte da alternativa A (escolhida) vai para public/css/telas.css; B, C e a repetição (D) ficam só aqui.
+*/
+
+/* ---------- A: parágrafos, com o trecho como alvo de escuta ---------- */
+
+.texto-mensagem {
+  position: relative;
+}
+
+.paragrafo {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: 1rem;
+  padding-bottom: 1.1rem;
+}
+
+.paragrafo > .tempo {
+  font-family: var(--sans);
+  font-size: var(--t-xs);
+  color: var(--tinta-fraca);
+  padding-top: 0.45rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sem-tempo .paragrafo {
+  grid-template-columns: 1fr;
+}
+
+.sem-tempo .paragrafo > .tempo {
+  display: none;
+}
+
+.trecho {
+  border-radius: 3px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.com-escuta .trecho {
+  cursor: pointer;
+}
+
+.com-escuta .trecho:hover {
+  background: var(--folha-funda);
+  box-shadow: 0 0 0 2px var(--folha-funda);
+}
+
+.trecho.tocando,
+.com-escuta .trecho.tocando:hover {
+  background: var(--azul-fundo);
+  box-shadow: 0 0 0 2px var(--azul-fundo);
+}
+
+.trecho:focus-visible {
+  outline: 2px solid var(--azul);
+  outline-offset: 2px;
+}
+
+/* "Ouvir a partir de 14:07": uma dica só, posta sobre o início do trecho apontado ou focado. */
+.dica-ouvir {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: var(--tinta);
+  color: var(--papel);
+  font-family: var(--sans);
+  font-size: var(--t-xs);
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+
+.dica-ouvir svg {
+  width: 0.7rem;
+  height: 0.7rem;
+}
+
+/* A passagem retomada: um contorno que some, para o olho achar onde estava. */
+.retomado {
+  animation: retomado 4s ease-out forwards;
+}
+
+@keyframes retomado {
+  0%,
+  60% {
+    background: var(--azul-fundo);
+    box-shadow: 0 0 0 2px var(--azul);
+  }
+  100% {
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
+/* ---------- Edição: as linhas de cada trecho agrupadas nos mesmos parágrafos ---------- */
+
+.paragrafo-edicao + .paragrafo-edicao {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--linha);
+}
+
+.paragrafo-edicao .segmento {
+  padding: 0.1rem 0;
+}
+
+.ouvir-tempo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0.1rem 0.35rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tinta-fraca);
+  font: inherit;
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.ouvir-tempo:hover,
+.segmento.tocando .ouvir-tempo {
+  color: var(--azul);
+  background: var(--azul-fundo);
+}
+
+.ouvir-tempo svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.editor .segmento.tocando p {
+  background: var(--azul-fundo);
+  box-shadow: 0 0 0 4px var(--azul-fundo);
+}
+
+.editor .segmento.retomado {
+  border-radius: 4px;
+}
+
+.retomada-aviso {
+  font-size: var(--t-xs);
+  color: var(--tinta-suave);
+}
+
+@media (max-width: 40rem) {
+  .paragrafo {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .paragrafo > .tempo {
+    text-align: left;
+    padding-top: 0;
+  }
+
+  .ouvir-tempo {
+    min-height: 2.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retomado {
+    animation: none;
+    box-shadow: 0 0 0 2px var(--azul);
+  }
+}
+
+/* ---------- B: botão de escuta por parágrafo; edição em parágrafo corrido ---------- */
+
+.ouvir-paragrafo {
+  justify-self: end;
+  align-self: start;
+}
+
+.sem-tempo .alt-b .paragrafo {
+  grid-template-columns: 2.75rem 1fr;
+}
+
+.sem-tempo .alt-b .paragrafo > .tempo {
+  display: block;
+}
+
+.sem-tempo .alt-b .ouvir-paragrafo span {
+  display: none;
+}
+
+.alt-b .trecho[contenteditable] {
+  cursor: text;
+  outline: none;
+}
+
+.alt-b .trecho[contenteditable]:focus {
+  background: var(--folha);
+  box-shadow: 0 0 0 1px var(--linha-controle);
+}
+
+.alt-b .trecho[contenteditable]:empty::before {
+  content: '·';
+  color: var(--tinta-fraca);
+}
+
+/* ---------- C: marcação de tempo dentro do texto ---------- */
+
+.marca-tempo {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 0.25rem;
+  padding: 0 0.3rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--folha-funda);
+  color: var(--tinta-fraca);
+  font-family: var(--sans);
+  font-size: 0.7rem;
+  line-height: 1.6;
+  vertical-align: 0.15em;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.marca-tempo:hover {
+  color: var(--azul);
+  background: var(--azul-fundo);
+}
+
+.sem-tempo .marca-tempo span {
+  display: none;
+}
+
+.sem-tempo .marca-tempo::before {
+  content: '▸';
+}
+
+/* ---------- D: repetir trecho (experimento) ---------- */
+
+.repetir {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--tinta-fraca);
+  cursor: pointer;
+}
+
+.repetir svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.repetir:hover,
+.repetir[aria-pressed='true'] {
+  color: var(--azul);
+  background: var(--azul-fundo);
+}
+
+.segmento.repetindo {
+  box-shadow: inset 3px 0 0 var(--azul);
+}
+
+.repeticao {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  font-size: var(--t-xs);
+  color: var(--tinta-suave);
+}
+
+.repeticao strong {
+  color: var(--azul);
+  font-weight: 500;
+}
+
+@media (max-width: 40rem) {
+  .repetir {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+/* ---------- só do mock-up ---------- */
+
+.tag-alternativa {
+  font-family: var(--sans);
+  font-size: var(--t-xs);
+  color: var(--tinta-suave);
+}
+
+.demo .estado-contexto {
+  font-family: ui-monospace, monospace;
+  font-size: 0.7rem;
+  word-break: break-all;
+  color: var(--tinta-suave);
+}
