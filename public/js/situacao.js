@@ -64,7 +64,14 @@
         .then(function (data) {
           if (reload) {
             var now = data.status + '|' + data.rotulo
-            if (last && now !== last) return window.location.reload()
+            if (last && now !== last) {
+              // Preserve a confirmação enquanto a pessoa está decidindo.
+              if (document.querySelector('[data-confirmacao] dialog[open]')) {
+                setTimeout(tick, INTERVAL_MS)
+                return
+              }
+              return window.location.reload()
+            }
             last = now
           } else {
             var parts = rowParts(element)

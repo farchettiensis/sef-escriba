@@ -8,12 +8,16 @@ document.querySelectorAll('[data-renomear-linha]').forEach(function (opener) {
   var error = form.querySelector('[role="alert"]')
   var status = document.querySelector('[data-status-renomear]')
   var saving = false
+  var openerTop
 
   opener.setAttribute('role', 'button')
   opener.setAttribute('aria-controls', form.id)
   opener.setAttribute('aria-expanded', 'false')
 
   function toggle(open) {
+    var active = document.activeElement
+    var returnFocus = active === opener || form.contains(active)
+    if (open) openerTop = opener.getBoundingClientRect().top
     form.hidden = !open
     opener.setAttribute('aria-expanded', String(open))
     error.hidden = true
@@ -22,8 +26,9 @@ document.querySelectorAll('[data-renomear-linha]').forEach(function (opener) {
       input.value = title.textContent
       input.focus()
       input.select()
-    } else {
-      opener.focus()
+    } else if (returnFocus) {
+      opener.focus({ preventScroll: true })
+      window.scrollBy(0, opener.getBoundingClientRect().top - openerTop)
     }
   }
 
@@ -57,7 +62,7 @@ document.querySelectorAll('[data-renomear-linha]').forEach(function (opener) {
       if (response.status === 422) {
         error.hidden = false
         error.textContent = (await response.json()).erro
-        input.focus()
+        if (form.contains(document.activeElement)) input.focus()
         return
       }
       if (!response.ok || response.redirected) throw new Error()
