@@ -10,7 +10,7 @@
 | Serviço `web` | o app AdonisJS: HTTP, migração antes de subir, healthcheck em `/up` |
 | Serviço `Postgres` | o banco, criado pelo template do Railway, com volume |
 | Região | US East, Virginia (`us-east4-eqdc4a`), a mais próxima do Brasil. `web`, `worker` e Postgres juntos |
-| Serviço `worker` | criado em produção em 20/11/2026 (#27); configuração comum aplicada, aguardando as chaves S3 e Groq do responsável |
+| Serviço `worker` | ativo em produção desde 20/11/2026 (#27), consumindo a fila; primeira transcrição real confirmada |
 
 ## Onde a configuração mora
 
@@ -126,8 +126,22 @@ escolher o papel: o comando `queue:work` o determina antes do boot.
 
 IaC aplicado em produção em 20/11/2026 (#27), com plano sem diferenças após a aplicação. O `web` atualizado
 passou no `storage:check` (escrita, leitura e exclusão no bucket). O build do worker confirmou ffmpeg instalado;
-a transcrição real ainda aguarda as três chaves preenchidas pelo responsável. Uma réplica do worker
+a primeira transcrição real foi concluída em 20/11/2026, com as chaves preenchidas pelo responsável. Uma réplica do worker
 acrescenta consumo de CPU e memória no Railway; a Groq continua no plano gratuito, sem forma de pagamento (C22).
+
+## Primeira transcrição em produção
+
+Em 20/11/2026, o áudio que aguardava o worker (17 min 34,747 s) foi convertido e transcrito com sucesso, com
+154 segmentos e resposta da Groq HTTP 200. O início do worker foi anunciado às 16:55:29,313 (Brasília),
+o preparo terminou às 16:55:39,749 e a transcrição terminou às 16:55:47,459: **18,146 s desde o anúncio do
+worker**, incluindo conexão e consumo da fila. Não há log do início exato do job; esse intervalo não é uma
+medição isolada de CPU do preparo. A chamada da Groq levou **6.169 ms até receber os cabeçalhos**.
+O áudio já estava confirmado desde 14:49:40,975: cerca de 2 h 5 min de espera anterior sem worker.
+
+A resposta conferida foi persistida e a mensagem chegou a `pronta`, depois passou a `em_revisao`.
+`storage:check` passou em produção. Reprodução e download pelo navegador e exclusão definitiva de mensagem
+descartável ainda não foram validados nesta sessão. Os limites observados estão em [groq.md](./groq.md)
+e na [PR #60](https://github.com/farchettiensis/sef-escriba/pull/60).
 
 ## Roteiro do primeiro deploy
 

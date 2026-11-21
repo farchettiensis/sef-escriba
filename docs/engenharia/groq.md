@@ -67,6 +67,25 @@ reais dos cabeçalhos, com valores montados. Quando aparecer um 429 de verdade n
 pedido`, com `kind`, `waitS` e `hourLeftS`), conferir se a classificação bateu e corrigir a fixture se o formato for
 outro.
 
+## Primeiro áudio de produção (#27)
+
+Em 20/11/2026, um áudio de 17 min 34,747 s produziu 154 segmentos. A Groq respondeu HTTP 200 em **6.169 ms
+até os cabeçalhos**; do anúncio de início do worker ao log de transcrição concluída foram 18,146 s (inclui
+conexão e consumo da fila; não há log do início exato do job). A resposta foi persistida uma vez, sem erro nem
+espera por cota. Limites reais registrados pelo worker:
+
+```
+x-ratelimit-limit-audio-seconds: 7200
+x-ratelimit-remaining-audio-seconds: 6146
+x-ratelimit-reset-audio-seconds: 8m47s
+x-ratelimit-limit-requests: 2000
+x-ratelimit-remaining-requests: 1999
+x-ratelimit-reset-requests: 43.2s
+```
+
+É uma observação de um áudio, não uma garantia de desempenho para lotes. Os cabeçalhos continuam sem informar
+a cota diária de segundos de áudio. Registro também na [PR #60](https://github.com/farchettiensis/sef-escriba/pull/60).
+
 ## Retenção zero
 
 Settings → Data Controls, ligado em 2026-11-19:
