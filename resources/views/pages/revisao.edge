@@ -114,6 +114,7 @@
           <div class="ferramentas" role="toolbar" aria-label="Edição">
             <button class="botao botao-discreto botao-pequeno" type="button" data-abrir-localizar aria-expanded="false" aria-controls="localizar">Localizar e substituir</button>
             <span class="separador"></span>
+            <span class="retomada-aviso" data-retomada role="status"></span>
             <span class="salvo" data-salvo role="status">{{ concluded ? `Sem alterações desde a versão ${latest.number}` : 'Rascunho salvo' }}</span>
           </div>
 
@@ -134,22 +135,32 @@
           </form>
         @end
 
-        <div class="texto-mensagem" data-texto>
-          @each(segment in segments)
-            <div class="segmento" data-inicio="{{ segment.startMs }}" data-posicao="{{ segment.position }}">
-              <span class="tempo">
-                @if(message.convertedKey)
-                  <button class="ouvir" type="button" data-ouvir aria-label="Ouvir este trecho"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg></button>
-                @end
-                <span>{{ clock(segment.startMs) }}</span>
-              </span>
-              <div>
-                @if(editing)
-                  <p contenteditable="plaintext-only" spellcheck="true" data-trecho>{{ segment.text }}</p>
-                @else
-                  <p>{{ segment.text }}</p>
-                @end
-              </div>
+        {{--
+          #68: uma linha por segmento, agrupadas nos parágrafos da leitura. A linha
+          é a unidade que se grava (data-posicao); o agrupamento não muda nada nela.
+          #72: public/js/continuidade.js retoma a passagem vinda da leitura.
+        --}}
+        <div class="texto-mensagem" data-texto data-tela="edicao" data-mensagem="{{ message.id }}">
+          @each(paragraph in paragraphs)
+            <div class="paragrafo-edicao">
+              @each(segment in paragraph)
+                <div class="segmento" data-inicio="{{ segment.startMs }}" data-posicao="{{ segment.position }}">
+                  <span class="tempo">
+                    @if(message.convertedKey)
+                      <button class="ouvir-tempo" type="button" data-ouvir aria-label="Ouvir a partir de {{ clock(segment.startMs) }}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg><span>{{ clock(segment.startMs) }}</span></button>
+                    @else
+                      <span>{{ clock(segment.startMs) }}</span>
+                    @end
+                  </span>
+                  <div>
+                    @if(editing)
+                      <p contenteditable="plaintext-only" spellcheck="true" data-trecho>{{ segment.text }}</p>
+                    @else
+                      <p>{{ segment.text }}</p>
+                    @end
+                  </div>
+                </div>
+              @end
             </div>
           @else
             <p>Esta mensagem ainda não tem texto.</p>
@@ -195,6 +206,7 @@
   @end
 
   <script src="/js/player.js" defer></script>
+  <script src="/js/continuidade.js" defer></script>
   <script src="/js/csrf.js" defer></script>
   <script src="/js/revisao.js" defer></script>
 @end

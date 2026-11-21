@@ -21,6 +21,7 @@ import {
   statusView,
 } from '#services/archive'
 import { clock, dateTime, fullDate, longDate, minutes } from '#services/format'
+import { paragraphs } from '#domain/paragraphs'
 
 function showEditorLink(
   message: Parameters<typeof canReview>[0],
@@ -62,6 +63,7 @@ export default class MessagesController {
       status,
       meeting,
       segments,
+      paragraphs: paragraphs(segments),
       seesDrafts: drafts,
       uploader,
       retryHelps: retryHelps(message.failureReason),

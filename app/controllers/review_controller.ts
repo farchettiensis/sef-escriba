@@ -26,6 +26,7 @@ import {
   saveDraftValidator,
 } from '#validators/draft'
 import { clock, dateTime, hourMinute, longDate, minutes, since } from '#services/format'
+import { paragraphs } from '#domain/paragraphs'
 
 /*
  * Revisão (#23). As rotas exigem revisor ou admin (`middleware.role`); cada
@@ -89,6 +90,7 @@ export default class ReviewController {
       meeting,
       status: statusView(message, user),
       segments: summary.draft,
+      paragraphs: paragraphs(summary.draft),
       latest: summary.latest,
       versionCount: summary.versionCount,
       concluded: summary.concluded,

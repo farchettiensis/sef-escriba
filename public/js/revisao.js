@@ -277,6 +277,26 @@
     }
   })
 
+  /*
+    #72: um link para a leitura desta mensagem ("Ver como leitura", onde
+    estiver) grava o que falta antes de sair, em vez do aviso do navegador.
+    Se a gravação é recusada ou a rede cai, a página fica, com o aviso de sempre.
+  */
+  Array.prototype.forEach.call(document.querySelectorAll('a[href]'), function (link) {
+    if (link.pathname !== base || link.origin !== window.location.origin) return
+    link.addEventListener('click', function (event) {
+      var modified = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+      if (event.defaultPrevented || modified || (!dirty.size && !inFlight)) return
+      event.preventDefault()
+      save()
+        .then(function () {
+          leaving = true
+          window.location.href = link.href
+        })
+        .catch(function () {})
+    })
+  })
+
   copyButton.addEventListener('click', function () {
     var text = []
     dirty.forEach(function (element) {

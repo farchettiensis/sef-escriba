@@ -122,8 +122,52 @@ test.group('leitura: quem vê o quê (C13)', () => {
     assert.include(html, 'data-inicio="0"')
     assert.include(html, 'data-inicio="10000"')
     assert.include(html, 'data-inicio="20000"')
-    assert.include(html, '0:20')
+    assert.include(html, 'class="trecho" data-posicao="2" data-inicio="20000">Terceiro.</span>')
     assert.include(html, '/js/player.js')
+  })
+
+  test('os segmentos viram parágrafos sem perder posição, tempo nem texto (#68)', async ({
+    client,
+    assert,
+  }) => {
+    /* 25 palavras por segmento, 1 s de pausa: o parágrafo fecha no fim de frase depois de 90 palavras. */
+    const sentence = (n: number) => `Frase ${n} ` + 'palavra '.repeat(22) + 'fim.'
+    const texts = [0, 1, 2, 3, 4, 5].map(sentence)
+    const message = await makeMessage({ draft: texts })
+    const html = await pageText(client, `/mensagens/${message.id}`, await revisor())
+    assert.equal(html.match(/class="paragrafo"/g)?.length, 2)
+    assert.equal(html.match(/class="trecho"/g)?.length, 6)
+    texts.forEach((text, position) => {
+      assert.include(
+        html,
+        `data-posicao="${position}" data-inicio="${position * 10_000}">${text}</span>`
+      )
+    })
+    /* Cada parágrafo mostra o tempo do seu primeiro trecho. */
+    assert.match(html, /<span class="tempo">0:00<\/span>/)
+    assert.match(html, /<span class="tempo">0:40<\/span>/)
+    assert.include(html, `data-tela="leitura" data-mensagem="${message.id}"`)
+    assert.include(html, '/js/continuidade.js')
+  })
+
+  test('com áudio, a escuta por trecho e a dica; sem áudio, texto corrido sem alvo', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const audio = await makeMessage({ draft: ['Com áudio.'] })
+    const withAudio = await pageText(client, `/mensagens/${audio.id}`, user)
+    assert.include(withAudio, 'data-dica-ouvir')
+    assert.include(withAudio, 'Toque num trecho para ouvir a partir dele.')
+    assert.include(withAudio, 'data-player')
+    assert.include(withAudio, 'data-duracao="1080000"')
+
+    const silent = await makeMessage({ draft: ['Sem áudio.'], converted: false })
+    const withoutAudio = await pageText(client, `/mensagens/${silent.id}`, user)
+    assert.include(withoutAudio, 'Sem áudio.')
+    assert.notInclude(withoutAudio, 'data-dica-ouvir')
+    assert.notInclude(withoutAudio, 'Toque num trecho')
+    assert.notInclude(withoutAudio, 'data-player')
   })
 
   test('texto e título com <script> aparecem escapados (C20)', async ({ client, assert }) => {

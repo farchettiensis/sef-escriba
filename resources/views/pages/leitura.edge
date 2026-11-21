@@ -145,19 +145,32 @@
       @else
         <div class="opcoes-texto">
           <label><input type="checkbox" checked data-alternar-tempo> Mostrar marcação de tempo</label>
-          @if(message.convertedKey)
-            <span>Toque em um trecho para ouvir daquele ponto.</span>
+          @if(message.convertedKey && segments.length)
+            <span>Toque num trecho para ouvir a partir dele. No teclado, as setas passam de trecho em trecho e Enter ouve.</span>
+            <span class="sr-only" role="status" data-retomada></span>
           @end
         </div>
 
-        <div class="texto-mensagem" data-texto>
-          @each(segment in segments)
-            <div class="segmento" data-inicio="{{ segment.startMs }}">
-              <span class="tempo">{{ clock(segment.startMs) }}</span>
-              <div><p>{{ segment.text }}</p></div>
+        {{--
+          #68: os segmentos em parágrafos, só na apresentação. Cada .trecho é um
+          segmento inteiro, com a posição e o início; com áudio, public/js/player.js
+          o torna alvo de escuta. #72: public/js/continuidade.js retoma a passagem.
+        --}}
+        <div class="texto-mensagem" data-texto data-tela="leitura" data-mensagem="{{ message.id }}">
+          @each(paragraph in paragraphs)
+            <div class="paragrafo">
+              <span class="tempo">{{ clock(paragraph[0].startMs) }}</span>
+              <p>
+                @each(segment in paragraph)
+                  <span class="trecho" data-posicao="{{ segment.position }}" data-inicio="{{ segment.startMs }}">{{ segment.text }}</span>
+                @end
+              </p>
             </div>
           @else
             <p>Esta mensagem ainda não tem texto.</p>
+          @end
+          @if(message.convertedKey && segments.length)
+            <span class="dica-ouvir" id="dica-ouvir" data-dica-ouvir hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5Z"/></svg><span data-dica-texto></span></span>
           @end
         </div>
       @end
@@ -170,6 +183,7 @@
 
   <script src="/js/confirmacao.js" defer></script>
   <script src="/js/player.js" defer></script>
+  <script src="/js/continuidade.js" defer></script>
   <script src="/js/csrf.js" defer></script>
   <script src="/js/situacao.js" defer></script>
   <script src="/js/exportar.js" defer></script>

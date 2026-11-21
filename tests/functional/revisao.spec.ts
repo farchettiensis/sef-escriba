@@ -173,6 +173,28 @@ test.group('revisão: abrir e assumir (C10, C19)', () => {
     assert.notInclude(response.text(), '<script>alert(1)</script>')
     assert.include(response.text(), '&lt;script&gt;alert(1)&lt;/script&gt;')
   })
+
+  test('o editor agrupa as linhas em parágrafos, uma por segmento, com a escuta (#68)', async ({
+    client,
+    assert,
+  }) => {
+    const user = await revisor()
+    const sentence = (n: number) => `Frase ${n} ` + 'palavra '.repeat(22) + 'fim.'
+    const message = await makeMessage({ status: 'pronta', draft: [0, 1, 2, 3, 4].map(sentence) })
+    const response = await open(client, user, message)
+    const html = response.text()
+    assert.equal(html.match(/class="paragrafo-edicao"/g)?.length, 2)
+    assert.equal(html.match(/data-trecho>/g)?.length, 5)
+    for (const position of [0, 1, 2, 3, 4]) {
+      assert.include(
+        html,
+        `class="segmento" data-inicio="${position * 10_000}" data-posicao="${position}"`
+      )
+    }
+    assert.include(html, 'aria-label="Ouvir a partir de 0:40"')
+    assert.include(html, `data-tela="edicao" data-mensagem="${message.id}"`)
+    assert.include(html, '/js/continuidade.js')
+  })
 })
 
 test.group('revisão: papéis (C14)', () => {
@@ -252,7 +274,7 @@ test.group('revisão: salvar o rascunho (C19)', () => {
     reading.assertStatus(200)
     assert.include(reading.text(), 'Primeiro trecho.')
     assert.include(reading.text(), 'Terceiro trecho.')
-    assert.equal(reading.text().match(/class="segmento"/g)?.length, 2)
+    assert.equal(reading.text().match(/class="trecho"/g)?.length, 2)
   })
 
   test('conflito: revisão antiga recebe 409 e nada é gravado por cima', async ({

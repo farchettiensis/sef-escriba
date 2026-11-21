@@ -693,8 +693,10 @@ está em vigor.
 
   `tests/unit/views/escape.spec.ts` lê as views e falha se `{{{` aparece fora dos `$slots` dos layouts; testes
   funcionais conferem título, nome de arquivo e texto com `<script>` escapados no acervo e na leitura. O
-  JavaScript do acervo, do player e do editor (`public/js/situacao.js`, `public/js/player.js`,
-  `public/js/revisao.js`) usa `textContent`; o editor é `contenteditable="plaintext-only"`, e localizar pinta as
+  JavaScript do acervo, do player, da retomada e do editor (`public/js/situacao.js`, `public/js/player.js`,
+  `public/js/continuidade.js`, `public/js/revisao.js`) usa `textContent`; a retomada entre leitura e edição
+  guarda na aba (`sessionStorage`) e no fragmento do link só números (tempo, posição do trecho, altura), nunca
+  texto, e descarta o que não for número dentro dos limites; o editor é `contenteditable="plaintext-only"`, e localizar pinta as
   ocorrências com a CSS Custom Highlight API, sem mexer no HTML do texto.
 
   Para que a transcrição, um título, o nome do arquivo ou o nome do Google virem script. A CSP (C7) é a segunda
