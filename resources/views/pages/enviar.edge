@@ -35,15 +35,24 @@
         <strong>Arraste os áudios para cá</strong>
         <p>ou toque para escolher no celular ou no computador. {{ formats }}, até 100 MB e 90 minutos cada. Até {{ perDay }} áudios por pessoa por dia.</p>
         <span class="botao botao-secundario">Escolher arquivos</span>
-        <input id="arquivos" class="sr-only" type="file" multiple accept="audio/*,video/mp4,.opus,.m4a">
+        <input id="arquivos" class="sr-only" type="file" multiple>
       </label>
-
-      <ul class="arquivos" data-lista hidden></ul>
 
       <div class="envio-rodape" data-rodape hidden>
         <p data-resumo></p>
         <button class="botao botao-primario" type="button" data-enviar>Enviar</button>
       </div>
+
+      <ul class="arquivos" data-lista hidden></ul>
+
+      <dialog class="confirmacao-envio" data-saida aria-labelledby="saida-titulo">
+        <h2 id="saida-titulo">Sair antes de terminar o envio?</h2>
+        <p>Os arquivos pendentes precisarão ser escolhidos outra vez.</p>
+        <form method="dialog">
+          <button class="botao botao-primario" value="ficar" autofocus>Continuar aqui</button>
+          <button class="botao botao-secundario" value="sair">Sair da página</button>
+        </form>
+      </dialog>
 
       <div class="aviso" role="status" data-concluido hidden>
         <p><strong data-concluido-titulo></strong> Esta lista mostra só os arquivos deste envio. Tudo o que já foi enviado fica no acervo: lá elas aparecem como “Processando” e passam a “Pronta para revisão” quando a transcrição terminar. A data da reunião ainda pode ser corrigida na revisão.</p>
@@ -60,7 +69,7 @@
         <div class="data-fixa" data-data-fixa hidden><span class="rotulo">Reunião</span><span data-data-texto></span></div>
         <span class="arquivo-motivo" data-motivo hidden><span data-motivo-titulo></span><span data-motivo-detalhe></span></span>
         <div class="progresso" data-progresso>
-          <span data-progresso-texto>Aguardando</span>
+          <span data-progresso-texto>Pronto para enviar</span>
           <div class="trilha"><div class="feito" data-progresso-barra></div></div>
         </div>
         <span class="estado estado-processando" data-enviada hidden>Processando</span>

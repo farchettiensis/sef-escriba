@@ -90,7 +90,7 @@
     find(item, 'progresso').classList.toggle('progresso-parado', status === 'interrompido')
     if (status === 'pronto') {
       setReason(item, null)
-      setProgress(item, 'Aguardando', 0)
+      setProgress(item, 'Pronto para enviar', 0)
     }
     if (status === 'enviada') setReason(item, null)
   }
@@ -113,7 +113,7 @@
       megabytes(bytes) +
       '.' +
       (refused ? ' ' + plural(refused, 'recusado não será enviado.', 'recusados não serão enviados.') : '') +
-      ' A transcrição leva alguns minutos por arquivo; você pode fechar esta página depois do envio.'
+      ' Confira as datas e toque em Enviar. Mantenha esta página aberta até a confirmação.'
     sendButton.textContent = 'Enviar ' + plural(ready.length, 'mensagem', 'mensagens')
   }
 
@@ -312,6 +312,9 @@
     refresh()
     var chain = Promise.resolve()
     queue.forEach(function (item) {
+      item.status = 'enviando'
+      render(item)
+      setProgress(item, 'Na fila deste envio', 0)
       chain = chain.then(function () {
         return sendOne(item)
       })
@@ -347,6 +350,23 @@
       return
     }
     if (ready.length) sendAll(ready)
+  })
+
+  var exitDialog = root.querySelector('[data-saida]')
+  var destination
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a[href]')
+    if (!link || link.target || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    if (!items.some(function (item) {
+      return ['pronto', 'enviando', 'interrompido'].includes(item.status)
+    })) return
+    event.preventDefault()
+    destination = link.href
+    exitDialog.returnValue = ''
+    exitDialog.showModal()
+  })
+  exitDialog.addEventListener('close', function () {
+    if (exitDialog.returnValue === 'sair') window.location.assign(destination)
   })
 
   input.addEventListener('change', function () {

@@ -1466,3 +1466,22 @@
   max-width: 32rem;
   overflow-wrap: anywhere;
 }
+
+.confirmacao-envio {
+  max-width: min(28rem, 90vw);
+  color: var(--tinta);
+  background: var(--folha);
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--raio-painel);
+  padding: 1.5rem;
+}
+
+.confirmacao-envio::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+.confirmacao-envio form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
