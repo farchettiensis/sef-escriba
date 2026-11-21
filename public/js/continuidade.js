@@ -165,11 +165,16 @@
   }
 
   /* Links para a outra tela desta mensagem levam o contexto, onde quer que estejam. */
+  function carryOn(link) {
+    var state = remember()
+    link.hash = 't=' + state.t + '&trecho=' + state.trecho + (state.y === null ? '' : '&y=' + state.y)
+  }
+  /* revisao.js chama de novo depois de gravar, com o contexto daquele momento. */
+  window.EscribaContinuidade = { carry: carryOn }
   Array.prototype.forEach.call(document.querySelectorAll('a[href]'), function (link) {
     if (link.pathname !== counterpart || link.origin !== location.origin) return
     function carry() {
-      var state = remember()
-      link.hash = 't=' + state.t + '&trecho=' + state.trecho + (state.y === null ? '' : '&y=' + state.y)
+      carryOn(link)
     }
     link.addEventListener('click', carry)
     link.addEventListener('auxclick', carry)

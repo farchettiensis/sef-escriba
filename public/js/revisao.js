@@ -280,20 +280,30 @@
   /*
     #72: um link para a leitura desta mensagem ("Ver como leitura", onde
     estiver) grava o que falta antes de sair, em vez do aviso do navegador.
-    Se a gravação é recusada ou a rede cai, a página fica, com o aviso de sempre.
+    Se a gravação falha (recusa, rede, trecho longo demais), segue para o link
+    sem marcar a saída: o aviso do navegador deixa a pessoa ficar ou sair
+    sabendo. Recusada antes, ou com descarte em curso, nada se grava aqui.
   */
   Array.prototype.forEach.call(document.querySelectorAll('a[href]'), function (link) {
     if (link.pathname !== base || link.origin !== window.location.origin) return
+    function go() {
+      /* O contexto de agora, não o do clique: a gravação pode ter demorado. */
+      if (window.EscribaContinuidade) window.EscribaContinuidade.carry(link)
+      window.location.href = link.href
+    }
     link.addEventListener('click', function (event) {
       var modified = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
-      if (event.defaultPrevented || modified || (!dirty.size && !inFlight)) return
+      if (event.defaultPrevented || modified) return
+      /* Descartando: sair agora gravaria por cima do descarte o que ele joga fora. */
+      if (discarding) return event.preventDefault()
+      if (blocked || (!dirty.size && !inFlight)) return
       event.preventDefault()
       save()
         .then(function () {
           leaving = true
-          window.location.href = link.href
+          go()
         })
-        .catch(function () {})
+        .catch(go)
     })
   })
 

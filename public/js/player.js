@@ -292,8 +292,8 @@
     return !!selection && !selection.isCollapsed && selection.toString().trim() !== ''
   }
 
-  /* No toque, a dica atrapalha: aparece só com mouse ou teclado. */
-  var touching = false
+  /* No toque, a dica atrapalha: aparece só com mouse ou teclado. Sem mouse, começa como toque (a retomada foca o trecho). */
+  var touching = !!(window.matchMedia && window.matchMedia('(hover: none)').matches)
   if (roving) {
     text.addEventListener('pointerdown', function (event) {
       touching = event.pointerType !== 'mouse'
@@ -322,6 +322,8 @@
           event.preventDefault()
           return toggle(span)
         }
+        /* Com modificador, a tecla é do navegador (Alt+← volta) ou da seleção (Shift). */
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
         if (event.key === 'ArrowRight') to = spans[index + 1]
         else if (event.key === 'ArrowLeft') to = spans[index - 1]
         else if (event.key === 'ArrowDown') to = starts[paragraph + 1]
