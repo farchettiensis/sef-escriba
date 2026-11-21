@@ -1142,9 +1142,31 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .arquivo input[type='date'] {
-    min-inline-size: 0;
-    max-inline-size: 100%;
+  .arquivo-data {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    border: 1px solid var(--linha-controle);
+    border-radius: var(--raio-campo);
+    background: var(--folha);
+  }
+
+  .arquivo-data:focus-within {
+    border-color: var(--azul);
+    box-shadow: var(--foco);
+  }
+
+  .arquivo-data input[type='date'] {
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    text-align: center;
+    box-shadow: none;
   }
 
   .arquivo-motivo,
