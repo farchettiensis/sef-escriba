@@ -39,7 +39,9 @@ document.querySelectorAll('[data-confirmacao]').forEach(function (form) {
   }
 
   form.addEventListener('submit', function (event) {
-    if (!surface.open || event.submitter !== confirm || submitting) {
+    // O painel tem um único botão de envio, inclusive sem SubmitEvent.submitter.
+    var anotherSubmitter = event.submitter && event.submitter !== confirm
+    if (!surface.open || anotherSubmitter || submitting) {
       event.preventDefault()
       return
     }

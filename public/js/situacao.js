@@ -74,7 +74,7 @@
             var now = data.status + '|' + data.rotulo
             if (last && now !== last) {
               // Preserve a confirmação enquanto a pessoa está decidindo.
-              if (document.querySelector('[data-confirmacao] :is(dialog, details)[open]')) {
+              if (document.querySelector('[data-confirmacao] dialog[open], .confirmacao-alternativa[open]')) {
                 setTimeout(tick, INTERVAL_MS)
                 return
               }
