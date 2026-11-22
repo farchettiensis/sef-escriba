@@ -182,6 +182,28 @@ test.group('admin: convites', () => {
     assert.isNotNull(row.revoked_at)
   })
 
+  test('a confirmação para revogar identifica o convite e avisa sobre o link', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await makeAdmin()
+    const { invitation } = await createInvitation({
+      email: 'maria@gmail.com',
+      role: 'leitor',
+      invitedBy: admin,
+    })
+    const page = await client.get('/admin/convites').loginAs(admin)
+    page.assertStatus(200)
+    const form = page.text().split(`action="/admin/convites/${invitation.id}/revogar"`)[1]
+    assert.exists(form)
+    const confirmation = form.split('</form>')[0]
+    assert.include(confirmation, '<details class="confirmacao-alternativa"')
+    assert.include(confirmation, 'Revogar este convite?')
+    assert.include(confirmation, 'class="confirmacao-alvo">maria@gmail.com</p>')
+    assert.include(confirmation, 'O link deixa de funcionar.')
+    assert.include(confirmation, 'type="submit">Revogar convite</button>')
+  })
+
   test('lista mostra os estados dos convites', async ({ client }) => {
     const admin = await makeAdmin()
     const { invitation } = await createInvitation({

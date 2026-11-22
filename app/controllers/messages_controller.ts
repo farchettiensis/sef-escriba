@@ -22,6 +22,13 @@ import {
 } from '#services/archive'
 import { clock, dateTime, fullDate, longDate, minutes } from '#services/format'
 
+function showEditorLink(
+  message: Parameters<typeof canReview>[0],
+  user: Parameters<typeof canReview>[1]
+) {
+  return message.status !== 'aprovada' && canReview(message, user)
+}
+
 export default class MessagesController {
   /** GET / (C13): o acervo, por reunião, com o escopo de quem pede. */
   async index({ auth, request, view }: HttpContext) {
@@ -32,8 +39,7 @@ export default class MessagesController {
       summary: archiveSummary(archive, user),
       statusOf: (message: Parameters<typeof statusView>[0]) => statusView(message, user),
       /* Mantém o atalho da revisão nas mensagens em edição ou prontas para revisar. */
-      showEditorLink: (message: Parameters<typeof statusView>[0]) =>
-        canReview(message, user) && message.status !== 'aprovada',
+      showEditorLink: (message: Parameters<typeof statusView>[0]) => showEditorLink(message, user),
       seesDrafts: seesDrafts(user),
       longDate,
       meetingDay,
@@ -81,7 +87,12 @@ export default class MessagesController {
     const message = await findReadableOrFail(user, String(params.id))
     const view = statusView(message, user)
     response.header('Cache-Control', 'no-store')
-    return { status: view.status, rotulo: view.label, podeTentarDeNovo: view.canRetry }
+    return {
+      status: view.status,
+      rotulo: view.label,
+      podeTentarDeNovo: view.canRetry,
+      podeEditar: showEditorLink(message, user),
+    }
   }
 
   /**

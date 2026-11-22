@@ -377,8 +377,15 @@
 
 /* ---------- leitura ---------- */
 
-.leitura {
+.leitura-mensagem {
   max-width: 54rem;
+}
+
+.leitura {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: clamp(2rem, 5vw, 4rem);
+  align-items: start;
 }
 
 .leitura-cabecalho {
@@ -1114,6 +1121,10 @@
     max-height: none;
   }
 
+  .leitura {
+    grid-template-columns: 1fr;
+  }
+
   .ficha {
     position: static;
     border-top: 1px solid var(--linha);
@@ -1573,7 +1584,8 @@
   background: rgb(0 0 0 / 0.55);
 }
 
-.confirmacao h2 {
+.confirmacao h2,
+.confirmacao-alternativa h2 {
   margin-bottom: 0.75rem;
   font-size: var(--t-lg);
 }
@@ -1588,4 +1600,19 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1.25rem;
+}
+
+.confirmacao-alternativa [data-painel-confirmacao] {
+  max-width: 30rem;
+  padding: 1rem;
+  color: var(--tinta);
+  background: var(--folha);
+  border: 1px solid var(--linha-controle);
+  border-radius: var(--raio-painel);
+  overflow-wrap: anywhere;
+}
+
+.confirmacao-alternativa:not([open]) .confirmacao-recolher,
+.confirmacao-alternativa[open] .confirmacao-expandir {
+  display: none;
 }

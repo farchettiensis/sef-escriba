@@ -64,7 +64,9 @@ Use o [componente de confirmação](resources/views/components/confirmacao.edge)
 em ações com um POST e uma consequência a confirmar. O diálogo identifica o
 alvo pelo nome, explica o efeito e usa **Cancelar** e o verbo da ação. Abra
 com foco em Cancelar. Escape e Cancelar devolvem o foco ao comando de origem.
-Durante o envio, aceite uma única confirmação. Aponte a falha pelo fluxo de
+Durante o envio pelo diálogo, aceite uma única confirmação. Sem suporte ao diálogo
+modal ou com JavaScript desligado, a ação abre uma confirmação expansível.
+Aponte a falha pelo fluxo de
 erro da operação.
 
 | Fluxo | Onde conferir | O que explicar |

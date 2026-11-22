@@ -2,7 +2,7 @@
   Acervo e leitura (#22).
   - [data-situacao]: pergunta GET <url> a cada 5 s enquanto a mensagem está
     em `enviada` ou `processando`, e para quando ela sai. No acervo, troca o
-    rótulo; na leitura ([data-recarregar]), recarrega a página.
+    rótulo e atualiza o atalho de edição; na leitura ([data-recarregar]), recarrega a página.
   - [data-tentar]: "Tentar de novo" por POST com CSRF (C6, /js/csrf.js).
   Só textContent e createElement: nada de innerHTML com dado (C20).
 */
@@ -30,6 +30,14 @@
     button.dataset.tentar = url
     button.textContent = 'Tentar de novo'
     return button
+  }
+
+  function editorLink(url) {
+    var link = document.createElement('a')
+    link.className = 'botao botao-discreto botao-pequeno'
+    link.href = url.replace(/\/situacao$/, '/revisao')
+    link.textContent = 'Editar transcrição'
+    return link
   }
 
   function isJson(response) {
@@ -66,7 +74,7 @@
             var now = data.status + '|' + data.rotulo
             if (last && now !== last) {
               // Preserve a confirmação enquanto a pessoa está decidindo.
-              if (document.querySelector('[data-confirmacao] dialog[open]')) {
+              if (document.querySelector('[data-confirmacao] :is(dialog, details)[open]')) {
                 setTimeout(tick, INTERVAL_MS)
                 return
               }
@@ -79,7 +87,9 @@
               setLabel(parts.label, data)
               if (PENDING.indexOf(data.status) === -1) {
                 parts.actions.replaceChildren()
-                if (data.podeTentarDeNovo) {
+                if (data.podeEditar) {
+                  parts.actions.appendChild(editorLink(url))
+                } else if (data.podeTentarDeNovo) {
                   parts.actions.appendChild(retryButton(url.replace(/\/situacao$/, '/tentar-de-novo')))
                 }
               }

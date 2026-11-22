@@ -76,7 +76,31 @@ test.group('leitura: quem vê o quê (C13)', () => {
 
     const status = await client.get(`/mensagens/${message.id}/situacao`).loginAs(user)
     status.assertStatus(200)
-    status.assertBodyContains({ status: 'aprovada' })
+    status.assertBodyContains({ status: 'aprovada', podeEditar: false })
+  })
+
+  test('a leitura oferece edição, renomeação e lixeira só a revisor e admin', async ({
+    client,
+    assert,
+  }) => {
+    const message = await makeMessage({
+      status: 'em_revisao',
+      title: 'Mensagem sobre o trabalho',
+      approved: ['Texto aprovado.'],
+      draft: ['Rascunho.'],
+    })
+    const path = `/mensagens/${message.id}`
+    const readerPage = await pageText(client, path, await leitor())
+    for (const action of ['revisao', 'renomear', 'excluir']) {
+      assert.notInclude(readerPage, `${path}/${action}"`)
+    }
+    for (const user of [await revisor(), await makeAdmin()]) {
+      const html = await pageText(client, path, user)
+      assert.include(html, `href="${path}/revisao">Editar transcrição</a>`)
+      assert.include(html, `href="${path}/renomear">Renomear</a>`)
+      assert.include(html, `action="${path}/excluir" data-confirmacao`)
+      assert.include(html, 'Um administrador pode restaurá-la pela Lixeira.')
+    }
   })
 
   test('revisor lê o rascunho atual', async ({ client, assert }) => {
@@ -183,7 +207,7 @@ test.group('leitura: processando e falhou', () => {
     assert.include(html, `data-situacao="/mensagens/${message.id}/situacao"`)
   })
 
-  test('a situação responde o estado e se dá para tentar de novo', async ({ client }) => {
+  test('a situação informa se dá para editar ou tentar de novo', async ({ client }) => {
     const user = await revisor()
     const working = await makeMessage({ status: 'processando' })
     const pending = await client.get(`/mensagens/${working.id}/situacao`).loginAs(user)
@@ -191,12 +215,22 @@ test.group('leitura: processando e falhou', () => {
       status: 'processando',
       rotulo: 'Transcrevendo',
       podeTentarDeNovo: false,
+      podeEditar: false,
     })
+
+    const ready = await makeMessage({ status: 'pronta' })
+    const readyResponse = await client.get(`/mensagens/${ready.id}/situacao`).loginAs(user)
+    readyResponse.assertBodyContains({ status: 'pronta', podeEditar: true })
 
     const failed = await makeMessage({ status: 'falhou', failureReason: GAVE_UP })
     const response = await client.get(`/mensagens/${failed.id}/situacao`).loginAs(user)
     response.assertHeader('cache-control', 'no-store')
-    response.assertBody({ status: 'falhou', rotulo: 'Falhou', podeTentarDeNovo: true })
+    response.assertBody({
+      status: 'falhou',
+      rotulo: 'Falhou',
+      podeTentarDeNovo: true,
+      podeEditar: false,
+    })
   })
 
   test('falhou e adianta: o motivo, as tentativas do dia e o botão', async ({ client }) => {

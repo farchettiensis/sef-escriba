@@ -117,6 +117,23 @@ test.group('renomear e lixeira (C10, C24)', () => {
     }
   })
 
+  test('a confirmação na Lixeira identifica o alvo e a exclusão definitiva', async ({
+    client,
+    assert,
+  }) => {
+    const message = await makeMessage({ title: 'Gravação <de teste>', deleted: true })
+    const page = await client.get('/admin/lixeira').loginAs(await makeAdmin())
+    page.assertStatus(200)
+    const form = page.text().split(`action="/admin/lixeira/${message.id}/excluir-de-vez"`)[1]
+    assert.exists(form)
+    const confirmation = form.split('</form>')[0]
+    assert.include(confirmation, '<details class="confirmacao-alternativa"')
+    assert.include(confirmation, 'Excluir de vez esta mensagem?')
+    assert.include(confirmation, 'class="confirmacao-alvo">Gravação &lt;de teste&gt;</p>')
+    assert.include(confirmation, 'A exclusão é definitiva.')
+    assert.include(confirmation, 'type="submit">Excluir de vez</button>')
+  })
+
   test('excluir de vez remove dependências e jobs antes dos dois objetos', async ({
     client,
     assert,
