@@ -57,9 +57,6 @@ guarda em `~/.aws/login/cache` credenciais temporárias e um token que as renova
 usuário root não assume papel: o login na Management Account precisa ser o que abre o **Switch role** no console. No
 CloudShell, nada disso: ele já roda na conta aberta.
 
-> Pendência: atribuir acesso ao seu usuário no IAM Identity Center para esta conta. Enquanto
-> isso, o Switch role resolve.
-
 ### 2. Conferir a região na política da organização
 
 Na Management Account: AWS Organizations, Policies, Service control policies,
@@ -178,7 +175,7 @@ aws iam create-access-key --user-name <usuario-iam-do-app>
   exclusão definitiva do admin (spec, seção 10). Com o versionamento, um `DeleteObject` deixa só um marcador, e a
   versão anterior continua recuperável por quem administra a conta
 - O prefixo `mensagens/*` cobre originais e convertidos; `healthcheck/*`, a escrita, leitura e remoção de prova
-  do `storage:check`. Não há `ListBucket` nem acesso a `backups/*`; o futuro backup usa identidade própria (C30).
+  do `storage:check`. Não há `ListBucket` nem acesso a `backups/*`.
 - **A chave aparece uma vez, e o segredo sai na tela.** Rode o `create-access-key` num terminal só seu, nunca numa
   sessão de agente de IA, gravação de tela ou log de CI. Guarde no gerenciador de senhas e ponha nas variáveis do
   `web` e do `worker` no Railway (C29)

@@ -69,14 +69,8 @@ E como **confiável**:
 
 Um ataque que precisa que um desses falhe antes está fora do escopo.
 
-Perguntas em aberto:
+Questões já respondidas:
 
-- O Postgres do Railway tem o proxy TCP público ligado (`DATABASE_PUBLIC_URL`)? Se sim, o banco responde na
-  internet a quem tiver a senha.
-- ~~Os backups do Postgres estão ligados no Railway?~~ Não: o plano Hobby não tem backup. A cópia diária (C30)
-  entra na Fase 1.
-- Quem tem acesso ao projeto do Railway, à conta AWS, ao projeto Google Cloud e ao repositório, e todos usam
-  verificação em duas etapas?
 - ~~O que a Groq guarda de um áudio enviado pela API, e por quanto tempo?~~ Nada: a retenção zero está ligada na
   organização desde 2026-11-19 ([groq.md](engenharia/groq.md)). Sem ela, até 30 dias.
 - ~~Qual a base legal da SEF para tratar o dado sensível (convicção religiosa) de médiuns e doutrinadores?~~ O
@@ -261,12 +255,12 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
 
 **Média** · B4, B5, B7 · Divulgação de informação · sem atacante · A1, A4
 
-- Um áudio apagado continua como versão anterior no bucket (o versionamento está ligado), nos backups do Railway,
+- Um áudio apagado continua como versão anterior no bucket (o versionamento está ligado), nas cópias do banco,
   nos logs. Uma pessoa removida continua na auditoria.
 - Vira problema num pedido de exclusão pela LGPD, ou num vazamento de cópia esquecida.
 - **Impedida por:** C23, C24, C34.
 - **Lacuna por desenho:** o que a Anthropic guarda depois do envio, nos termos dela (a Groq, com retenção zero, não
-  guarda nada); os backups do Railway até expirarem; a auditoria guarda o id de quem agiu, e o e-mail dos convites
+  guarda nada); as cópias do banco até serem descartadas; a auditoria guarda o id de quem agiu, e o e-mail dos convites
   até a remoção dos dados da pessoa (C34). Aceitas na [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md).
 
 ## T12 · O custo foge do controle
@@ -295,8 +289,8 @@ Em ordem de gravidade. A gravidade mede o dano se nada impedisse; não muda quan
 - O Postgres do Railway perde dados; uma chave do S3 vazada apaga ou sobrescreve originais; uma migração destrói uma
   tabela; o worker para e as mensagens ficam em `processando` para sempre.
 - **Impedida por:** C18, C24, C27, C28, C30.
-- **Lacuna por desenho:** a cópia do banco e os originais ficam na mesma conta AWS, e se perde até um dia
-  de trabalho entre uma cópia e outra.
+- **Lacuna por desenho:** entre uma cópia do banco e a seguinte se perde até um mês de trabalho, recuperável em
+  parte pelos originais no S3.
 
 ## T15 · Código adulterado chega à produção
 
@@ -777,7 +771,7 @@ está em vigor.
   versionado: recuperar pelo Escriba deixa de ser possível imediatamente; as versões anteriores permanecem
   recuperáveis na AWS até a expiração pelo ciclo de vida. As regras existentes do bucket são preservadas.
 
-  Para a perda por engano e a cópia que sobrevive para sempre. Não para, por desenho, os backups do Railway até
+  Para a perda por engano e a cópia que sobrevive para sempre. Não para, por desenho, as cópias do banco até
   expirarem, nem o que um fornecedor guarda (T11).
 
   **Impede:** T8, T11, T14.
@@ -856,14 +850,13 @@ está em vigor.
 
   **Impede:** T4.
 
-- **C30 · Cópia diária do banco no S3.** *Fase 1.*
+- **C30 · Cópia mensal do banco.** *Manual.*
 
-  Um serviço agendado do Railway roda `pg_dump` uma vez por dia e grava o arquivo em `backups/` no bucket, com o
-  mesmo armazenamento privado e criptografado de C27. Cada cópia expira em 30 dias por regra de ciclo de vida. A
-  restauração é ensaiada uma vez, num banco descartável, e o passo a passo fica em `docs/engenharia/deploy.md`.
+  Uma vez por mês, o admin roda `pg_dump` e guarda o arquivo fora do Railway, cifrado. Custo zero, de propósito:
+  o volume do acervo não justifica um serviço agendado.
 
-  Para a perda do banco no Railway, que no plano Hobby não tem backup. Não para a perda do bucket inteiro: a
-  cópia e os originais moram na mesma conta AWS.
+  Para a perda do banco no Railway. Os originais dos áudios ficam no S3, versionados (C24), e permitem refazer o que
+  se perder entre uma cópia e outra.
 
   **Impede:** T14.
 
@@ -929,8 +922,8 @@ Os controles marcados **Fase 1** entram no plano da fase como tarefas ou critér
 - C18 (máquina de estados), C19 (versões imutáveis e salvamento condicional)
 - C6 e C7 (CSRF no `fetch`; CSP e `Referrer-Policy`, absorvendo o item da issue #8), C20 (teste das views)
 - C23 (logs), C25 (exportações), C29
-  (segredos por serviço), C30 (cópia diária do banco)
-- Na conta AWS: regra de ciclo de vida de `backups/` (C30); a expiração de versões não correntes (C24) já está em vigor
+  (segredos por serviço), C30 (cópia mensal do banco)
+- Na conta AWS: a expiração de versões não correntes (C24) já está em vigor
 - A [ADR 0009](adr/0009-lacunas-aceitas-na-fase-1.md), com as lacunas aceitas
 - Antes de ligar a Groq: conferir os termos da API e atualizar a [ADR 0001](adr/0001-fornecedores-e-dados.md)
 
