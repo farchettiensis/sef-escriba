@@ -1,13 +1,13 @@
 # Escriba
 
 Toda quarta a Sociedade Espírita Fraternidade (SEF), de Pato Branco, realiza
-reuniões mediúnicas, e as mensagens são gravadas no celular. Hoje elas passam
-pelo serviço anterior (com limite diário), são corrigidas à mão ouvindo de novo os
-trechos suspeitos e acabam espalhadas entre vários trabalhadores, sem um lugar
-oficial.
+reuniões mediúnicas, e as mensagens são gravadas no celular. Antes do Escriba,
+elas passavam por um serviço online de transcrição com limite diário, eram
+corrigidas à mão ouvindo de novo os trechos suspeitos e acabavam espalhadas
+entre vários trabalhadores, sem um lugar oficial.
 
-O Escriba transcreve, ajuda a revisar com sugestões
-e é o acervo oficial das mensagens. O diferencial é a revisão: duas
+O Escriba transcreve, ajuda a revisar com sugestões e é o acervo oficial das
+mensagens. O diferencial é a revisão: duas
 transcrições independentes e o Claude reconciliando, entregando sugestões
 pontuais que o revisor aceita ou rejeita, cada uma ligada ao trecho do áudio.
 

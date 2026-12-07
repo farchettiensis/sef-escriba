@@ -19,7 +19,7 @@ com outro modelo e comparar as duas versões. Onde dois modelos independentes di
 
 ## Decisão
 
-**A.** O motor primário entra na Fase 1 e já substitui o serviço anterior sozinho. O secundário é escolhido na Fase 2,
+**A.** O motor primário entra na Fase 1 e já substitui sozinho o serviço usado antes. O secundário é escolhido na Fase 2,
 num teste com 4 ou 5 gravações antigas que já têm versão corrigida: taxa de erro de palavras contra a versão
 corrigida e qualidade da separação das falas, entre Groq whisper-large-v3, ElevenLabs Scribe,
 gpt-4o-transcribe com diarização e Deepgram. A reconciliação usa o `claude-opus-5-5` por padrão, configurável por

@@ -6,8 +6,8 @@
 ## Para quê
 
 Toda quarta a Sociedade Espírita Fraternidade (SEF), de Pato Branco (https://sefpatobranco.org), realiza reuniões
-mediúnicas, e as mensagens são gravadas no celular. Antes do Escriba, cada gravação passava pelo serviço anterior
-(plano gratuito, 3 arquivos por dia), era corrigida à mão ouvindo de novo os trechos suspeitos e acabava com um
+mediúnicas, e as mensagens são gravadas no celular. Antes do Escriba, cada gravação passava por um serviço
+online de transcrição (plano gratuito, 3 arquivos por dia), era corrigida à mão ouvindo de novo os trechos suspeitos e acabava com um
 colaborador, sem um lugar oficial.
 
 O Escriba transcreve, ajuda a revisar com sugestões e é o **acervo oficial** das mensagens. Sem fins lucrativos:
@@ -19,7 +19,7 @@ pontuais que o revisor aceita ou rejeita, cada uma ligada ao trecho do áudio
 
 ## Objetivos
 
-- Transcrever as gravações sem limite diário, com qualidade no mínimo igual à do serviço anterior
+- Transcrever as gravações sem limite diário, com qualidade no mínimo igual à do serviço usado antes
 - Revisão assistida: sugestões de aceitar ou rejeitar, trechos de baixa confiança com leitura sugerida,
   identificação das falas, trechos fora da mensagem
 - Editor de transcrição com clique-para-ouvir
@@ -131,7 +131,7 @@ com player e clique-para-ouvir.
 aprovada (o revisor pode exportar o rascunho). Trechos fora da mensagem nunca entram. Sem marca d'água; cabeçalho
 com título, data e os campos preenchidos. O áudio original também se baixa.
 
-**Acervo antigo.** Uns 50 áudios no serviço anterior do autor reentram pelo envio normal. As transcrições com os
+**Acervo antigo.** Uns 50 áudios guardados no serviço usado antes reentram pelo envio normal. As transcrições com os
 colaboradores (dezenas a poucas centenas, com repetições) entram por importação em lote de DOCX, ODT, TXT e MD:
 o Claude sugere data, título e temas, o sistema procura duplicatas por semelhança de texto, e um revisor confirma
 cada item (nova mensagem aprovada sem áudio, repetida, ou texto de referência de uma mensagem existente).
@@ -153,7 +153,7 @@ Mensagem sem áudio é exibida como texto corrido.
 1. **Transcrição**: envio múltiplo, worker com o motor primário, lista, leitura com clique-para-ouvir, editor
    básico (editar, localizar e substituir, descartar, concluir gerando versão), aprovação simples, exportação
    TXT, DOCX e SRT, renomear, excluir, baixar o áudio. Segmentos, versões e status nascem aqui. *Aqui o
-   serviço anterior deixa de ser necessário.* Antes dela: o [modelo de ameaças](./threat-model.md)
+   serviço usado antes deixa de ser necessário.* Antes dela: o [modelo de ameaças](./threat-model.md)
 2. **Teste dos motores**: 4 ou 5 gravações antigas, já corrigidas, em cada candidato; mede a taxa de erro de
    palavras e a separação das falas, e escolhe o motor secundário
    ([ADR 0003](./adr/0003-dois-motores-e-o-claude-reconciliando.md))
