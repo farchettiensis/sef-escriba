@@ -93,16 +93,31 @@ test.group('transcrição (C18, C21)', (group) => {
     assert.closeTo(segments[1].confidence!, 0.5, 1e-9)
   })
 
-  test('429 da hora sobe para a fila tentar de novo; nada é gravado', async ({ assert }) => {
+  test('429 da hora vira espera, sem as tentativas da fila; nada é gravado', async ({ assert }) => {
     /* 750 s, como no corpo da fixture: mais do que os 100 s que sobram na hora. */
     const message = await processing({ durationMs: 750_000 })
     const { client } = groqLimited('erro_429_hora')
+    const before = DateTime.now()
 
-    await assert.rejects(() => transcribe(message.id, { groq: client }))
+    assert.equal(await transcribe(message.id, { groq: client }), 'waiting')
     await message.refresh()
     assert.equal(message.status, 'processando')
     assert.lengthOf(await db.from('engine_transcripts'), 0)
     assert.lengthOf(await db.from('segments'), 0)
+    assert.closeTo(
+      message.quotaWaitUntil!.toMillis(),
+      before.plus({ seconds: 425 }).toMillis(),
+      5_000
+    )
+    assert.closeTo(message.quotaWaitSince!.toMillis(), before.toMillis(), 5_000)
+  })
+
+  test('429 sem retry-after sobe para a fila tentar de novo', async ({ assert }) => {
+    const message = await processing({ durationMs: 750_000 })
+    const { client } = groqLimited('erro_429_hora', { 'retry-after': '' })
+
+    await assert.rejects(() => transcribe(message.id, { groq: client }))
+    await message.refresh()
     assert.isNull(message.quotaWaitUntil)
   })
 
