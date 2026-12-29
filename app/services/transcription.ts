@@ -31,14 +31,13 @@ import { failMessage, updateIfStatus } from '#services/message_transition'
 |
 | Falha da Groq que não muda se repetida agora (4xx, resposta fora do
 | esquema) leva a `falhou` com o motivo, e o job termina sem lançar. Erro
-| passageiro (rede, 429 da hora, 5xx, banco) é lançado, para a fila tentar de
-| novo.
+| passageiro (rede, 5xx, banco) é lançado, para a fila tentar de novo.
 |
 | A cota do dia (#41) não vira falha: a mensagem fica em `processando`,
 | aguardando até `quota_wait_until`, e o job termina sem lançar, sem gastar as
 | tentativas. A varredura a põe de volta na fila quando o horário passa
-| (`app/services/sweep.ts`), e antes disso a Groq não é chamada. Depois de
-| esperar uma vez, qualquer 429 com `retry-after` é espera de novo.
+| (`app/services/sweep.ts`), e antes disso a Groq não é chamada. O 429 da
+| hora com `retry-after` também é espera.
 |
 */
 
@@ -114,18 +113,15 @@ async function keep(messageId: string, transcript: GroqTranscript): Promise<Groq
 }
 
 /*
- * A que voltou da espera do dia volta junto com o lote, e o lote passa das 2
- * horas de áudio por hora. O 429 da hora, para ela, também é espera: volta na
- * varredura seguinte, em vez de gastar as tentativas da fila e ir para `falhou`.
+ * O 429 da hora também é espera, com ou sem uma espera anterior. O limite da
+ * hora muda com o plano da Groq (hoje, 30 minutos de áudio por hora), e um lote
+ * do acervo antigo leva várias horas: com as 5 tentativas da fila (pouco mais
+ * de 1 hora), ia para `falhou` sem nada de errado com o áudio. Esperando, volta
+ * na varredura seguinte ao horário pedido, sem gastar as tentativas.
  * Sem `retry-after`, não há horário: fica com a fila.
  */
-function backFromWait(message: Message, error: GroqError): boolean {
-  return (
-    error.kind === 'retry' &&
-    error.status === 429 &&
-    error.waitS !== undefined &&
-    message.quotaWaitSince !== null
-  )
+function hourlyLimit(error: GroqError): boolean {
+  return error.kind === 'retry' && error.status === 429 && error.waitS !== undefined
 }
 
 /**
@@ -166,7 +162,7 @@ export async function transcribe(messageId: string, options: Options = {}): Prom
       )
     } catch (error) {
       if (!(error instanceof GroqError)) throw error
-      if (error.kind === 'quota' || backFromWait(message, error)) {
+      if (error.kind === 'quota' || hourlyLimit(error)) {
         return waitForQuota(message, error.waitS!)
       }
       if (error.kind === 'retry') throw error
