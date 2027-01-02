@@ -2,7 +2,7 @@ import { Document, HeadingLevel, Packer, Paragraph, TextRun } from 'docx'
 import { clock } from '#services/format'
 import { type ExportInput, headerLines, paragraphs } from '#services/exporters/input'
 
-/** Um documento do Word: título, data e um parágrafo por trecho. */
+/** Um documento do Word: título, data e os parágrafos da leitura. */
 export async function exportDocx(input: ExportInput): Promise<Buffer> {
   const [title, ...subtitle] = headerLines(input)
   const document = new Document({
