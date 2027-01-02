@@ -154,14 +154,17 @@ test.group('exportação: a resposta (C25)', () => {
     assert.notInclude(header, '/')
   })
 
-  test('com ?tempo=1, cada trecho leva o seu tempo', async ({ client, assert }) => {
+  test('com ?tempo=1, cada parágrafo leva o tempo do primeiro trecho', async ({
+    client,
+    assert,
+  }) => {
     const message = await reviewed()
     const user = await leitor()
     const plain = await get(client, exportPath(message.id, 'txt'), user)
     const timed = await get(client, exportPath(message.id, 'txt', '?tempo=1'), user)
     assert.notInclude(plain.text(), '[0:10]')
-    assert.include(timed.text(), '[0:00] Texto aprovado pela revisão.')
-    assert.include(timed.text(), '[0:10] Segundo trecho aprovado.')
+    assert.include(timed.text(), '[0:00] Texto aprovado pela revisão. Segundo trecho aprovado.')
+    assert.notInclude(timed.text(), '[0:10]')
   })
 
   test('SRT tem os tempos dos trechos', async ({ client, assert }) => {
@@ -331,7 +334,7 @@ test.group('exportação depois da revisão de verdade (#23)', () => {
     assert.equal(message.status, 'aprovada')
 
     const approved = await pageText(client, exportPath(message.id, 'txt'), reader)
-    assert.include(approved, 'Primeiro.\r\n\r\nSegundo.')
+    assert.include(approved, 'Primeiro. Segundo.')
     /* Aprovada: rascunho e versão são o mesmo texto, então a ficha não oferece o rascunho. */
     const page = await pageText(client, `/mensagens/${message.id}`, reviewer)
     assert.include(page, 'Exportar texto')

@@ -57,25 +57,23 @@ function unzip(buffer: Buffer): Map<string, Buffer> {
 }
 
 test.group('exportação TXT', () => {
-  test('cabeçalho com título e data da reunião, depois um parágrafo por trecho', ({ assert }) => {
+  test('cabeçalho com título e data da reunião, depois o texto como na leitura', ({ assert }) => {
     assert.equal(
       exportTxt(input()),
       [
         'A autoridade cristã',
         'Quarta, 11 de novembro de 2026',
         '',
-        'Boa noite, meu irmão.',
-        '',
-        'Que a paz permaneça.',
+        'Boa noite, meu irmão. Que a paz permaneça.',
         '',
       ].join('\r\n')
     )
   })
 
-  test('com marcação de tempo, cada trecho começa pelo seu tempo', ({ assert }) => {
+  test('com marcação de tempo, só o primeiro trecho do parágrafo dá o tempo', ({ assert }) => {
     const text = exportTxt(input({ timestamps: true }))
-    assert.include(text, '[0:00] Boa noite, meu irmão.')
-    assert.include(text, '[0:41] Que a paz permaneça.')
+    assert.include(text, '[0:00] Boa noite, meu irmão. Que a paz permaneça.')
+    assert.notInclude(text, '[0:41]')
   })
 
   test('o rascunho diz que é rascunho no cabeçalho', ({ assert }) => {
@@ -112,7 +110,9 @@ test.group('exportação DOCX', () => {
     const xml = unzip(await exportDocx(input({ timestamps: true, draft: true })))
       .get('word/document.xml')!
       .toString('utf8')
-    assert.include(xml, '0:41')
+    assert.include(xml, '0:00')
+    assert.notInclude(xml, '0:41')
+    assert.include(xml, 'Boa noite, meu irmão. Que a paz permaneça.')
     assert.include(xml, 'Rascunho')
   })
 
@@ -148,4 +148,41 @@ test.group('exportação DOCX', () => {
     assert.include(xml, 'Título')
     assert.include(xml, 'abc')
   })
+})
+
+test('TXT e DOCX respeitam a pausa entre parágrafos e a ordem dos trechos', async ({ assert }) => {
+  const first =
+    'Hoje vamos ouvir com calma cada uma das palavras que nos ajudam a entender a mensagem que recebemos nesta noite.'
+  const segments = [
+    { position: 3, startMs: 28_000, endMs: 31_000, text: 'com alegria.', confidence: null },
+    { position: 1, startMs: 21_000, endMs: 22_000, text: '  ', confidence: null },
+    { position: 0, startMs: 0, endMs: 20_000, text: first, confidence: null },
+    { position: 2, startMs: 25_000, endMs: 28_000, text: 'Sigamos\njuntos', confidence: null },
+  ]
+  const data = input({ timestamps: true, segments })
+  const text = exportTxt(data)
+  assert.include(text, `[0:00] ${first}\r\n\r\n[0:25] Sigamos juntos com alegria.`)
+  const xml = unzip(await exportDocx(data))
+    .get('word/document.xml')!
+    .toString('utf8')
+  assert.include(xml, 'Sigamos juntos com alegria.')
+  assert.include(xml, '0:25')
+  assert.notInclude(xml, '0:28')
+  assert.notInclude(xml, '0:21')
+  assert.deepEqual(
+    segments.map((s) => s.position),
+    [3, 1, 0, 2]
+  )
+})
+
+test('trechos sem texto não geram parágrafo nem tempo', async ({ assert }) => {
+  const data = input({
+    timestamps: true,
+    segments: [{ ...input().segments[1], text: '  \n ' }],
+  })
+  assert.notInclude(exportTxt(data), '[0:41]')
+  const xml = unzip(await exportDocx(data))
+    .get('word/document.xml')!
+    .toString('utf8')
+  assert.notInclude(xml, '0:41')
 })

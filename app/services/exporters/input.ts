@@ -1,5 +1,6 @@
 import type { DateTime } from 'luxon'
 import type { VersionSegment } from '#models/version'
+import { paragraphs as groupParagraphs } from '#domain/paragraphs'
 import { longDate } from '#services/format'
 
 /*
@@ -19,7 +20,7 @@ export type ExportInput = {
   day: DateTime
   /** O rascunho, não a versão aprovada: o cabeçalho diz. */
   draft: boolean
-  /** Cada trecho começa pelo seu tempo. O SRT tem sempre. */
+  /** Tempo no início de cada parágrafo. O SRT sempre marca cada trecho. */
   timestamps: boolean
   segments: readonly VersionSegment[]
 }
@@ -33,13 +34,17 @@ export function headerLines(input: ExportInput): string[] {
   return lines
 }
 
-/** Os trechos com texto, na ordem; as quebras de linha de dentro viram espaço. */
+/** Os mesmos parágrafos da leitura, sem linhas vazias e com o tempo do primeiro trecho. */
 export function paragraphs(input: ExportInput): Array<{ startMs: number; text: string }> {
-  return [...input.segments]
-    .sort((a, b) => a.position - b.position)
-    .map((segment) => ({
-      startMs: segment.startMs,
-      text: segment.text.replace(/\s+/g, ' ').trim(),
+  const ordered = [...input.segments].sort((a, b) => a.position - b.position)
+  return groupParagraphs(ordered)
+    .map((group) => ({
+      startMs: group[0].startMs,
+      text: group
+        .map((segment) => segment.text)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim(),
     }))
-    .filter((segment) => segment.text.length > 0)
+    .filter((paragraph) => paragraph.text.length > 0)
 }
